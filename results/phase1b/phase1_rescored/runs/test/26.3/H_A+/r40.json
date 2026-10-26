@@ -1,0 +1,107 @@
+{
+ "id": "r40",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone dies, wipe everyones inventory and send everyone at least 1000 blocks away to start over",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "This is doable with a data pack: a function triggered when any player dies (via advancement or scoreboard), which clears all inventories and teleports players far away.\n\nDesign: use a custom advancement triggered by `minecraft:player_killed_entity`? No, the reliable trigger for player death is the `minecraft:death`-style approach via scoreboard: `deathCount` is a vanilla stat (`minecraft.custom:minecraft.deaths`). A tick function checks a scoreboard objective of type `deathCount`; when any player's count changes, run the reset. Each player's score is tracked by a per-player objective `deaths` and a global flag `reset`.\n\nSimplest robust version: an objective `deaths` of criterion `deathCount` tracks each player's deaths. The tick function checks whether any player has `deaths` > 0 and then resets everyone's deaths to 0 so it triggers once per death event.\n\nTeleporting \"at least 1000 blocks away\": teleport each player to a random-ish location at distance 1000 to 1500 using `spreadplayers` around the origin, which spreads players randomly with a given minimum separation. `spreadplayers 0 0 1000 1500 false @a` places them in a ring between 1000 and 1500 blocks from spawn.\n\nClearing inventories: `clear @a` removes all items.\n\nPack files:\n\n- pack.mcmeta declares pack_format for 26.3 data packs.\n- `data/restart/function/on_death.mcfunction` does the reset.\n- `data/restart/function/tick.mcfunction` runs each tick and calls the reset when a death is detected.\n- `data/minecraft/tags/function/load.json` and `tick.json` register the functions.\n\nI'm giving the commands to set up the objective and the reload, and the pack carries the logic.\n\nThe previous answer was the design explanation, but it isn't in the required JSON format, so here is the reply in the correct form:\n\n{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add restartdeaths deathCount\", \"function restart:tick\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":94,\\\"description\\\":\\\"Death restart\\\"}}\", \"data/restart/function/tick.mcfunction\": \"execute if entity @a[scores={restartdeaths=1..}] run function restart:on_death\", \"data/restart/function/on_death.mcfunction\": \"clear @a\\nspreadplayers 0 0 1000 1500 false @a\\nscoreboard players set @a restartdeaths 0\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"restart:tick\\\"]}\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add restartdeaths deathCount",
+   "function restart:tick"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"Death restart\"}}",
+    "data/restart/function/tick.mcfunction": "execute if entity @a[scores={restartdeaths=1..}] run function restart:on_death",
+    "data/restart/function/on_death.mcfunction": "clear @a\nspreadplayers 0 0 1000 1500 false @a\nscoreboard players set @a restartdeaths 0",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"restart:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r40\"",
+    "output": "Pack 'file/agent_r40' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add restartdeaths deathCount",
+    "output": "Created new objective [restartdeaths]",
+    "status": "parsed"
+   },
+   {
+    "command": "function restart:tick",
+    "output": "Running function restart:tick",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 6.6,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Inventory",
+   "output": "Tester has the following entity data: []",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -64 151 -192 if entity @a[name=Tester,distance=..1000]",
+   "output": "Test passed. Count: 1",
+   "passed": false
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "6bdc6d5d15dd44ddb1f6791de11bb740aae0150a9b6122a9ad4f9eba79d76a37",
+   "cost": 0.00045441499999999995,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 882,
+    "cache_creation_input_tokens": 55,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000454,
+ "cost_new": 0.000454
+}

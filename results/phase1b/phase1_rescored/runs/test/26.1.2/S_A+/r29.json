@@ -1,0 +1,110 @@
+{
+ "id": "r29",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone dies, put them in spectator 4 blocks above where they died, looking straight down",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a data pack that detects deaths, then moves the player to spectator mode 4 blocks above the death point looking straight down.\n\nApproach: a scoreboard objective with `deathCount` tracks deaths. A tick function finds players with score >= 1 and does the teleport. The catch is that after death the player respawns at their spawn point, so the death position is lost. To fix this, every tick I store each living player's position in a per-player scoreboard (x, y, z as integers, plus the exact-position approach using an entity tag). Simpler: each tick, for each alive player, I update scoreboard values of the position. On death, the stored position is from the last tick before death, and I teleport the respawned player there.\n\nTeleporting to stored integer coordinates is done with a marker entity: each tick, for alive players, I keep a marker entity tied to the player by ID. When the player has a death count >= 1, I teleport them to the marker, plus 4 blocks up, facing down (rotation 0 90), set spectator, then reset the score.\n\nImplementation details:\n- Scoreboard `pd_id` gives each player a unique ID, and `pd_deaths` is a deathCount objective.\n- Marker entities carry the `pd_marker` tag and a `pd_id` score matching the player. Each tick, for every alive player, the marker is teleported to the player (create it if missing).\n- On death, the marker is not updated for that tick, so it retains the last position.\n- A dead player has deathCount >= 1 and is alive again after respawn. The tick function runs `as @a[scores={pd_deaths=1..}]`, finds the marker with the same ID, and teleports there.\n\nI'm using the `minecraft:tick` function tag and `minecraft:load`. Pack format for 26.1.2: I'll use `\"pack_format\": 101` in pack.mcmeta; the `min_format`/`max_format` fields in newer versions are also accepted but pack_format is fine.\n\nPlayers dead-but-not-yet-respawned: `@a` still matches them, and their position updates to the death spot, which is fine too.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"function pd:setup\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"pack_format\\\":101,\\\"description\\\":\\\"Spectate above death\\\"}}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"pd:setup\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"pd:tick\\\"]}\",\"data/pd/function/setup.mcfunction\":\"scoreboard objectives add pd_deaths deathCount\\nscoreboard objectives add pd_id dummy\\nscoreboard objectives add pd_next dummy\\nscoreboard players add #next pd_next 0\",\"data/pd/function/tick.mcfunction\":\"execute as @a unless score @s pd_id = @s pd_id run function pd:assign\\nexecute as @a[scores={pd_deaths=1..}] at @s run function pd:on_death\\nexecute as @a[scores={pd_deaths=0}] at @s run function pd:track\",\"data/pd/function/assign.mcfunction\":\"scoreboard players add #next pd_next 1\\nscoreboard players operation @s pd_id = #next pd_next\",\"data/pd/function/track.mcfunction\":\"scoreboard players operation #me pd_id = @s pd_id\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tag @s add pd_found\\nexecute unless entity @e[type=marker,tag=pd_marker,tag=pd_found] run summon marker ~ ~ ~ {Tags:[\\\"pd_marker\\\",\\\"pd_new\\\"]}\\nscoreboard players operation @e[type=marker,tag=pd_new] pd_id = #me pd_id\\ntag @e[type=marker,tag=pd_new] remove pd_new\\ntag @e[type=marker,tag=pd_found] remove pd_found\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tp @s ~ ~ ~\",\"data/pd/function/on_death.mcfunction\":\"scoreboard players operation #me pd_id = @s pd_id\\ngamemode spectator @s\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id at @s run tp @a[tag=!pd_none,scores={pd_deaths=1..}] ~ ~4 ~ 0 90\\nscoreboard players set @s pd_deaths 0\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run kill @s\"}}}\n```\n\nWait, I must output only the JSON object. Here is the corrected final answer:\n\n{\"type\":\"commands\",\"commands\":[\"function pd:setup\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"pack_format\\\":101,\\\"description\\\":\\\"Spectate above death\\\"}}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"pd:setup\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"pd:tick\\\"]}\",\"data/pd/function/setup.mcfunction\":\"scoreboard objectives add pd_deaths deathCount\\nscoreboard objectives add pd_id dummy\\nscoreboard objectives add pd_next dummy\\nscoreboard players add #next pd_next 0\",\"data/pd/function/tick.mcfunction\":\"execute as @a unless score @s pd_id = @s pd_id run function pd:assign\\nexecute as @a[scores={pd_deaths=1..}] at @s run function pd:on_death\\nexecute as @a[scores={pd_deaths=0}] at @s run function pd:track\",\"data/pd/function/assign.mcfunction\":\"scoreboard players add #next pd_next 1\\nscoreboard players operation @s pd_id = #next pd_next\",\"data/pd/function/track.mcfunction\":\"scoreboard players operation #me pd_id = @s pd_id\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tag @s add pd_found\\nexecute unless entity @e[type=marker,tag=pd_marker,tag=pd_found] run summon marker ~ ~ ~ {Tags:[\\\"pd_marker\\\",\\\"pd_new\\\"]}\\nscoreboard players operation @e[type=marker,tag=pd_new] pd_id = #me pd_id\\ntag @e[type=marker,tag=pd_new] remove pd_new\\ntag @e[type=marker,tag=pd_found] remove pd_found\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tp @s ~ ~ ~\",\"data/pd/function/on_death.mcfunction\":\"scoreboard players operation #me pd_id = @s pd_id\\ngamemode spectator @s\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id at @s run tp @a[scores={pd_deaths=1..}] ~ ~4 ~ 0 90\\nscoreboard players set @s pd_deaths 0\\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run kill @s\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function pd:setup"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":101,\"description\":\"Spectate above death\"}}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"pd:setup\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"pd:tick\"]}",
+    "data/pd/function/setup.mcfunction": "scoreboard objectives add pd_deaths deathCount\nscoreboard objectives add pd_id dummy\nscoreboard objectives add pd_next dummy\nscoreboard players add #next pd_next 0",
+    "data/pd/function/tick.mcfunction": "execute as @a unless score @s pd_id = @s pd_id run function pd:assign\nexecute as @a[scores={pd_deaths=1..}] at @s run function pd:on_death\nexecute as @a[scores={pd_deaths=0}] at @s run function pd:track",
+    "data/pd/function/assign.mcfunction": "scoreboard players add #next pd_next 1\nscoreboard players operation @s pd_id = #next pd_next",
+    "data/pd/function/track.mcfunction": "scoreboard players operation #me pd_id = @s pd_id\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tag @s add pd_found\nexecute unless entity @e[type=marker,tag=pd_marker,tag=pd_found] run summon marker ~ ~ ~ {Tags:[\"pd_marker\",\"pd_new\"]}\nscoreboard players operation @e[type=marker,tag=pd_new] pd_id = #me pd_id\ntag @e[type=marker,tag=pd_new] remove pd_new\ntag @e[type=marker,tag=pd_found] remove pd_found\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run tp @s ~ ~ ~",
+    "data/pd/function/on_death.mcfunction": "scoreboard players operation #me pd_id = @s pd_id\ngamemode spectator @s\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id at @s run tp @a[tag=!pd_none,scores={pd_deaths=1..}] ~ ~4 ~ 0 90\nscoreboard players set @s pd_deaths 0\nexecute as @e[type=marker,tag=pd_marker] if score @s pd_id = #me pd_id run kill @s"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r29\"",
+    "output": "Pack 'file/agent_r29' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function pd:setup",
+    "output": "Running function pd:setup",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 17.3,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -56 160 -192",
+   "output": "Teleported Tester to -55.500000, 160.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 3",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @a[name=Tester,x=-57.5,y=163,z=-193.5,dx=3,dy=2.5,dz=3]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "data get entity Tester Rotation[1]",
+   "output": "Tester has the following entity data: 0.0f",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "3dc6d957f9300c3eb5ba37452fe25249be817614debae142c70b082d785e1920",
+   "cost": 0.02529,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 2509,
+    "cache_creation_input_tokens": 52,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.02529,
+ "cost_new": 0.02529
+}

@@ -1,0 +1,232 @@
+{
+ "id": "h17",
+ "split": "test1b",
+ "source": "behaviour",
+ "request": "when a player takes damage, give them regeneration for 3 seconds",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll use an advancement with an entity_hurt_player trigger that runs a reward function. Let me check the advancement format for this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement entity_hurt_player trigger rewards function"
+     },
+     "output": "# Advancement trigger minecraft:entity_hurt_player [Minecraft 26.3] Use as {\"trigger\": \"minecraft:entity_hurt_player\", ...}. entity_hurt_player = template  # Advancement trigger minecraft:player_hurt_entity [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_hurt_entity\", ...}. player_hurt_entity = template  # Data pack file type advancement [Minecraft 26.3] (part 1/2) JSON file under data/<namespace>/advancement/<name>.json. struct advancement {   parent?: #[id=advancement] string  // If this field is absent, this advancement is a root advancement.   display?: <depends on mcdoc:advancement_display id>  // If present, advancement will be visible in the advancement tabs.   criteria: { [string]: AdvancementCriterion }  // If `requirements` is not defined, all defined criteria will be required.   requirements?: [[string] len 1..] len 1..  // If all criteria are required at once, this may be omitted.   rewards?: AdvancementRewards  // Provided to the player when this advancement is obtained.   sends_telemetry_event?: boolean  // Defaults to `false`. The vanilla game client only reads this for advancements from the `mi } struct AdvancementCriterion {   trigger: #[id=trigger_type] string  // Many triggers can occur multiple times, however, the reward will only be provided multiple   ...: <depends on minecraft:trigger id> }  # Wiki: Function (Java Edition) (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Advancements can run a fu...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The advancement must revoke itself in the reward function so it can trigger again.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"regen on hurt\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/regen/advancement/hurt.json": "{\"criteria\":{\"hurt\":{\"trigger\":\"minecraft:entity_hurt_player\"}},\"rewards\":{\"function\":\"regen:on_hurt\"}}",
+        "data/regen/function/on_hurt.mcfunction": "effect give @s minecraft:regeneration 3 0\nadvancement revoke @s only regen:hurt\n"
+       }
+      },
+      "test_steps": [
+       "damage @s 2",
+       "advancement revoke @s only regen:hurt"
+      ],
+      "checks": [
+       {
+        "cmd": "effect clear @s minecraft:regeneration",
+        "expect": "."
+       }
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded test step > damage @s 2 [parsed] Applied 2.0 damage to Tester test step > advancement revoke @s only regen:hurt [parsed] (no output: under `execute as` a failing command reports nothing; check the result another way) (ran 5 ticks in 0.1s) check {\"cmd\": \"effect clear @s minecraft:regeneration\", \"expect\": \".\"}: PASS (Removed effect Regeneration from Tester) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "My test step's revoke came after the effect was given, so I'll drop it and check that the effect is present on its own.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"regen on hurt\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+         "data/regen/advancement/hurt.json": "{\"criteria\":{\"hurt\":{\"trigger\":\"minecraft:entity_hurt_player\"}},\"rewards\":{\"function\":\"regen:on_hurt\"}}",
+         "data/regen/function/on_hurt.mcfunction": "effect give @s minecraft:regeneration 3 0\nadvancement revoke @s only regen:hurt\n"
+        }
+       }
+      },
+      "test_steps": [
+       "damage @s 2"
+      ],
+      "fast_forward_ticks": 5,
+      "checks": [
+       "execute if entity @s[nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"regen on hurt\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/regen/advancement/hurt.json": "{\"criteria\":{\"hurt\":{\"trigger\":\"minecraft:entity_hurt_player\"}},\"rewards\":{\"function\":\"regen:on_hurt\"}}",
+    "data/regen/function/on_hurt.mcfunction": "effect give @s minecraft:regeneration 3 0\nadvancement revoke @s only regen:hurt\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_h17\"",
+    "output": "Pack 'file/agent_h17' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 14.7,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Found no elements matching active_effects",
+   "passed": true
+  },
+  {
+   "cmd": "damage Tester 2 minecraft:generic",
+   "output": "Applied 2.0 damage to Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: 55, show_icon: 1b, id: \"minecraft:regeneration\"}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "damage @s 2"
+  ],
+  "fast_forward_ticks": 5,
+  "checks": [
+   "execute if entity @s[nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]"
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 1.5,
+  "checks": [
+   {
+    "check": "execute if entity @s[nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]",
+    "passed": true,
+    "output": "Test passed. Count: 1"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "test step > damage @s 2 [parsed] Applied 2.0 damage to Tester",
+   "(ran 5 ticks in 0.1s)",
+   "check \"execute if entity @s[nbt={active_effects:[{id:\\\"minecraft:regeneration\\\"}]}]\": PASS (Test passed. Count: 1)"
+  ]
+ },
+ "selftest_seconds": 1.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "13f35b2279453ed637b6ad7ea42fe2d5efb4d729b77b3027cc45e99b39abe754",
+   "cost": 0.0023018,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 161,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "bfa4236548a84c2012e69af36c39e6ee5810f9519db199823cd56170e8d4e266",
+   "cost": 0.0111906,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 436,
+    "cache_creation_input_tokens": 2588,
+    "cache_read_input_tokens": 3526
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "6dfce15260ba2ca6540f1101c1897e79425ec0d39627695cace60d5ae1215d19",
+   "cost": 0.0066143999999999994,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 440,
+    "cache_creation_input_tokens": 638,
+    "cache_read_input_tokens": 6114
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.020107,
+ "cost_new": 0.020107
+}

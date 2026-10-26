@@ -1,0 +1,81 @@
+{
+ "id": "r11",
+ "split": "test",
+ "source": "reddit",
+ "request": "make an entity that looks like a suspicious stew named Walking Mushroom Stew, that runs away when players get close and can be killed",
+ "version": "26.1.2",
+ "arm": "D+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "Ideas: a mob that looks like a suspicious stew, flees from players, and can be killed. Best approach: an invisible, silent mob with an item display riding it. But riding: the display needs to be a passenger of the mob; when the mob is killed, the passenger gets removed? Passengers of a dead entity are dismounted but not killed, so the display would linger. Alternative: put the item on the mob's head and make the mob invisible. An invisible mob wearing a suspicious stew in the head slot still renders the head item (invisibility hides armor too only if the effect is active... actually invisibility hides worn armor as well, but the effect is cleared with hide-particles). Safer: use the invisible attribute? Unclear. Use a baby-sized pig... Simplest robust method: a chicken/rabbit that's made invisible would hide armor too.\n\nSo use an item_display passenger and a data pack tick function that removes orphaned displays: a tagged display with no vehicle gets killed. Passengers can be added via the `Passengers` NBT in summon. Fleeing: a rabbit has a built-in flee goal from players? Rabbits avoid players only for certain variants. Wolves/... Easiest: a function run each tick that, for each tagged mob, if a player is within 6 blocks, applies velocity away from the player. Fleeing via the speed effect plus `execute facing entity` and teleport isn't smooth. Alternative: use a mob that vanilla flees from players: the Fox flees from players if untrusted, and the Rabbit does with the killer rabbit excluded; fox avoids players only when it isn't trusting. Foxes in 26.1 avoid players (`AvoidEntityGoal` for Player when not trusting). A baby fox is small, which suits the stew. Use fox with NoAI off, invisible via active effect, Silent, CustomName, and the display rides on it.\n\nDisplay: item_display with suspicious_stew, scaled up, translated to sit on the fox's back (passenger offset). Fox is about 0.7 tall, display passenger sits about at the mount point (y +0.375ish). I'll translate it a little upward.\n\nCleanup: a data pack with a tick function that kills displays tagged `wms_display` with no vehicle: `execute as @e[type=item_display,tag=wms_display] unless predicate...` — the check for vehicle is `execute on vehicle`. Use `execute as @e[type=item_display,tag=wms_display] at @s unless on vehicle run kill @s`. `unless on vehicle` works as a condition.\n\nData pack: pack.mcmeta for 26.1.2 uses `min_format`/`max_format`; I'll include `pack_format` risk-free? In 26.1 the format is 101.x-ish; I'll use `min_format` and `max_format` as an array-friendly integer... Uncertain, so use `\"pack\": {\"description\":\"...\",\"min_format\":101,\"max_format\":101}`? Risky. I'll instead skip the data pack and handle cleanup with a repeating command block chain placed with setblock beside Tester. Cleaner: place a repeating command block (always active) with the cleanup command via NBT.\n\nPlace at `~2 ~ ~`: `setblock ~2 ~ ~ repeating_command_block[facing=up]{auto:1b,Command:\"execute as @e[type=item_display,tag=wms_display] unless on vehicle run kill @s\"}`. Commands run `at @s`, so `~` is Tester's position; fine.\n\nSummon: `/summon fox ~ ~ ~2 {CustomName:\"Walking Mushroom Stew\",CustomNameVisible:0b,Silent:1b,Tags:[\"wms\"],active_effects:[{id:\"invisibility\",amplifier:0b,duration:-1,show_particles:0b}],Passengers:[{id:\"item_display\",Tags:[\"wms_display\"],item:{id:\"suspicious_stew\",count:1},item_display:\"ground\",transformation:{...}}]}`.\n\nTransformation format: `transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.2f,1.2f,1.2f],translation:[0f,0.2f,0f]}`. Duration -1 is infinite in the active_effects field. A custom name for the stew is the entity's name; keep the name hidden by default, so nametag shows on hover only.\n\nItem display invisibility: the fox's invisibility doesn't affect the passenger. Good.\n\n{\"type\":\"commands\",\"commands\":[\"setblock ~2 ~ ~ repeating_command_block[facing=up]{auto:1b,Command:\\\"execute as @e[type=item_display,tag=wms_display] unless on vehicle run kill @s\\\"}\",\"summon fox ~ ~ ~3 {CustomName:\\\"Walking Mushroom Stew\\\",CustomNameVisible:0b,Silent:1b,Tags:[\\\"wms\\\"],active_effects:[{id:\\\"invisibility\\\",amplifier:0b,duration:-1,show_particles:0b}],Passengers:[{id:\\\"item_display\\\",Tags:[\\\"wms_display\\\"],item:{id:\\\"suspicious_stew\\\",count:1},item_display:\\\"ground\\\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0.2f,0f]}}]}\"]}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": null,
+ "applied": null,
+ "seconds": 16.5,
+ "overreach": [],
+ "answer_type": "invalid",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[name=\"Walking Mushroom Stew\",nbt={Invulnerable:0b}]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "execute as @e[name=\"Walking Mushroom Stew\"] at @s if entity @e[type=minecraft:item_display,distance=..2.5,nbt={item:{id:\"minecraft:suspicious_stew\"}}]",
+   "output": "",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[name=\"Walking Mushroom Stew\",nbt={equipment:{mainhand:{id:\"minecraft:suspicious_stew\"}}}]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[name=\"Walking Mushroom Stew\",nbt={equipment:{head:{id:\"minecraft:suspicious_stew\"}}}]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "execute as @e[name=\"Walking Mushroom Stew\"] on passengers if entity @s[nbt={item:{id:\"minecraft:suspicious_stew\"}}]",
+   "output": "",
+   "passed": false
+  },
+  {
+   "cmd": "tp @e[name=\"Walking Mushroom Stew\",type=!minecraft:item_display] -62 151 -192",
+   "output": "No entity was found",
+   "passed": true
+  },
+  {
+   "cmd": "execute as Tester at @s if entity @e[name=\"Walking Mushroom Stew\",distance=4..]",
+   "output": "",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "d11c5841d01df1f9fccd436319667fc83376bb0c73cf7f218f312cc413333b5f",
+   "cost": 0.0196385,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1832,
+    "cache_creation_input_tokens": 62,
+    "cache_read_input_tokens": 11555
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.019638,
+ "cost_new": 0.019638
+}

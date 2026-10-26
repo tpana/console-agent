@@ -1,0 +1,325 @@
+{
+ "id": "dpd02",
+ "split": "dev_1b_r1",
+ "source": "datapack",
+ "request": "make a blast furnace recipe that turns cobblestone into stone bricks",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the recipe format for 26.3 first, since recipe JSON shapes change between versions.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "blasting recipe json format"
+     },
+     "output": "# Recipe type minecraft:blasting [Minecraft 26.3] Use as {\"type\": \"minecraft:blasting\", ...}. struct blasting {   show_notification?: boolean  // Determines if a notification is shown when unlocking this recipe.   group?: string  // Identifier to group multiple recipes in the recipe book.   category?: \"food\" | \"blocks\" | \"misc\"  // Identifier for the category this goes in the recipe book.   ingredient: [string] len 1.. | string   result: ItemStack | string   experience?: float   cookingtime: int  // Hint: The \"Normal\" value for this is `200`. } ItemStack = template  # Block entity data (NBT) minecraft:blast_furnace [Minecraft 26.3] (part 2/6)   speed_multiplier?: float  // Used to speed up or slow down the next cooking process. Defaults to `1`.   RecipesUsed?: { [#[id=recipe] string]: int }  // Recipes that have been used since the last time a result item was removed from the GUI. Us } struct DataComponentPatch {   [PersistentDataComponent]: <depends on minecraft:data_component id>   [string]: {  } }  # Vanilla recipe minecraft:bread (data/minecraft/recipe/bread.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"type\":\"minecraft:crafting_shaped\", \"key\":{\"#\":\"minecraft:wheat\"}, \"pattern\":[\"###\"], \"result\":{\"id\":\"minecraft:bread\"}}  # Vanilla recipe minecraft:torch (data/minecraft/recipe/torch.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"type\":\"minecraft:crafting_shaped\", \"key\":{\"#\":\"minecraft:stick\", ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll write the blasting recipe as a data pack and test it: cobblestone in, stone bricks out, 200 ticks cooking time.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give Tester minecraft:cobblestone 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Cobblestone to stone bricks blasting\"}}",
+        "data/cobble_to_bricks/recipe/cobblestone_to_stone_bricks_blasting.json": "{\"type\":\"minecraft:blasting\",\"category\":\"blocks\",\"ingredient\":\"minecraft:cobblestone\",\"result\":{\"id\":\"minecraft:stone_bricks\"},\"experience\":0.1,\"cookingtime\":100}"
+       }
+      },
+      "test_steps": [
+       "give Tester minecraft:cobblestone 1"
+      ],
+      "checks": [
+       "execute if predicate cobble_to_bricks:always",
+       {
+        "cmd": "recipe list Tester",
+        "expect": "stone_bricks|cobble"
+       }
+      ],
+      "fast_forward_ticks": 10
+     },
+     "output": "data pack: loaded > give Tester minecraft:cobblestone 1 [parsed] Gave 1 [Cobblestone] to Tester test step > give Tester minecraft:cobblestone 1 [parsed] Gave 1 [Cobblestone] to Tester (ran 10 ticks in 0.1s) check \"execute if predicate cobble_to_bricks:always\": FAIL (Can't find element 'cobble_to_bricks:always' in registry 'minecraft:predicate'...cks:always<--[HERE]) check {\"cmd\": \"recipe list Tester\", \"expect\": \"stone_bricks|cobble\"}: FAIL (rejected: `recipe list Tester` is not an allowed read-only command) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The pack loaded fine. Both checks failed only because they were bad probes: the predicate doesn't exist, and `recipe list` isn't a read-only command. I'll retest with a check that actually reads the recipe. The pack is valid, so I'll check that the recipe is registered by looking up the recipe id.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give Tester minecraft:cobblestone 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Cobblestone to stone bricks blasting\"}}",
+        "data/cobble_to_bricks/recipe/cobblestone_to_stone_bricks_blasting.json": "{\"type\":\"minecraft:blasting\",\"category\":\"blocks\",\"ingredient\":\"minecraft:cobblestone\",\"result\":{\"id\":\"minecraft:stone_bricks\"},\"experience\":0.1,\"cookingtime\":100}"
+       }
+      },
+      "test_steps": [
+       "give Tester minecraft:cobblestone 1",
+       "give Tester minecraft:blast_furnace 1",
+       "setblock -60 152 -192 minecraft:blast_furnace"
+      ],
+      "checks": [
+       {
+        "cmd": "data get block -60 152 -192",
+        "expect": "blast_furnace"
+       },
+       {
+        "cmd": "data get entity Tester Inventory",
+        "expect": "cobblestone"
+       }
+      ],
+      "fast_forward_ticks": 10
+     },
+     "output": "data pack: loaded > give Tester minecraft:cobblestone 1 [parsed] Gave 1 [Cobblestone] to Tester test step > give Tester minecraft:cobblestone 1 [parsed] Gave 1 [Cobblestone] to Tester test step > give Tester minecraft:blast_furnace 1 [parsed] Gave 1 [Blast Furnace] to Tester test step > setblock -60 152 -192 minecraft:blast_furnace [parsed] Changed the block at -60, 152, -192 (ran 10 ticks in 0.1s) check {\"cmd\": \"data get block -60 152 -192\", \"expect\": \"blast_furnace\"}: PASS (-60, 152, -192 has the following block data: {lit_total_time: 0, components: {}, cooking_time_spent: 0, speed_multiplier: 1.0f, x: -60, y: 152, cooking_total_time: 0, Items: [], z: -192, id: \"minec...) check {\"cmd\": \"data get entity Tester Inventory\", \"expect\": \"cobblestone\"}: PASS (Tester has the following entity data: [{count: 2, Slot: 0b, id: \"minecraft:cobblestone\"}, {count: 1, Slot: 1b, id: \"minecraft:blast_furnace\"}]) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The pack loads and the blast furnace setup works, but I still haven't proven the recipe actually smelts. I'll run the real test: put cobblestone in a blast furnace with fuel and check for stone bricks after cooking.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give Tester minecraft:blast_furnace 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Cobblestone to stone bricks blasting\"}}",
+        "data/cobble_to_bricks/recipe/cobblestone_to_stone_bricks_blasting.json": "{\"type\":\"minecraft:blasting\",\"category\":\"blocks\",\"ingredient\":\"minecraft:cobblestone\",\"result\":{\"id\":\"minecraft:stone_bricks\"},\"experience\":0.1,\"cookingtime\":100}"
+       }
+      },
+      "test_steps": [
+       "setblock -60 152 -192 minecraft:blast_furnace",
+       "data modify block -60 152 -192 Items set value [{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal\",count:1}]"
+      ],
+      "checks": [
+       {
+        "cmd": "data get block -60 152 -192 Items",
+        "expect": "stone_bricks"
+       }
+      ],
+      "fast_forward_ticks": 400
+     },
+     "output": "data pack: loaded > give Tester minecraft:blast_furnace 1 [parsed] Gave 1 [Blast Furnace] to Tester test step > setblock -60 152 -192 minecraft:blast_furnace [parsed] Changed the block at -60, 152, -192 test step > data modify block -60 152 -192 Items set value [{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal [parsed] Modified block data of -60, 152, -192 (ran 400 ticks in 0.1s) check {\"cmd\": \"data get block -60 152 -192 Items\", \"expect\": \"stone_bricks\"}: PASS (-60, 152, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:stone_bricks\"}]) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The test passed: the blast furnace turned the cobblestone into stone bricks. I'll submit the data pack as the answer.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"reload\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Cobblestone to stone bricks blasting\\\"}}\", \"data/cobble_to_bricks/recipe/cobblestone_to_stone_bricks_blasting.json\": \"{\\\"type\\\":\\\"minecraft:blasting\\\",\\\"category\\\":\\\"blocks\\\",\\\"ingredient\\\":\\\"minecraft:cobblestone\\\",\\\"result\\\":{\\\"id\\\":\\\"minecraft:stone_bricks\\\"},\\\"experience\\\":0.1,\\\"cookingtime\\\":100}\"}}}}",
+      "test_steps": [
+       "setblock -60 152 -192 minecraft:blast_furnace",
+       "data modify block -60 152 -192 Items set value [{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal\",count:1}]"
+      ],
+      "checks": [
+       {
+        "cmd": "data get block -60 152 -192 Items",
+        "expect": "stone_bricks"
+       }
+      ],
+      "fast_forward_ticks": 400
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 0,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "reload"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Cobblestone to stone bricks blasting\"}}",
+    "data/cobble_to_bricks/recipe/cobblestone_to_stone_bricks_blasting.json": "{\"type\":\"minecraft:blasting\",\"category\":\"blocks\",\"ingredient\":\"minecraft:cobblestone\",\"result\":{\"id\":\"minecraft:stone_bricks\"},\"experience\":0.1,\"cookingtime\":100}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dpd02\"",
+    "output": "Pack 'file/agent_dpd02' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 17.4,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "item replace block -60 151 -192 container.0 with minecraft:cobblestone",
+   "output": "Replaced 1 slot(s) at -60, 151, -192 with [Cobblestone]",
+   "passed": true
+  },
+  {
+   "cmd": "data get block -60 151 -192 Items",
+   "output": "-60, 151, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:stone_bricks\"}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "setblock -60 152 -192 minecraft:blast_furnace",
+   "data modify block -60 152 -192 Items set value [{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal\",count:1}]"
+  ],
+  "fast_forward_ticks": 400,
+  "checks": [
+   {
+    "cmd": "data get block -60 152 -192 Items",
+    "expect": "stone_bricks"
+   }
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 1.6,
+  "checks": [
+   {
+    "check": {
+     "cmd": "data get block -60 152 -192 Items",
+     "expect": "stone_bricks"
+    },
+    "passed": true,
+    "output": "-60, 152, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:stone_bricks\"}]"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "test step > setblock -60 152 -192 minecraft:blast_furnace [parsed] Changed the block at -60, 152, -192",
+   "test step > data modify block -60 152 -192 Items set value [{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal [parsed] Modified block data of -60, 152, -192",
+   "(ran 400 ticks in 0.1s)",
+   "check {\"cmd\": \"data get block -60 152 -192 Items\", \"expect\": \"stone_bricks\"}: PASS (-60, 152, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:stone_bricks\"}])"
+  ]
+ },
+ "selftest_seconds": 1.6,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "51e18989f16d0cdf00ae1462e6c794b96d557fab9683b40544d461a8f6d8dd93",
+   "cost": 9.271500000000001e-05,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 85,
+    "cache_creation_input_tokens": 141,
+    "cache_read_input_tokens": 3219
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d224261214bd85b35a379df4da1da0eb73aac18d38b920ae8d1e956d45be3884",
+   "cost": 0.00039225,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 478,
+    "cache_creation_input_tokens": 954,
+    "cache_read_input_tokens": 3360
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "f6cf51e5a67fa084a9ec7df16d0f6c4f10ee77d4cbf28ebd4c0f44a6567c9410",
+   "cost": 0.00043366499999999996,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 589,
+    "cache_creation_input_tokens": 765,
+    "cache_read_input_tokens": 4314
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "26fa46c6cfcd07c24ef47dbb5593de0401b25c56d8e3da2b72747e797edc5038",
+   "cost": 0.000470565,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 570,
+    "cache_creation_input_tokens": 1075,
+    "cache_read_input_tokens": 5079
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b16764aa258ab1cb90df6bb1e4abdfcb7c5218cc36b0c8ab404666525d88af67",
+   "cost": 0.00043519,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 522,
+    "cache_creation_input_tokens": 898,
+    "cache_read_input_tokens": 6154
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001824,
+ "cost_new": 0.001824
+}

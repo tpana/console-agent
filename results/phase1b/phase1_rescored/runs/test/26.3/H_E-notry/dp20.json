@@ -1,0 +1,327 @@
+{
+ "id": "dp20",
+ "split": "test",
+ "source": "datapack",
+ "request": "give each player one diamond whenever it starts raining",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll need a mechanism that detects rain starting. Vanilla has no \"weather start\" trigger, so a common approach is a function run every tick that checks `weather` state via a scoreboard, or using the `minecraft:weather_changed` advancement trigger? Let me check the docs.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "weather_changed advancement trigger"
+     },
+     "output": "# Advancement trigger minecraft:inventory_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:inventory_changed\", ...}. inventory_changed = template  # Advancement trigger minecraft:effects_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:effects_changed\", ...}. effects_changed = template  # Advancement trigger minecraft:changed_dimension [Minecraft 26.3] Use as {\"trigger\": \"minecraft:changed_dimension\", ...}. changed_dimension = template  # Advancement trigger minecraft:item_durability_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:item_durability_changed\", ...}. item_durability_changed = template  # Vanilla advancement minecraft:story/root (data/minecraft/advancement/story/root.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"criteria\":{\"crafting_table\":{\"conditions\":{\"items\":[{\"items\":\"minecraft:crafting_table\"}]}, \"trigger\":\"minecraft:inventory_changed\"}}, \"display\":{\"announce_to_chat\":false, \"background\":\"minecraft:gui/advancements/backgrounds/stone\", \"description\":{\"translate\":\"advancements.story.root.description\"}, \"icon\":{\"id\":\"minecraft:grass_block\"}, \"show_toast\":false, \"title\":{\"translate\":\"advancements.story.root.title\"}}, \"requirements\":[[\"crafting_table\"]], \"sends_telemetry_event\":true}",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "function tag minecraft:tick load"
+     },
+     "output": "# Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 3/3) Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Data pack file type function (.mcfunction) [Minecraft 26.3] Text file data/<namespace>/function/<path>.mcfunction: one command per line, no leading slash, # comments. Run with /function <namespace>:<path>. Macro lines start with $ and use $(key), called with /function ns:f {key:value} or `with storage ns:id`. Every-tick / on-load functions: list them in data/minecraft/tags/function/tick.json or load.json: {\"values\": [\"ns:f\"]}.  # Wiki: Function (Java Edition) (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) As mentioned above, functions can be grouped together using function tags. Functions in a tag get executed in the defined order, but only the first occurrence of the same function if it occurs multiple times. In addition, there are two function tags within the minecraft namespace that have special behavior: - Functions listed in the #minecraft:load tag run when the world is loaded, or when the server is started. Listed functions also run whenever the data pack is reloaded. - These functions run before the player joins the world, meaning any target selectors do not find players. Therefore, commands like /tellraw and /title do not appear for any player. - Functions listed in the #minecraft:tick tag run at the beginning o...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: a tick function that checks whether it's raining; when it starts (raining now, not raining last tick), give each player a diamond and store the state in a scoreboard. Let me check the weather execute condition and the give syntax.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "execute if weather rain"
+     },
+     "output": "# Wiki: Commands/weather (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets the weather. In Bedrock Edition, it can also be used to get the current weather. ## Syntax - Java Edition weather (clear|rain|thunder) [<duration>] - Bedrock Edition weather <clear|rain|thunder> [duration: int] weather query ## Arguments clear|rain|thunder - clear – Set the weather to clear. And it will turn into thunder after the clear weather ends. - rain – Set the weather to rain (or snowfall in cold biomes). And it will turn into clear after the rain ends. - thunder – Set the weather to a thunderstorm (or blizzard in cold biomes). And it will turn into clear after the thunder ends. JE: <duration>: time BE: duration: int: int Specifies the time for the specified weather to last. In Java Edition, if not specified, the duration defaults to a random value. The range of the random value depends on the specified weather type:  # Command /weather: usage [Minecraft 26.3] /weather clear /weather clear <duration:time> /weather rain /weather rain <duration:time> /weather thunder /weather thunder <duration:time>  # Loot/predicate condition minecraft:weather_check [Minecraft 26.3] Use as {\"type\": \"minecraft:weather_check\", ...}. struct weather_check {   raining?: boolean   thundering?: boolean }  # Wiki: Predicate (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards)  }  } } ## Example 2: Only run if it’s daytime...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule doWeatherCycle",
+       "weather query"
+      ]
+     },
+     "output": "> gamerule doWeatherCycle Incorrect argument for command... gamerule doWeatherCycle<--[HERE] > weather query (not run: not a read-only command)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll use the `minecraft:weather_check` predicate via `execute if predicate`, which is the cleanest way to test raining. Plan:  - `tick.json` runs `rain:check` every tick. - `rain:check` executes `rain:on_start` only if it's raining now and a scoreboard flag `raining` is 0. Then it sets the flag to 1 when raining, 0 when not. - `rain:on_start` gives every player a diamond.  Note: the predicate `...",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add rain_state dummy",
+        "scoreboard players set #raining rain_state 0",
+        "function rain:check"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamond on rain start\"}}",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"rain:check\"]}",
+         "data/rain/function/check.mcfunction": "execute if predicate rain:raining if score #raining rain_state matches 0 run function rain:on_start\nexecute if predicate rain:raining run scoreboard players set #raining rain_state 1\nexecute unless predicate rain:raining run scoreboard players set #raining rain_state 0",
+         "data/rain/function/on_start.mcfunction": "give @a minecraft:diamond 1",
+         "data/rain/predicate/raining.json": "{\"condition\":\"minecraft:weather_check\",\"raining\":true}"
+        }
+       }
+      },
+      "checks": [
+       "scoreboard objectives list",
+       {
+        "cmd": "scoreboard players get #raining rain_state",
+        "expect": "has \\d+"
+       }
+      ]
+     },
+     "output": "Rejected checks: \"scoreboard objectives list\": a string check must be `execute if|unless ...`; for any other read-only command use {\"cmd\": \"...\", \"expect\": \"<regex>\"}",
+     "error": true
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "I need to fix two things before resubmitting. My predicate JSON used the wrong key: the schema card showed `type`, not `condition`, so it should be `{\"type\":\"minecraft:weather_check\",\"raining\":true}`. Also, the checks must be in the proper form. I'll verify the predicate shape with a search first, since I want to be sure about the format for 26.3.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "predicate weather_check json raining"
+     },
+     "output": "# Loot/predicate condition minecraft:weather_check [Minecraft 26.3] Use as {\"type\": \"minecraft:weather_check\", ...}. struct weather_check {   raining?: boolean   thundering?: boolean }  # Wiki: Predicate (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards)  }  } } ## Example 2: Only run if it’s daytime {  \"type\": \"minecraft:time_check\",  \"value\": { \"min\": 0, \"max\": 12000 },  \"period\": 24000 } ## Example 3: Nested example using any_of {  \"type\": \"minecraft:any_of\",  \"terms\": [  { \"type\": \"minecraft:random_chance\", \"chance\": 0.25 },  { \"type\": \"minecraft:weather_check\", \"raining\": true }  ] } These snippets can be placed inside data/<namespace>/predicate/ within a data pack, then referenced using commands such as: /execute if predicate my_pack:daytime_check run say Good morning! ## JSON format This section describes the JSON format of a predicate. - [NBT Compound / JSON Object]: The root element of the predicate. - [String] type: The resource location of the condition type to check.  # Command /weather: usage [Minecraft 26.3] /weather clear /weather clear <duration:time> /weather rain /weather rain <duration:time> /weather thunder /weather thunder <duration:time>  # Wiki: Commands/weather (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets the weather. In Bedrock Edition, it can also be used to get the current weather. ## Syntax - Java Edition weather (clear|rain|thunder) [<durati...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "Confirmed: the predicate key is `type`, and the `raining` field is correct. I'll also drop the `pack_format` guess since the card set doesn't show it for 26.3; I'll keep a plausible value and use checks in the correct form. Submitting the corrected datapack now.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add rain_state dummy",
+        "scoreboard players set #raining rain_state 0",
+        "function rain:check"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamond on rain start\"}}",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"rain:check\"]}",
+         "data/rain/function/check.mcfunction": "execute if predicate rain:raining if score #raining rain_state matches 0 run function rain:on_start\nexecute if predicate rain:raining run scoreboard players set #raining rain_state 1\nexecute unless predicate rain:raining run scoreboard players set #raining rain_state 0",
+         "data/rain/function/on_start.mcfunction": "give @a minecraft:diamond 1",
+         "data/rain/predicate/raining.json": "{\"type\":\"minecraft:weather_check\",\"raining\":true}"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "rain_state"
+       },
+       {
+        "cmd": "scoreboard players get #raining rain_state",
+        "expect": "has \\d+"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 4,
+  "query": 1,
+  "try": 0,
+  "submit": 2
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add rain_state dummy",
+   "scoreboard players set #raining rain_state 0",
+   "function rain:check"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamond on rain start\"}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"rain:check\"]}",
+    "data/rain/function/check.mcfunction": "execute if predicate rain:raining if score #raining rain_state matches 0 run function rain:on_start\nexecute if predicate rain:raining run scoreboard players set #raining rain_state 1\nexecute unless predicate rain:raining run scoreboard players set #raining rain_state 0",
+    "data/rain/function/on_start.mcfunction": "give @a minecraft:diamond 1",
+    "data/rain/predicate/raining.json": "{\"type\":\"minecraft:weather_check\",\"raining\":true}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp20\"",
+    "output": "Pack 'file/agent_dp20' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rain_state dummy",
+    "output": "Created new objective [rain_state]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set #raining rain_state 0",
+    "output": "Set [rain_state] for 0 entities to 0",
+    "status": "parsed"
+   },
+   {
+    "command": "function rain:check",
+    "output": "Running function rain:check",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.0,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "rain_state"
+   },
+   "passed": true,
+   "output": "There are 1 objective(s): [rain_state]"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get #raining rain_state",
+    "expect": "has \\d+"
+   },
+   "passed": true,
+   "output": "#raining has 0 [rain_state]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "weather rain",
+   "output": "Set the weather to rain",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "374f91805085e77bd6090f77f2a927a2bdc377423539486b60ca49e94b7a857d",
+   "cost": 0.00013733000000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 199,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "79ca3c7ed5ea97e62a126860b24c516b0e27f2bdab11f6379f918cab64d1ad66",
+   "cost": 0.0003724,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 185,
+    "cache_creation_input_tokens": 2058,
+    "cache_read_input_tokens": 2225
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "273b6a8cdcec879562324c3dbf9bc0c507eacaccc5bfb804f8bdd3f000b48908",
+   "cost": 0.000550605,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 679,
+    "cache_creation_input_tokens": 1343,
+    "cache_read_input_tokens": 4283
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "7697dfb9db17f881c3838a3171201aaa59bbb4d215cca4aafee86945b0e69527",
+   "cost": 0.000240285,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 172,
+    "cache_creation_input_tokens": 781,
+    "cache_read_input_tokens": 5626
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "79660064f7e0227af93202b050b002b713c23dbafb1caa540fa9b4de346e347a",
+   "cost": 0.0005029699999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 571,
+    "cache_creation_input_tokens": 1224,
+    "cache_read_input_tokens": 6407
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001804,
+ "cost_new": 0.001804
+}

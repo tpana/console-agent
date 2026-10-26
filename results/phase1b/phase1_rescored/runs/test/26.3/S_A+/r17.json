@@ -1,0 +1,182 @@
+{
+ "id": "r17",
+ "split": "test",
+ "source": "reddit",
+ "request": "make a data pack that removes the golden pickaxe recipe, using a filter in pack.mcmeta",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "recipe take @a minecraft:golden_pickaxe"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"description\":\"Removes the golden pickaxe recipe\",\"pack_format\":94,\"min_format\":94,\"max_format\":999},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"recipe/golden_pickaxe.json\"}]}}"
+    }
+   }
+  }
+ },
+ "raw": [
+  "Recipe removal via pack.mcmeta filter uses the `filter` section with block patterns. Since the recipe lives in the vanilla pack under `minecraft` namespace, I'll block `recipe/golden_pickaxe.json` in the `minecraft` namespace. For 26.3 the folder is `recipe` (singular) and the format is expressed via `min_format`/`max_format` in supported_formats; I'll leave out version-specific numbers by using the `pack` section with a wide-range format.\n\nI'm unsure of the exact pack_format for 26.3, so I'll check the server's current data pack version first.\n\n```json\n{\"type\": \"query\", \"commands\": [\"data get storage minecraft:nothing_placeholder\"]}\n```\n\nActually, a query for the pack version isn't available through a read-only command, so I'll answer directly using the modern `min_format`/`max_format` fields with a broad range, which the game accepts for any matching format.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"reload\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Removes the golden pickaxe recipe\\\",\\\"min_format\\\":1,\\\"max_format\\\":999},\\\"filter\\\":{\\\"block\\\":[{\\\"namespace\\\":\\\"minecraft\\\",\\\"path\\\":\\\"recipe/golden_pickaxe.json\\\"}]}}\"\n    }\n  }\n}\n```\n\nThe `filter.block` entry makes the game ignore `data/minecraft/recipe/golden_pickaxe.json` from all packs below this one, so the golden pickaxe can no longer be crafted after the reload.",
+  "{\"type\": \"commands\", \"commands\": [\"recipe take @a minecraft:golden_pickaxe\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Removes the golden pickaxe recipe\\\",\\\"min_format\\\":[1,0],\\\"max_format\\\":[999,0]},\\\"filter\\\":{\\\"block\\\":[{\\\"namespace\\\":\\\"minecraft\\\",\\\"path\\\":\\\"recipe/golden_pickaxe.json\\\"}]}}\"}}}",
+  "The pack wasn't enabled, which likely means it was rejected at load time, probably from the pack.mcmeta format fields. In recent versions the `pack` section needs `pack_format` plus `supported_formats`, or `min_format`/`max_format` given as plain integers, not arrays. Mixing these up can make the pack incompatible. I'll use plain integers for both `min_format` and `max_format` and also include `pack_format` for compatibility.\n\nAlso, the `filter` block applies to packs *below* this one, so it removes the vanilla recipe when this pack sits above vanilla, which is the default for a newly enabled pack.\n\n{\"type\": \"commands\", \"commands\": [\"recipe take @a minecraft:golden_pickaxe\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Removes the golden pickaxe recipe\\\",\\\"pack_format\\\":94,\\\"min_format\\\":94,\\\"max_format\\\":999},\\\"filter\\\":{\\\"block\\\":[{\\\"namespace\\\":\\\"minecraft\\\",\\\"path\\\":\\\"recipe/golden_pickaxe.json\\\"}]}}\"}}}"
+ ],
+ "lookups": [
+  [
+   {
+    "cmd": "data get storage minecraft:nothing_placeholder",
+    "output": "Storage minecraft:nothing_placeholder has the following contents: {}"
+   }
+  ]
+ ],
+ "lookup_violation": false,
+ "turns": 2,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "recipe take @a minecraft:golden_pickaxe"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Removes the golden pickaxe recipe\",\"pack_format\":94,\"min_format\":94,\"max_format\":999},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"recipe/golden_pickaxe.json\"}]}}"
+   }
+  }
+ },
+ "first_attempt": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "recipe take @a minecraft:golden_pickaxe"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"description\":\"Removes the golden pickaxe recipe\",\"min_format\":[1,0],\"max_format\":[999,0]},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"recipe/golden_pickaxe.json\"}]}}"
+    }
+   }
+  },
+  "applied": {
+   "results": [
+    {
+     "command": "reload",
+     "output": "Reloading!Reload failed; keeping old data",
+     "status": "parsed"
+    },
+    {
+     "command": "datapack enable \"file/agent_r17\"",
+     "output": "Enabling data pack [file/agent_r17 (world)]Reload failed; keeping old data",
+     "status": "parsed"
+    },
+    {
+     "command": "recipe take @a minecraft:golden_pickaxe",
+     "output": "",
+     "status": "parsed"
+    }
+   ],
+   "all_parsed": false,
+   "blocked": false,
+   "datapack_error": "data pack not enabled: There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]",
+   "datapack_log": [
+    "> Errors in registry minecraft:root:",
+    ">> Errors in element minecraft:recipe:",
+    "java.lang.IllegalStateException: Unbound values in registry ResourceKey[minecraft:root / minecraft:recipe]: [minecraft:golden_pickaxe]",
+    "Caused by: net.minecraft.ReportedException: Registry Loading",
+    "Caused by: java.lang.IllegalStateException: Failed to load registries due to errors"
+   ]
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!Reload failed; keeping old data",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r17\"",
+    "output": "Enabling data pack [file/agent_r17 (world)]Reload failed; keeping old data",
+    "status": "parsed"
+   },
+   {
+    "command": "recipe take @a minecraft:golden_pickaxe",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": false,
+  "blocked": false,
+  "datapack_error": "data pack not enabled: There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]",
+  "datapack_log": [
+   "> Errors in registry minecraft:root:",
+   ">> Errors in element minecraft:recipe:",
+   "java.lang.IllegalStateException: Unbound values in registry ResourceKey[minecraft:root / minecraft:recipe]: [minecraft:golden_pickaxe]",
+   "Caused by: net.minecraft.ReportedException: Registry Loading",
+   "Caused by: java.lang.IllegalStateException: Failed to load registries due to errors"
+  ]
+ },
+ "seconds": 16.3,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "recipe give Tester minecraft:golden_pickaxe",
+   "output": "Unlocked 1 recipe(s) for Tester",
+   "passed": false
+  },
+  {
+   "cmd": "recipe give Tester minecraft:golden_shovel",
+   "output": "Unlocked 1 recipe(s) for Tester",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "9878bf7c044596b9a68058f0cfe4e7b2cc1bee42bdc8329b19d016b4d75eae35",
+   "cost": 0.0057169,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 551,
+    "cache_creation_input_tokens": 55,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "8e642b3865c75667e46bb3873d34f0d0b762acdeb338089da386c6f195c2553a",
+   "cost": 0.0033824000000000003,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 174,
+    "cache_creation_input_tokens": 627,
+    "cache_read_input_tokens": 669
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "ecf122a8a74b581221a63a266d8f1b90326e909ec028cf330e2eb48409bbc6bb",
+   "cost": 0.004630100000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 382,
+    "cache_creation_input_tokens": 269,
+    "cache_read_input_tokens": 1296
+   },
+   "stop_reason": "end_turn",
+   "safety_net": true
+  }
+ ],
+ "cost": 0.013729,
+ "cost_new": 0.013729
+}

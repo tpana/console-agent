@@ -1,0 +1,106 @@
+{
+ "id": "r32",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone steps on the pressure plate at -60 151 -192, give them infinite blindness and one redstone torch",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a tick function that checks for players standing on the plate position. A pressure plate at that position is triggered by players inside its block space, so I'll detect players in the plate's block volume and give each one the effects and a torch. To avoid giving a torch every tick while standing there, I'll use a tag that's removed when they leave.\n\nBlindness with infinite duration: `effect give @s minecraft:blindness infinite 0 true`.\n\nThe plate block type isn't specified, so I'll make the check independent of block type. I'll require that some pressure plate exists there by checking the block against the `#minecraft:pressure_plates` tag.\n\nDetection: players whose bounding box overlaps the block at -60 151 -192 are selected with `execute positioned -60 151 -192 as @a[dx=0,dy=0,dz=0]`. The selector box extends from the block corner by 1 block, which matches players whose hitbox intersects it. The plate is only about 1/16 tall, but matching the block volume is close enough.\n\nThe tag prevents repeat triggering until the player leaves the plate.\n\n```\ndata/plate/function/tick.mcfunction\nexecute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 as @a[dx=0,dy=0,dz=0,tag=!plate_triggered] run function plate:trigger\ntag @a[tag=plate_triggered] remove plate_triggered\nexecute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 run tag @a[dx=0,dy=0,dz=0] add plate_triggered\n```\n\nThe second and third lines work as follows: first remove the tag from everyone, then re-add it to players still on the plate. The trigger function runs only for players without the tag, so it fires once per step-on.\n\n```\ndata/plate/function/trigger.mcfunction\neffect give @s minecraft:blindness infinite 0 true\ngive @s minecraft:redstone_torch 1\n```\n\nThe order in the tick function matters: the trigger runs first (on players without the tag), then tags are cleared and re-applied for those still standing on the plate.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"tellraw Tester {\\\"text\\\":\\\"Pressure plate trigger installed at -60 151 -192\\\",\\\"color\\\":\\\"green\\\"}\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Pressure plate blindness trap\\\",\\\"min_format\\\":[0,0],\\\"max_format\\\":[999,0]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"plate:tick\\\"]}\",\"data/plate/function/tick.mcfunction\":\"execute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 as @a[dx=0,dy=0,dz=0,tag=!plate_triggered] run function plate:trigger\\ntag @a[tag=plate_triggered] remove plate_triggered\\nexecute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 run tag @a[dx=0,dy=0,dz=0] add plate_triggered\\n\",\"data/plate/function/trigger.mcfunction\":\"effect give @s minecraft:blindness infinite 0 true\\ngive @s minecraft:redstone_torch 1\\n\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tellraw Tester {\"text\":\"Pressure plate trigger installed at -60 151 -192\",\"color\":\"green\"}"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Pressure plate blindness trap\",\"min_format\":[0,0],\"max_format\":[999,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"plate:tick\"]}",
+    "data/plate/function/tick.mcfunction": "execute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 as @a[dx=0,dy=0,dz=0,tag=!plate_triggered] run function plate:trigger\ntag @a[tag=plate_triggered] remove plate_triggered\nexecute if block -60 151 -192 #minecraft:pressure_plates positioned -60 151 -192 run tag @a[dx=0,dy=0,dz=0] add plate_triggered\n",
+    "data/plate/function/trigger.mcfunction": "effect give @s minecraft:blindness infinite 0 true\ngive @s minecraft:redstone_torch 1\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r32\"",
+    "output": "Pack 'file/agent_r32' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "tellraw Tester {\"text\":\"Pressure plate trigger installed at -60 151 -192\",\"color\":\"green\"}",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.8,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -60 151 -192",
+   "output": "Teleported Tester to -59.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: -1, show_icon: 0b, id: \"minecraft:blindness\", show_particles: 0b}]",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:redstone_torch 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "0d0afae7049de28ccac33340ebe2e6099ed72e5f68fa60580697b0a10d97fc28",
+   "cost": 0.011524399999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1131,
+    "cache_creation_input_tokens": 58,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.011524,
+ "cost_new": 0.011524,
+ "regraded": [
+  {
+   "reason": "26.3 reset left Tester's tags (fixed); stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

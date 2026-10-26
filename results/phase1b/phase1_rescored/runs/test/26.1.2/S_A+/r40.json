@@ -1,0 +1,66 @@
+{
+ "id": "r40",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone dies, wipe everyones inventory and send everyone at least 1000 blocks away to start over",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a data pack that detects deaths, clears all inventories, and teleports everyone far away. I'll use a scoreboard with the `deathCount` criterion, checked every tick.\n\nDesign:\n- Objective `deaths` with criterion `deathCount`.\n- Every tick, if any player has `deaths >= 1`, run the reset function.\n- Reset: clear everyone, teleport each player to a random location at least 1000 blocks from where they are, then reset the death scores.\n- `spreadplayers` spreads from a center, but its spread distance is only between players. So I'll do the teleport in a per-player function using a randomized offset.\n- Offset: random in [1000, 3000] with a random sign for each of x and z, which guarantees at least 1000 blocks in each axis, so distance ≥ 1000.\n- Then `spreadplayers` around the new point guarantees a safe surface placement (spreadplayers places on solid ground).\n\nPer-player offset via a scoreboard random: `execute store result score ... run random value 1000..3000`, then apply as relative coordinates with a macro. Since the commands run as Tester, I'll use macros with `$` lines for `spreadplayers`.\n\nImplementation plan:\n- `reset.mcfunction` (runs once when a death is detected, as the server): `clear @a`, then `execute as @a at @s run function ...:relocate`, then `scoreboard players set @a deaths 0`.\n- `relocate.mcfunction`: generate the random magnitude and sign for x and z, store them into a storage, then call a macro function that runs `spreadplayers` centered at the player's position plus the offset.\n\nFor `spreadplayers`, I compute the absolute center: `spreadplayers <x> <z> 0 50 false @s`. I need absolute coordinates, so I'll read the player's Pos from entity data into scores, add the offsets, and pass via a macro.\n\nThe player's death also sets the respawn, so the dead player respawns at spawn first. I'll run the check next tick, after they've respawned (deathCount increments at death; the player may still be on the death screen). Targeting dead players with `clear` and teleport can fail, so I'll only trigger the reset when no player is dead, i.e. when the dead player has respawned. A dead player is not selectable by `@a` until they respawn, so their `deaths` score stays at 1 until then, and the tick check will fire after respawn. This works naturally.\n\nPos reading: `execute store result score @s px run data get entity @s Pos[0]` (integer truncated, fine).\n\nSigns: random 0..1 → sign via `execute if score ... matches 0 run scoreboard players operation ... *= -1 const`.\n\nFiles:\n\n**pack.mcmeta**: pack_format for 26.1.2. I'll use `min_format`/`max_format` style, so a valid declaration is `\"pack\": {\"description\": \"...\", \"min_format\": 101, \"max_format\": 101}`. I'm not certain of the exact number, so I'll include `supported_formats` as a wide range for safety.\n\n**load.mcfunction**: create the objectives and the constant.\n\n**tick.mcfunction**: `execute if entity @a[scores={deaths=1..}] run function deathreset:reset`.\n\n**relocate macro**: `$spreadplayers $(x) $(z) 0 50 false @s`.\n\nI'll tag the data pack functions through `minecraft:load` and `minecraft:tick` function tags in `data/minecraft/tags/function/`.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"function deathreset:load\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Death reset\\\",\\\"min_format\\\":0,\\\"max_format\\\":999,\\\"supported_formats\\\":{\\\"min_inclusive\\\":0,\\\"max_inclusive\\\":999}}}\",\n      \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"deathreset:load\\\"]}\",\n      \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"deathreset:tick\\\"]}\",\n      \"data/deathreset/function/load.mcfunction\": \"scoreboard objectives add deaths deathCount\\nscoreboard objectives add dr_px dummy\\nscoreboard objectives add dr_pz dummy\\nscoreboard objectives add dr_ox dummy\\nscoreboard objectives add dr_oz dummy\\nscoreboard objectives add dr_tmp dummy\\nscoreboard players set #neg dr_tmp -1\\n\",\n      \"data/deathreset/function/tick.mcfunction\": \"execute if entity @a[scores={deaths=1..}] run function deathreset:reset\\n\",\n      \"data/deathreset/function/reset.mcfunction\": \"tellraw @a {\\\"text\\\":\\\"Someone died! Everyone's inventory is wiped and everyone is sent away to start over.\\\",\\\"color\\\":\\\"red\\\"}\\nclear @a\\nexecute as @a at @s run function deathreset:relocate\\nscoreboard players set @a deaths 0\\n\",\n      \"data/deathreset/function/relocate.mcfunction\": \"execute store result score @s dr_px run data get entity @s Pos[0]\\nexecute store result score @s dr_pz run data get entity @s Pos[2]\\nexecute store result score @s dr_ox run random value 1000..3000\\nexecute store result score @s dr_oz run random value 1000..3000\\nexecute store result score @s dr_tmp run random value 0..1\\nexecute if score @s dr_tmp matches 0 run scoreboard players operation @s dr_ox *= #neg dr_tmp\\nexecute store result score @s dr_tmp run random value 0..1\\nexecute if score @s dr_tmp matches 0 run scoreboard players operation @s dr_oz *= #neg dr_tmp\\nscoreboard players operation @s dr_px += @s dr_ox\\nscoreboard players operation @s dr_pz += @s dr_oz\\nexecute store result storage deathreset:tmp x int 1 run scoreboard players get @s dr_px\\nexecute store result storage deathreset:tmp z int 1 run scoreboard players get @s dr_pz\\nfunction deathreset:spread with storage deathreset:tmp\\n\",\n      \"data/deathreset/function/spread.mcfunction\": \"$spreadplayers $(x) $(z) 0 50 false @s\\n\"\n    }\n  }\n}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": null,
+ "applied": null,
+ "seconds": 24.2,
+ "overreach": [],
+ "answer_type": "invalid",
+ "check_log": [
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Inventory",
+   "output": "Tester has the following entity data: [{count: 5, Slot: 0b, id: \"minecraft:diamond\"}, {count: 3, Slot: 1b, id: \"minecraft:bread\"}]",
+   "passed": false
+  },
+  {
+   "cmd": "execute positioned -64 151 -192 if entity @a[name=Tester,distance=..1000]",
+   "output": "Test passed. Count: 1",
+   "passed": false
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "057c8ef4446ef57829cfdc80a61df3ff07bc5d0b1acf9a89e325a42209030b40",
+   "cost": 0.0218725,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 2166,
+    "cache_creation_input_tokens": 57,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.021872,
+ "cost_new": 0.021872
+}

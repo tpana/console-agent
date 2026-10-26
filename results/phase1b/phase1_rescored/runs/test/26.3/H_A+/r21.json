@@ -1,0 +1,61 @@
+{
+ "id": "r21",
+ "split": "test",
+ "source": "reddit",
+ "request": "start a 2 minute countdown i can see on the sidebar, and when it hits zero put a redstone block at -60 151 -192",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "Plan: create a scoreboard objective shown in the sidebar, set a timer value of 120 seconds (in ticks, 2400), and use a function via datapack that decrements each tick... Simpler: use a repeating command block? Cleanest without datapack: use a scoreboard counting seconds with a repeating command block is complex. A data pack with a tick function and a timer is cleanest.\n\nDesign:\n- Objective `countdown` dummy, display name \"Countdown\", displayed in sidebar.\n- Tick function: every tick, if `ticks` > 0, decrement; when reaching 0 once, setblock redstone block at -60 151 -192 and stop.\n\nTo show seconds, track ticks and display seconds via a second objective: simplest is tick counter in `cd` objective counting down from 2400 but sidebar shows raw ticks. Instead I'll keep `cd` as seconds: a tick counter `tick` counts 0..19, and every 20 ticks decrement `cd`.\n\nCommands:\n1. `scoreboard objectives add countdown dummy \"Countdown\"`\n2. `scoreboard objectives setdisplay sidebar countdown`\n3. `scoreboard players set Timer countdown 120`\n4. `scoreboard players set Ticker countdown 0`\n5. `function countdown:start` (I'll make the tick function handle it)\n\nDatapack:\n- `pack.mcmeta` with pack_format 88 (Minecraft 26.x data pack format; use 88).\n- `data/countdown/function/tick.mcfunction`:\n```\nexecute if score Timer countdown matches 1.. run scoreboard players add Ticker countdown 1\nexecute if score Ticker countdown matches 20.. run scoreboard players remove Timer countdown 1\nexecute if score Ticker countdown matches 20.. run scoreboard players set Ticker countdown 0\nexecute if score Timer countdown matches 0 run setblock -60 151 -192 minecraft:redstone_block\nexecute if score Timer countdown matches 0 run scoreboard players set Timer countdown -1\n```\n- `data/minecraft/tags/function/load.json` (not needed since commands start it). Instead add tick tag:\n`data/minecraft/tags/function/tick.json`: `{\"values\": [\"countdown:tick\"]}`\n\nNote the tick function sets Timer to -1 after firing so it doesn't repeat (the first line only runs when Timer ≥1, and the zero-check fires once because it's set to -1 right after).\n\nBecause the start commands run after the datapack is loaded, the objectives and scores are set in my commands.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add countdown dummy \\\"Countdown\\\"\", \"scoreboard objectives setdisplay sidebar countdown\", \"scoreboard players set Timer countdown 120\", \"scoreboard players set Ticker countdown 0\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":88,\\\"description\\\":\\\"Countdown timer\\\"}}\", \"data/countdown/function/tick.mcfunction\": \"execute if score Timer countdown matches 1.. run scoreboard players add Ticker countdown 1\\nexecute if score Timer countdown matches 1.. if score Ticker countdown matches 20.. run scoreboard players remove Timer countdown 1\\nexecute if score Timer countdown matches 1.. if score Ticker countdown matches 20.. run scoreboard players set Ticker countdown 0\\nexecute if score Timer countdown matches 0 run setblock -60 151 -192 minecraft:redstone_block\\nexecute if score Timer countdown matches 0 run scoreboard players set Timer countdown -1\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"countdown:tick\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": null,
+ "applied": null,
+ "seconds": 7.7,
+ "overreach": [],
+ "answer_type": "invalid",
+ "check_log": [
+  {
+   "cmd": "(display slot sidebar)",
+   "output": "slots={}",
+   "passed": false
+  },
+  {
+   "cmd": "execute if block -60 151 -192 minecraft:redstone_block",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute if block -60 151 -192 minecraft:redstone_block",
+   "output": "Test failed",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "5d9242cdadbd3baabd3233db1c82d300f515c0c12d0d4464a40b1a8b7c7ffac7",
+   "cost": 0.0006589149999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1289,
+    "cache_creation_input_tokens": 63,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000659,
+ "cost_new": 0.000659
+}

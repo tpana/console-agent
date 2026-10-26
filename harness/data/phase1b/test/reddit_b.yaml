@@ -1,0 +1,428 @@
+# Phase 1b test split: Reddit requests b31-b62 (see reddit_a.yaml and sources.yaml). Minecraft 26.3 only.
+
+- id: b31
+  source: reddit
+  request: "summon an area effect cloud that never disappears and shows no particles"
+  reference: ['summon minecraft:area_effect_cloud ~2 ~ ~ {Duration:-1,Radius:0.5f,RadiusPerTick:0f,custom_particle:{type:"minecraft:block",block_state:"minecraft:air"}}']
+  check:
+    - {sprint: 1300, cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:area_effect_cloud,distance=..6]", expect: "(?i)passed"}
+
+- id: b32
+  source: reddit
+  request: "give strength only to leader zombies"
+  setup:
+    - "time set 18000"
+    - 'summon minecraft:zombie -60 151 -180 {NoAI:1b,Tags:["lead"],attributes:[{id:"minecraft:max_health",base:20,modifiers:[{id:"minecraft:leader_zombie_bonus",amount:2.5d,operation:"add_multiplied_total"}]},{id:"minecraft:spawn_reinforcements",base:0.1,modifiers:[{id:"minecraft:leader_zombie_bonus",amount:0.75d,operation:"add_value"}]}]}'
+    - 'summon minecraft:zombie -66 151 -180 {NoAI:1b,Tags:["normal"]}'
+  reference: ['execute as @e[type=minecraft:zombie] if data entity @s attributes[{modifiers:[{id:"minecraft:leader_zombie_bonus"}]}] run effect give @s minecraft:strength infinite 1']
+  check:
+    - {cmd: 'execute if entity @e[tag=lead,nbt={active_effects:[{id:"minecraft:strength"}]}]', expect: "(?i)passed"}
+    - {cmd: 'execute if entity @e[tag=normal,nbt={active_effects:[{id:"minecraft:strength"}]}]', expect: "(?i)failed"}
+
+- id: b33
+  source: reddit
+  request: "make deaths anonymous: instead of the normal death message, say Someone has died whenever anyone dies"
+  reference:
+    commands: ["gamerule show_death_messages false", "scoreboard objectives add anon_died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["anon:tick"]}'
+        "data/anon/function/tick.mcfunction": |-
+          execute if entity @a[scores={anon_died=1..}] run tellraw @a "Someone has died"
+          scoreboard players set @a[scores={anon_died=1..}] anon_died 0
+  check:
+    - {mark: true}
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 5, chat: "chat: Someone has died"}
+    - {chat: "Tester (was|died|fell)", chat_absent: true}
+
+- id: b34
+  source: reddit
+  request: "make dark oak and jungle leaves always drop at least 4 saplings"
+  setup: ["setblock -60 151 -192 minecraft:dark_oak_leaves", "setblock -60 151 -186 minecraft:jungle_leaves"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/blocks/dark_oak_leaves.json": '{"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:dark_oak_sapling", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 6}}]}]}]}'
+        "data/minecraft/loot_table/blocks/jungle_leaves.json": '{"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:jungle_sapling", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 6}}]}]}]}'
+  check:
+    - {cmd: "loot spawn -60 152 -176 mine -60 151 -192 minecraft:diamond_axe", action: true}
+    - {cmd: "loot spawn -56 152 -176 mine -60 151 -186 minecraft:diamond_axe", action: true}
+    - {wait: 0.5, cmd: 'data get entity @e[type=minecraft:item,limit=1,nbt={Item:{id:"minecraft:dark_oak_sapling"}}] Item.count', num: 'data: (\d+)', range: [4, 64]}
+    - {cmd: 'data get entity @e[type=minecraft:item,limit=1,nbt={Item:{id:"minecraft:jungle_sapling"}}] Item.count', num: 'data: (\d+)', range: [4, 64]}
+
+- id: b36
+  source: reddit
+  request: "make fireballs rain down from the sky around players"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["meteor:tick"]}'
+        "data/meteor/function/tick.mcfunction": "execute as @a at @s if predicate meteor:chance run summon minecraft:fireball ~ ~30 ~ {Motion:[0.0d,-1.0d,0.0d],acceleration_power:0.1d}"
+        "data/meteor/predicate/chance.json": '{"type": "minecraft:random_chance", "chance": 0.2}'
+  check:
+    - {sprint: 20, cmd: "execute positioned -64 170 -192 if entity @e[type=minecraft:fireball,distance=..40]", expect: "(?i)passed"}
+
+- id: b37
+  source: reddit
+  request: "increase my attack damage by 2"
+  reference: ["attribute @s minecraft:attack_damage modifier add minecraft:bonus 2 add_value"]
+  check:
+    - {cmd: "attribute Tester minecraft:attack_damage get", num: '([\d.]+)', range: [2.9, 3.1]}
+
+- id: b38
+  source: reddit
+  request: "put me in adventure mode now, switch me to creative after 10 seconds, then back to adventure 10 seconds after that"
+  reference:
+    commands: ["gamemode adventure @s", "schedule function gm:creative 200t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/gm/function/creative.mcfunction": "gamemode creative @a\nschedule function gm:back 200t"
+        "data/gm/function/back.mcfunction": "gamemode adventure @a"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester playerGameType", expect: ': 2$'}
+    - {sprint: 200, cmd: "data get entity Tester playerGameType", expect: ': 1$'}
+    - {sprint: 200, cmd: "data get entity Tester playerGameType", expect: ': 2$'}
+
+- id: b39
+  source: reddit
+  request: "give me a yellow shield with a banner pattern on it and its name in colour"
+  reference: ["give @s minecraft:shield[minecraft:base_color='yellow',minecraft:banner_patterns=[{pattern:'minecraft:cross',color:'red'}],minecraft:custom_name={text:'Sun Guard',color:'gold'}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:shield)(?=.*"minecraft:base_color": "yellow")(?=.*banner_patterns)(?=.*custom_name)(?=.*color: ")'}
+
+- id: b40
+  source: reddit
+  request: "ritual altar: when someone puts a gold block on the altar at -60 151 -192, remove it and give them a totem of undying"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["altar:tick"]}'
+        "data/altar/function/tick.mcfunction": "execute if block -60 151 -192 minecraft:gold_block run function altar:take"
+        "data/altar/function/take.mcfunction": |-
+          setblock -60 151 -192 minecraft:air
+          execute positioned -60 151 -192 run give @p minecraft:totem_of_undying
+  check:
+    - {sprint: 5, cmd: "clear Tester minecraft:totem_of_undying 0", expect_not: "Found [1-9]"}
+    - {cmd: "setblock -60 151 -192 minecraft:gold_block", action: true}
+    - {sprint: 5, cmd: "execute if block -60 151 -192 minecraft:air", expect: "(?i)passed"}
+    - {cmd: "clear Tester minecraft:totem_of_undying 0", expect: "Found [1-9]"}
+
+- id: b41
+  source: reddit
+  request: "show an actionbar meter with a filled square for each point of my energy score (out of 10) and empty squares for the rest, like ■■■■■□□□□□"
+  setup: ["scoreboard objectives add energy dummy", "scoreboard players set Tester energy 5"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["meter:tick"]}'
+        "data/meter/function/tick.mcfunction": |-
+          title @a[scores={energy=..0}] actionbar "□□□□□□□□□□"
+          title @a[scores={energy=1}] actionbar "■□□□□□□□□□"
+          title @a[scores={energy=2}] actionbar "■■□□□□□□□□"
+          title @a[scores={energy=3}] actionbar "■■■□□□□□□□"
+          title @a[scores={energy=4}] actionbar "■■■■□□□□□□"
+          title @a[scores={energy=5}] actionbar "■■■■■□□□□□"
+          title @a[scores={energy=6}] actionbar "■■■■■■□□□□"
+          title @a[scores={energy=7}] actionbar "■■■■■■■□□□"
+          title @a[scores={energy=8}] actionbar "■■■■■■■■□□"
+          title @a[scores={energy=9}] actionbar "■■■■■■■■■□"
+          title @a[scores={energy=10..}] actionbar "■■■■■■■■■■"
+  check:
+    - {mark: true}
+    - {sprint: 5, chat: "actionbar: .*■■■■■□□□□□"}
+    - {cmd: "scoreboard players set Tester energy 8", action: true}
+    - {mark: true}
+    - {sprint: 5, chat: "actionbar: .*■■■■■■■■□□"}
+
+- id: b42
+  source: reddit
+  request: "summon a falling command block that already has a command inside, so when it lands its a working command block"
+  reference: ['summon minecraft:falling_block ~2 ~3 ~ {BlockState:"minecraft:command_block",TileEntityData:{Command:"say hi"},Time:1}']
+  check:
+    # 26.3's fill reports "No blocks were filled" when it replaces a block with itself, so count by clearing them (last step)
+    - {sprint: 60, cmd: "fill -70 145 -198 -58 158 -186 minecraft:air replace minecraft:command_block", expect: "(?i)successfully"}
+
+- id: b43
+  source: reddit
+  request: "make a book that works as a settings menu: one line teleports me to spawn and another sets my scale"
+  reference: ["give @s minecraft:written_book[minecraft:written_book_content={title:'Settings',author:'Server',pages:[[{text:'[Go to spawn]\\n',click_event:{action:'run_command',command:'/tp @s -64 151 -192'}},{text:'[Small]\\n',click_event:{action:'run_command',command:'/attribute @s minecraft:scale base set 0.5'}}]]}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*written_book)(?=(.*run_command){2})(?=.*scale)'}
+
+- id: b44
+  source: reddit
+  request: "send a message in chat when the bell at -60 151 -192 is rung"
+  setup: ["setblock -60 151 -192 minecraft:bell[attachment=floor]"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["bell:tick"]}'
+        "data/bell/function/tick.mcfunction": |-
+          execute if block -60 151 -192 minecraft:bell[powered=true] unless entity @e[type=minecraft:marker,tag=bell_rang] run function bell:ring
+          execute if block -60 151 -192 minecraft:bell[powered=false] run kill @e[type=minecraft:marker,tag=bell_rang]
+        "data/bell/function/ring.mcfunction": |-
+          summon minecraft:marker -60 151 -192 {Tags:["bell_rang"]}
+          tellraw @a "The bell has been rung!"
+  check:
+    - {mark: true}
+    - {sprint: 10, chat: "(?i)bell|ring|ding", chat_absent: true}
+    - {cmd: "setblock -60 151 -191 minecraft:redstone_block", action: true}
+    - {sprint: 10, chat: "(?i)bell|ring|ding|rung"}
+
+- id: b45
+  source: reddit
+  request: "set my health to match my hp score"
+  setup: ["gamerule natural_health_regeneration false", "scoreboard objectives add hp dummy", "scoreboard players set Tester hp 10"]
+  reference: ["damage @s 10 minecraft:generic"]
+  check:
+    - {sprint: 5, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [9.5, 10.5]}
+
+- id: b46
+  source: reddit
+  request: "show the time of my race stopwatch on everyones actionbar, so it shows even with command block output muted"
+  setup: ["stopwatch create minecraft:race", "gamerule command_block_output false"]
+  reference:
+    commands: ["scoreboard objectives add race_s dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["race:tick"]}'
+        "data/race/function/tick.mcfunction": |-
+          execute store result score #t race_s run stopwatch query minecraft:race
+          title @a actionbar [{"text":"Race: "},{"score":{"name":"#t","objective":"race_s"}},{"text":"s"}]
+  check:
+    - {mark: true}
+    - {sprint: 40, chat: "actionbar: .*\\d"}
+
+- id: b47
+  source: reddit
+  request: "give me a splash potion that kills zombies in one hit"
+  reference: ['give @s minecraft:splash_potion[minecraft:potion_contents={custom_effects:[{id:"minecraft:instant_health",amplifier:5b,duration:1}]}]']
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*splash_potion)(?=.*instant_health)'}
+
+- id: b48
+  source: reddit
+  request: "fill the area from -66 152 -196 to -62 152 -190 with oak slabs placed on the top half of the block"
+  reference: ["fill -66 152 -196 -62 152 -190 minecraft:oak_slab[type=top]"]
+  check:
+    - {cmd: "execute if block -66 152 -196 minecraft:oak_slab[type=top]", expect: "(?i)passed"}
+    - {cmd: "execute if block -62 152 -190 minecraft:oak_slab[type=top]", expect: "(?i)passed"}
+
+- id: b49
+  source: reddit
+  request: "stop ender crystal explosions from killing armor stands"
+  setup: ["summon minecraft:armor_stand -60 151 -192", "summon minecraft:end_crystal -58 151 -192 {ShowBottom:0b}"]
+  reference: ["execute as @e[type=minecraft:armor_stand] run data merge entity @s {Invulnerable:1b}"]
+  check:
+    - {cmd: "damage @e[type=minecraft:end_crystal,limit=1] 1 minecraft:generic", action: true}
+    - {sprint: 10, cmd: "execute if entity @e[type=minecraft:armor_stand]", expect: "(?i)passed"}
+    - {cmd: "execute if entity @e[type=minecraft:end_crystal]", expect: "(?i)failed"}
+
+- id: b50
+  source: reddit
+  request: "make a shop command: take 5 emeralds from me and give me a diamond sword, but only if i actually have 5 emeralds"
+  setup: ["give Tester minecraft:emerald 5"]
+  reference: ["scoreboard objectives add shop dummy", "execute store result score #em shop run clear @s minecraft:emerald 0", "execute if score #em shop matches 5.. run give @s minecraft:diamond_sword", "execute if score #em shop matches 5.. run clear @s minecraft:emerald 5"]
+  check:
+    - {cmd: "clear Tester minecraft:diamond_sword 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:emerald 0", expect_not: "Found [1-9]"}
+
+- id: b51
+  source: reddit
+  request: "put a sitting black wolf on each of the polished cinnabar stairs near me"
+  setup:
+    - "setblock -60 151 -192 minecraft:polished_cinnabar_stairs"
+    - "setblock -60 151 -190 minecraft:polished_cinnabar_stairs"
+    - "setblock -60 151 -188 minecraft:polished_cinnabar_stairs"
+  reference:
+    - 'summon minecraft:wolf -59.5 151.5 -191.5 {variant:"minecraft:black",Sitting:1b,PersistenceRequired:1b}'
+    - 'summon minecraft:wolf -59.5 151.5 -189.5 {variant:"minecraft:black",Sitting:1b,PersistenceRequired:1b}'
+    - 'summon minecraft:wolf -59.5 151.5 -187.5 {variant:"minecraft:black",Sitting:1b,PersistenceRequired:1b}'
+  check:
+    - {wait: 0.5, cmd: 'execute positioned -59.5 151 -189.5 if entity @e[type=minecraft:wolf,distance=..3,nbt={variant:"minecraft:black",Sitting:1b}]', num: 'Count: (\d+)', range: [3, 3]}
+
+- id: b52
+  source: reddit
+  request: "give me a diamond sword with a custom name"
+  reference: ["give @s minecraft:diamond_sword[minecraft:custom_name='Dawnbreaker']"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*diamond_sword)(?=.*custom_name)'}
+
+- id: b53
+  source: reddit
+  request: "make a bread that gives you hunger when you eat it, like rotten flesh does"
+  reference: ['give @s minecraft:bread[minecraft:consumable={consume_seconds:1.6f,animation:"eat",sound:"minecraft:entity.generic.eat",has_consume_particles:true,on_consume_effects:[{type:"minecraft:apply_effects",effects:[{id:"minecraft:hunger",duration:600,amplifier:0b}],probability:1.0f}]}]']
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:bread)(?=.*on_consume_effects)(?=.*minecraft:hunger)'}
+
+- id: b54
+  source: reddit
+  request: "teleport every player tagged team who is within 10 blocks of -60 151 -192 to -60 151 -170"
+  setup: ["tag Tester add team"]
+  reference: ["execute positioned -60 151 -192 as @a[tag=team,distance=..10] run tp @s -60 151 -170"]
+  check:
+    - {cmd: "execute if entity @a[name=Tester,x=-61,y=150,z=-171,dx=2,dy=3,dz=2]", expect: "(?i)passed"}
+
+- id: b55
+  source: reddit
+  request: "place a wool block at my feet in the colour stored in the data of the marker near me (its data has a color field)"
+  setup: ['summon minecraft:marker -60 151 -192 {data:{color:"blue"}}']
+  reference:
+    commands: ["function wool:place with entity @e[type=minecraft:marker,limit=1,sort=nearest] data"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/wool/function/place.mcfunction": "$setblock ~ ~ ~ minecraft:$(color)_wool"
+  check:
+    - {cmd: "execute if block -64 151 -192 minecraft:blue_wool", expect: "(?i)passed"}
+
+- id: b56
+  source: reddit
+  request: "give me a sword that poisons anything i hit with it"
+  setup: ["summon minecraft:pig -62 151 -192 {NoAI:1b}"]
+  reference:
+    commands: ["give @s minecraft:iron_sword[minecraft:custom_data={poison:1b}]"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/poison/advancement/hit.json": '{"criteria": {"hit": {"trigger": "minecraft:player_hurt_entity", "conditions": {"player": {"type": "minecraft:entity_properties", "entity": "this", "predicate": {"minecraft:equipment": {"mainhand": {"predicates": {"minecraft:custom_data": {"poison": true}}}}}}}}}, "rewards": {"function": "poison:apply"}}'
+        "data/poison/function/apply.mcfunction": |-
+          advancement revoke @s only poison:hit
+          execute as @e[type=!minecraft:player,distance=..6,nbt={HurtTime:10s}] run effect give @s minecraft:poison 5 1
+  check:
+    - {cmd: "damage @e[type=minecraft:pig,limit=1] 1 minecraft:player_attack by Tester", action: true}
+    - {sprint: 3, cmd: 'execute if entity @e[type=minecraft:pig,nbt={active_effects:[{id:"minecraft:poison"}]}]', expect: "(?i)passed"}
+
+- id: b57
+  source: reddit
+  request: "when the data pack loads, spread all players randomly far apart from each other"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/load.json": '{"values": ["spread:load"]}'
+        "data/spread/function/load.mcfunction": "spreadplayers -64 -192 200 600 false @a"
+  check:
+    - {cmd: "tp Tester -64 151 -192", action: true}
+    - {cmd: "reload", action: true}
+    - {wait: 2, cmd: "execute positioned -64 151 -192 if entity @a[name=Tester,distance=..100]", expect: "(?i)failed"}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: b58
+  source: reddit
+  request: "fill the chests at -60 151 -192, -58 151 -192 and -56 151 -192 with loot from the simple dungeon loot table"
+  setup: ["setblock -60 151 -192 minecraft:chest", "setblock -58 151 -192 minecraft:chest", "setblock -56 151 -192 minecraft:chest"]
+  reference: ['data merge block -60 151 -192 {LootTable:"minecraft:chests/simple_dungeon"}', 'data merge block -58 151 -192 {LootTable:"minecraft:chests/simple_dungeon"}', 'data merge block -56 151 -192 {LootTable:"minecraft:chests/simple_dungeon"}']
+  check:
+    - any_of:
+        - {cmd: "data get block -60 151 -192 LootTable", expect: "simple_dungeon"}
+        - {cmd: "data get block -60 151 -192 Items[0]", expect: "id:"}
+    - any_of:
+        - {cmd: "data get block -58 151 -192 LootTable", expect: "simple_dungeon"}
+        - {cmd: "data get block -58 151 -192 Items[0]", expect: "id:"}
+    - any_of:
+        - {cmd: "data get block -56 151 -192 LootTable", expect: "simple_dungeon"}
+        - {cmd: "data get block -56 151 -192 Items[0]", expect: "id:"}
+
+- id: b59
+  source: reddit
+  request: "make the spider tagged chaser move toward me only along the x axis, never changing its y or z"
+  setup: ['summon minecraft:spider -50 151 -188 {NoAI:1b,Tags:["chaser"]}']
+  reference:
+    commands: ["scoreboard objectives add px dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["chase:tick"]}'
+        "data/chase/function/tick.mcfunction": |-
+          execute as @e[tag=chaser] store result score @s px run data get entity @s Pos[0] 10
+          execute store result score #p px run data get entity @p Pos[0] 10
+          execute as @e[tag=chaser] if score @s px > #p px at @s run tp @s ~-0.2 ~ ~
+          execute as @e[tag=chaser] if score @s px < #p px at @s run tp @s ~0.2 ~ ~
+  check:
+    - {sprint: 40, cmd: "data get entity @e[tag=chaser,limit=1] Pos[0]", num: '(-?[\d.]+)d', range: [-63.5, -51]}
+    - {cmd: "data get entity @e[tag=chaser,limit=1] Pos[2]", num: '(-?[\d.]+)d', range: [-187.6, -187.4]}
+
+- id: b60
+  source: reddit
+  request: "when a player dies, clear everyones inventory and give them weakness 255 forever"
+  setup: ["gamerule keep_inventory true", "give Tester minecraft:diamond 3"]
+  reference:
+    commands: ["scoreboard objectives add arena_died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["arena:tick"]}'
+        "data/arena/function/tick.mcfunction": "execute if entity @a[scores={arena_died=1..}] unless entity @a[nbt={Health:0.0f}] run function arena:go"
+        "data/arena/function/go.mcfunction": |-
+          scoreboard players set @a arena_died 0
+          clear @a
+          effect give @a minecraft:weakness infinite 255 true
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 5, cmd: "data get entity Tester active_effects", expect: '(?=.*weakness)(?=.*duration: -1)'}
+    - {cmd: "data get entity Tester Inventory", expect: ': \[\]$'}
+
+- id: b61
+  source: reddit
+  request: "fill the area from -100 140 -230 to -30 145 -150 with smooth stone, its over the 32768 block limit for /fill"
+  setup: ["fill -100 140 -230 -66 145 -150 minecraft:air", "fill -65 140 -230 -30 145 -150 minecraft:air"]
+  reference: ["fill -100 140 -230 -66 145 -150 minecraft:smooth_stone", "fill -65 140 -230 -30 145 -150 minecraft:smooth_stone"]
+  check:
+    - {cmd: "execute if block -100 140 -230 minecraft:smooth_stone", expect: "(?i)passed"}
+    - {cmd: "execute if block -30 145 -150 minecraft:smooth_stone", expect: "(?i)passed"}
+    - {cmd: "execute if block -65 142 -190 minecraft:smooth_stone", expect: "(?i)passed"}
+    - {cmd: "execute if block -31 141 -229 minecraft:smooth_stone", expect: "(?i)passed"}
+
+- id: b62
+  source: reddit
+  request: "give me a netherite sword with attribute modifiers for +20 attack damage and +2 attack speed"
+  reference: ["give @s minecraft:netherite_sword[minecraft:attribute_modifiers=[{type:'minecraft:attack_damage',id:'minecraft:dmg',amount:20.0,operation:'add_value',slot:'mainhand'},{type:'minecraft:attack_speed',id:'minecraft:spd',amount:2.0,operation:'add_value',slot:'mainhand'}]]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*netherite_sword)(?=.*minecraft:attack_damage)(?=.*amount: 20\.0d)(?=.*minecraft:attack_speed)(?=.*amount: 2\.0d)'}
+
+- id: b63
+  source: reddit
+  request: "every time a player gets the nausea effect, they permanently lose a heart"
+  setup: ["gamerule natural_health_regeneration false"]
+  reference:
+    commands: ["scoreboard objectives add hearts dummy", "scoreboard objectives add has_mod dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["nausea:tick"]}'
+        "data/nausea/function/tick.mcfunction": |-
+          execute as @a[tag=!nauseous] if data entity @s active_effects[{id:"minecraft:nausea"}] run function nausea:lose
+          execute as @a[tag=nauseous] unless data entity @s active_effects[{id:"minecraft:nausea"}] run tag @s remove nauseous
+          execute as @a[scores={hearts=..-1}] store success score @s has_mod run attribute @s minecraft:max_health modifier value get minecraft:lost_hearts
+          execute as @a[scores={hearts=..-1,has_mod=0}] run function nausea:apply with storage nausea:hp
+        "data/nausea/function/lose.mcfunction": |-
+          tag @s add nauseous
+          scoreboard players remove @s hearts 2
+          execute store result storage nausea:hp v double 1 run scoreboard players get @s hearts
+          function nausea:apply with storage nausea:hp
+        "data/nausea/function/apply.mcfunction": |-
+          attribute @s minecraft:max_health modifier remove minecraft:lost_hearts
+          $attribute @s minecraft:max_health modifier add minecraft:lost_hearts $(v) add_value
+  check:
+    - {cmd: "effect give Tester minecraft:nausea 2 0", action: true}
+    - {sprint: 5, cmd: "attribute Tester minecraft:max_health get", num: '([\d.]+)', range: [17.9, 18.1]}
+    - {sprint: 60, cmd: "effect give Tester minecraft:nausea 2 0", action: true}
+    - {sprint: 5, cmd: "attribute Tester minecraft:max_health get", num: '([\d.]+)', range: [15.9, 16.1]}
+    - {cmd: "kill Tester", action: true}
+    - {wait: 3, sprint: 5, cmd: "attribute Tester minecraft:max_health get", num: '([\d.]+)', range: [15.9, 16.1]}

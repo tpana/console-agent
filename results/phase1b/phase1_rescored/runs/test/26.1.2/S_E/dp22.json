@@ -1,0 +1,263 @@
+{
+ "id": "dp22",
+ "split": "test",
+ "source": "datapack",
+ "request": "when the data pack loads, say Pack loaded! in chat",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need the pack format for 26.1.2. Let me check.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.1.2] pack.mcmeta for 26.1.2: {\"pack\": {\"description\": \"example\", \"min_format\": [101, 1], \"max_format\": [101, 1]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, cow_sound_variant, cow_variant, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, recipe, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes, tags, loot tables, and functions. - Resource packs deal with textures, models, block states, sounds, and text assets...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "function tag minecraft:load"
+     },
+     "output": "# Data pack file type function (.mcfunction) [Minecraft 26.1.2] Text file data/<namespace>/function/<path>.mcfunction: one command per line, no leading slash, # comments. Run with /function <namespace>:<path>. Macro lines start with $ and use $(key), called with /function ns:f {key:value} or `with storage ns:id`. Every-tick / on-load functions: list them in data/minecraft/tags/function/tick.json or load.json: {\"values\": [\"ns:f\"]}.  # Wiki: Function (Java Edition) (8) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In addition, upon (re)loading a data pack, #minecraft:load is executed before any of the ones above. ## Macros Functions can include macro lines, lines preceded by $. Macro lines act similar to normal commands but can reference the compound NBT tag provided when invoking the function with the /function command. Values from this compound tag can be referenced with their associated key by using $(<key>) anywhere in the macro line.  # Data pack format, pack.mcmeta and folders [Minecraft 26.1.2] (part 2/2) Tag folders: data/<namespace>/tags/<banner_pattern|block|damage_type|dialog|enchantment|entity_type|fluid|game_event|instrument|item|painting_variant|point_of_interest_type|potion|timeline|villager_trade|worldgen>/ Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Wiki: Function (Java Edition) (3) (minecraft.wiki excerpt: describes the ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll use the load tag, with `tellraw @a` (broadcast to everyone online). Let me test it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "say test"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"Pack loaded message\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"loadmsg:hello\"]}",
+        "data/loadmsg/function/hello.mcfunction": "tellraw @a \"Pack loaded!\""
+       }
+      },
+      "checks": [
+       "execute if function loadmsg:hello"
+      ]
+     },
+     "output": "data pack: loaded > say test [parsed]  check \"execute if function loadmsg:hello\": FAIL (Unknown or incomplete command. See below for error...dmsg:hello<--[HERE]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The pack loaded without errors, but my check didn't work: `execute if function` isn't valid as a condition here. I'll check the function and tag are registered instead.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function loadmsg:hello"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"Pack loaded message\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"loadmsg:hello\"]}",
+        "data/loadmsg/function/hello.mcfunction": "tellraw @a \"Pack loaded!\""
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "file/"
+       }
+      ]
+     },
+     "output": "data pack: loaded > function loadmsg:hello [parsed] Running function loadmsg:hello check {\"cmd\": \"datapack list enabled\", \"expect\": \"file/\"}: PASS (There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_try (world)]) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The function runs fine and the pack is enabled.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "function loadmsg:hello"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"Pack loaded message\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"loadmsg:hello\"]}",
+         "data/loadmsg/function/hello.mcfunction": "tellraw @a \"Pack loaded!\""
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "file/agent_try"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function loadmsg:hello"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"Pack loaded message\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"loadmsg:hello\"]}",
+    "data/loadmsg/function/hello.mcfunction": "tellraw @a \"Pack loaded!\""
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp22\"",
+    "output": "Pack 'file/agent_dp22' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function loadmsg:hello",
+    "output": "Running function loadmsg:hello",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 4.8,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "datapack list enabled",
+    "expect": "file/agent_try"
+   },
+   "passed": false,
+   "output": "There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_dp22 (world)]"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "reload",
+   "output": "Reloading!",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /Pack loaded/",
+   "output": "chat: Pack loaded!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "ccdf69f768c9449262a4d548c92c13aea468f3055f844553e3a10e82b60369b8",
+   "cost": 0.0019155,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 129,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "0ff5720a5d3c69a20ae860f6d75f4cf8ec85c11a2de95e4608e463a1a95a0c32",
+   "cost": 0.010869299999999998,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 293,
+    "cache_creation_input_tokens": 3058,
+    "cache_read_input_tokens": 2863
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d52dba2873de0485adcc49431ab29b85e8984be037aedd24fd94d9bb92b8a20a",
+   "cost": 0.004867600000000001,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 326,
+    "cache_creation_input_tokens": 403,
+    "cache_read_input_tokens": 5921
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b2ec2f99ed8514d2a3ee7cf9c201fc5d6e33dbc1a9931e2db7d508df3546487a",
+   "cost": 0.0047754,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 293,
+    "cache_creation_input_tokens": 482,
+    "cache_read_input_tokens": 6324
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.022428,
+ "cost_new": 0,
+ "regraded": [
+  {
+   "reason": "stand-in client dropped every message containing an NBT int array (entity hover with uuid: selector names, death messages); fixed in servers/vclient/tester.js; stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

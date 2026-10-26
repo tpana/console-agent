@@ -1,0 +1,115 @@
+{
+ "id": "r29",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone dies, put them in spectator 4 blocks above where they died, looking straight down",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a death trigger. The advancement `minecraft:player_killed_by`-style triggers don't cover every death. A scoreboard objective with `deathCount` does, so each tick I'll look for players whose death count is above 0.\n\nA respawn screen complicates things: a dead player's position at respawn isn't their death location. So I'll store the death position first. The simplest reliable approach is a tick function that detects a death count of 1 or more, gives that player a spectator game mode, teleports them up 4 blocks from their location, and sets rotation to 90 (straight down). But after respawn the player is at the spawn point, not the death point. I'll capture the death location while they're dead, using `death_location` data in the player's NBT (`LastDeathLocation`), which is available once they respawn.\n\nPlan:\n- Objective `deaths` with criterion `deathCount`.\n- On tick, for players with score >= 1: read `LastDeathLocation.pos` (an int array) and `dimension`, then teleport them to that position + 4 Y, with rotation `0 90`, in spectator mode, then reset the score.\n\nTo use the stored position in a teleport, I'll use a macro function, with `data modify storage` to build the macro args from the player's `LastDeathLocation`.\n\nFiles:\n\n- `data/deathspec/function/load.mcfunction`: creates the objective.\n- `data/deathspec/function/tick.mcfunction`: runs the check.\n- `data/deathspec/function/handle.mcfunction`: builds macro args.\n- `data/deathspec/function/tp.mcfunction`: macro teleport.\n- Tags `minecraft:load` and `minecraft:tick`.\n\nThe dimension may differ from the current one, so I teleport with `execute in <dim> run tp @s x y z 0 90`. I'll use a macro for the dimension too. Coordinates come from `pos[0]`, `pos[1]` and `pos[2]`, with the Y offset of 4 added via scoreboard arithmetic stored into storage.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"scoreboard objectives add deaths deathCount\",\"scoreboard players set @s deaths 0\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Death spectator\\\",\\\"min_format\\\":[26,3],\\\"max_format\\\":[26,3]}}\",\"data/deathspec/function/load.mcfunction\":\"scoreboard objectives add deaths deathCount\\n\",\"data/deathspec/function/tick.mcfunction\":\"execute as @a[scores={deaths=1..}] run function deathspec:handle\\n\",\"data/deathspec/function/handle.mcfunction\":\"data modify storage deathspec:tmp args set value {}\\ndata modify storage deathspec:tmp args.x set from entity @s LastDeathLocation.pos[0]\\ndata modify storage deathspec:tmp args.z set from entity @s LastDeathLocation.pos[2]\\ndata modify storage deathspec:tmp args.dim set from entity @s LastDeathLocation.dimension\\nexecute store result score #y deaths run data get entity @s LastDeathLocation.pos[1]\\nscoreboard players add #y deaths 4\\nexecute store result storage deathspec:tmp args.y int 1 run scoreboard players get #y deaths\\ngamemode spectator @s\\nfunction deathspec:tp with storage deathspec:tmp args\\nscoreboard players set @s deaths 0\\n\",\"data/deathspec/function/tp.mcfunction\":\"$execute in $(dim) run tp @s $(x) $(y) $(z) 0 90\\n\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"deathspec:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"deathspec:tick\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add deaths deathCount",
+   "scoreboard players set @s deaths 0"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Death spectator\",\"min_format\":[26,3],\"max_format\":[26,3]}}",
+    "data/deathspec/function/load.mcfunction": "scoreboard objectives add deaths deathCount\n",
+    "data/deathspec/function/tick.mcfunction": "execute as @a[scores={deaths=1..}] run function deathspec:handle\n",
+    "data/deathspec/function/handle.mcfunction": "data modify storage deathspec:tmp args set value {}\ndata modify storage deathspec:tmp args.x set from entity @s LastDeathLocation.pos[0]\ndata modify storage deathspec:tmp args.z set from entity @s LastDeathLocation.pos[2]\ndata modify storage deathspec:tmp args.dim set from entity @s LastDeathLocation.dimension\nexecute store result score #y deaths run data get entity @s LastDeathLocation.pos[1]\nscoreboard players add #y deaths 4\nexecute store result storage deathspec:tmp args.y int 1 run scoreboard players get #y deaths\ngamemode spectator @s\nfunction deathspec:tp with storage deathspec:tmp args\nscoreboard players set @s deaths 0\n",
+    "data/deathspec/function/tp.mcfunction": "$execute in $(dim) run tp @s $(x) $(y) $(z) 0 90\n",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"deathspec:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"deathspec:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r29\"",
+    "output": "Pack 'file/agent_r29' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add deaths deathCount",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set @s deaths 0",
+    "output": "Set [deaths] for 0 entities to 0",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 11.5,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -56 160 -192",
+   "output": "Teleported Tester to -55.500000, 160.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 3",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @a[name=Tester,x=-57.5,y=163,z=-193.5,dx=3,dy=2.5,dz=3]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "data get entity Tester Rotation[1]",
+   "output": "Tester has the following entity data: 0.0f",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "618c3cb7e35196e47fe802e758ecad356dd0a48ea9796a3b248c350d8e658f3c",
+   "cost": 0.0131744,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1298,
+    "cache_creation_input_tokens": 50,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.013174,
+ "cost_new": 0.013174
+}

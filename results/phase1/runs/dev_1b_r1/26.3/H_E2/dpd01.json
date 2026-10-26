@@ -1,0 +1,253 @@
+{
+ "id": "dpd01",
+ "split": "dev_1b_r1",
+ "source": "datapack",
+ "request": "make pigs drop cooked porkchops and a diamond when they die",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the loot table format for pigs in 26.3 first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pig loot table entities"
+     },
+     "output": "# Vanilla loot_table minecraft:entities/pig (data/minecraft/loot_table/entities/pig.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"type\":\"minecraft:entity\", \"pools\":[{\"entries\":[{\"type\":\"minecraft:item\", \"modifier\":[{\"type\":\"minecraft:set_count\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":3, \"min\":1}},{\"type\":\"minecraft:furnace_smelt\", \"condition\":{\"type\":\"minecraft:any_of\", \"terms\":[{\"type\":\"minecraft:entity_properties\", \"entity\":\"this\", \"predicate\":{\"minecraft:flags\":{\"is_on_fire\":true}}},{\"type\":\"minecraft:entity_properties\", \"entity\":\"direct_attacker\", \"predicate\":{\"minecraft:equipment\":{\"mainhand\":{\"predicates\":{\"minecraft:enchantments\":[{\"enchantments\":\"#minecraft:smelts_loot\"}]}}}}}]}},{\"type\":\"minecraft:enchanted_count_increase\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":1.0, \"min\":0.0}, \"enchantment\":\"minecraft:looting\"}], \"name\":\"minecraft:porkchop\"}], \"rolls\":1}], \"random_sequence\":\"minecraft:entities/pig\"}  # Entity data (NBT) minecraft:pig [Minecraft 26.3] Fields for /summon minecraft:pig ~ ~ ~ {...} and /data on this entity. struct pig {   variant?: #[id=pig_variant] string   sound_variant?: #[id=pig_sound_variant] string } Inherited from Saddled: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, invulnerable_time?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, Team?, data?, TicksFrozen?, Health?, AbsorptionAmount...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "loot table pool entries item set_count"
+     },
+     "output": "# Change note: loot conditions/functions use \"type\" since 26.3 (vs 26.1.2) [Minecraft 26.3] A loot condition object is keyed by ['type', '...'] in 26.3 (was ['condition', '...'] in 26.1.2): {\"type\": \"minecraft:match_block\", \"blocks\": \"minecraft:stone\"}. A loot function object is keyed by ['type', '...'] in 26.3 (was ['function', '...'] in 26.1.2): {\"type\": \"minecraft:set_count\", \"count\": 3}. This applies everywhere conditions/functions appear: predicate files, loot tables (pools, entries), item modifier files, and /execute if predicate with inline JSON.  # Change note: loot conditions/functions use \"type\" since 26.3 (vs 1.20.4) [Minecraft 26.3] A loot condition object is keyed by ['type', '...'] in 26.3 (was ['condition', '...'] in 1.20.4): {\"type\": \"minecraft:match_block\", \"blocks\": \"minecraft:stone\"}. A loot function object is keyed by ['type', '...'] in 26.3 (was ['function', '...'] in 1.20.4): {\"type\": \"minecraft:set_count\", \"count\": 3}. This applies everywhere conditions/functions appear: predicate files, loot tables (pools, entries), item modifier files, and /execute if predicate with inline JSON.  # Vanilla loot_table minecraft:entities/iron_golem (data/minecraft/loot_table/entities/iron_golem.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"type\":\"minecraft:entity\", \"pools\":[{\"entries\":[{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:set_count\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":2, \"min\":0}}, \"name\":\"minecraft:po...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll override the pig death loot table with a data pack. The vanilla pig table drops raw porkchops that smelt when the pig is on fire, so I'm replacing it with a table that always drops cooked porkchops (1–3) plus one diamond, and nothing else.  Plan: a data pack at `data/minecraft/loot_table/entities/pig.json`, with pack.mcmeta using pack_format 121 (min/max `[121, 0]`). Next I'll test it by s...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"Pigs drop cooked porkchops and a diamond\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"type\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+       }
+      },
+      "commands": [
+       "summon minecraft:pig -64 151 -190"
+      ],
+      "test_steps": [
+       "kill @e[type=minecraft:item]",
+       "execute as @e[type=minecraft:pig,distance=..10] run damage @s 1000 minecraft:player_attack by @p"
+      ],
+      "fast_forward_ticks": 40,
+      "checks": [
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+        "expect": "."
+       },
+       "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:porkchop\"}}]",
+        "expect": "^(?!.*\\d)|No entity"
+       }
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:pig -64 151 -190 [parsed] Summoned new Pig test step > kill @e[type=minecraft:item] [parsed]  test step > execute as @e[type=minecraft:pig,distance=..10] run damage @s 1000 minecraft:player_attack by @p [parsed] Applied 1000.0 damage to Pig (ran 40 ticks in 0.1s) check {\"cmd\": \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:cooked_porkchop\\\"}}]\", \"expect\": \".\"}: PASS (Test passed. Count: 1) check \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:diamond\\\"}}]\": PASS (Test passed. Count: 1) check {\"cmd\": \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:porkchop\\\"}}]\", \"expect\": \"^(?!.*\\\\d)|No entity\"}: PASS () (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The test passed: a killed pig dropped a cooked porkchop and a diamond, and no raw porkchop. I'll submit the data pack as the answer, with the same test.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\": {\\\"description\\\": \\\"Pigs drop cooked porkchops and a diamond\\\", \\\"min_format\\\": [121, 0], \\\"max_format\\\": [121, 0]}}\", \"data/minecraft/loot_table/entities/pig.json\": \"{\\\"type\\\":\\\"minecraft:entity\\\",\\\"pools\\\":[{\\\"rolls\\\":1,\\\"entries\\\":[{\\\"type\\\":\\\"minecraft:item\\\",\\\"name\\\":\\\"minecraft:cooked_porkchop\\\",\\\"functions\\\":[{\\\"type\\\":\\\"minecraft:set_count\\\",\\\"count\\\":{\\\"type\\\":\\\"minecraft:uniform\\\",\\\"min\\\":1,\\\"max\\\":3}}]}]},{\\\"rolls\\\":1,\\\"entries\\\":[{\\\"type\\\":\\\"minecraft:item\\\",\\\"name\\\":\\\"minecraft:diamond\\\"}]}]}\"}}}}",
+      "test_steps": [
+       "kill @e[type=minecraft:item]",
+       "execute as @e[type=minecraft:pig,distance=..10] run damage @s 1000 minecraft:player_attack by @p"
+      ],
+      "fast_forward_ticks": 40,
+      "checks": [
+       "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+       "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"Pigs drop cooked porkchops and a diamond\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"type\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dpd01\"",
+    "output": "Pack 'file/agent_dpd01' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.8,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "summon minecraft:pig -60 151 -180 {NoAI:1b}",
+   "output": "Summoned new Pig",
+   "passed": true
+  },
+  {
+   "cmd": "kill @e[type=minecraft:pig]",
+   "output": "Killed Pig",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:cooked_porkchop 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "kill @e[type=minecraft:item]",
+   "execute as @e[type=minecraft:pig,distance=..10] run damage @s 1000 minecraft:player_attack by @p"
+  ],
+  "fast_forward_ticks": 40,
+  "checks": [
+   "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+   "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]"
+  ]
+ },
+ "self_tested": false,
+ "self_test": {
+  "self_tested": false,
+  "seconds": 1.5,
+  "checks": [
+   {
+    "check": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+    "passed": false,
+    "output": ""
+   },
+   {
+    "check": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+    "passed": false,
+    "output": ""
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "test step > kill @e[type=minecraft:item] [parsed] ",
+   "test step > execute as @e[type=minecraft:pig,distance=..10] run damage @s 1000 minecraft:player_attack by @p [parsed] ",
+   "(ran 40 ticks in 0.1s)",
+   "check \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:cooked_porkchop\\\"}}]\": FAIL ()",
+   "check \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:diamond\\\"}}]\": FAIL ()"
+  ]
+ },
+ "selftest_seconds": 1.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "d280c551f8d205adb3786902b15fd1a32151353c5c5c652d208d5aa24851db80",
+   "cost": 0.00011234,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 125,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 3219
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "4f46f5527cf41a2d715a536d19588de55c0b73db699df1589e03edcd9b67c7e6",
+   "cost": 0.000966095,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 885,
+    "cache_creation_input_tokens": 3917,
+    "cache_read_input_tokens": 3357
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "5919c817db6bd229938e51b708b37d43d9c1be9267500062881a95d802b20c65",
+   "cost": 0.00056414,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 658,
+    "cache_creation_input_tokens": 1296,
+    "cache_read_input_tokens": 7274
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001643,
+ "cost_new": 0.001643
+}

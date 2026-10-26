@@ -44,7 +44,7 @@ def main() -> None:
     if a.ids:
         want = set(a.ids.split(","))
         reqs = [r for r in reqs if r.id in want]
-    versions = [a.version] if a.version else (["26.3", "26.1.2"] if a.split.startswith("p1") else
+    versions = [a.version] if a.version else (["26.3"] if a.split == "p1btest" else ["26.3", "26.1.2"] if a.split.startswith("p1") else
                                               load_config().get("phase0_versions") or list(load_config()["versions"]))
     results = []
     for v in versions:

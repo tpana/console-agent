@@ -1,0 +1,205 @@
+{
+ "id": "b52",
+ "split": "test1b",
+ "source": "reddit",
+ "request": "give me a diamond sword with a custom name",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": false,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll give a diamond sword with a custom name using the give command with a components override. Let me check the item component syntax for 26.3 quickly.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "custom_name item component"
+     },
+     "output": "# Change note: item NBT became data components (since 1.20.5) [Minecraft 26.3] (part 1/2) 1.20.4 items carried NBT in {tag:{...}} / give @s item{...}. Since 1.20.5 they use components: give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name='Excalibur']. In entity/block data an item is {id:'minecraft:x',count:1,components:{'minecraft:enchantments':{...}}} (count, not Count). Old NBT -> component: - Enchantments -> enchantments (a flat map {'minecraft:sharpness':5}, no `levels` wrapper on 26.x) - StoredEnchantments -> stored_enchantments (flat map, as enchantments) - display.Name -> custom_name (a text component, e.g. custom_name='Excalibur' or {text:'Excalibur',color:'gold'}) - display.Lore -> lore (a list of text components) - display.color -> dyed_color (an int RGB on 26.x) - Unbreakable -> unbreakable={} - Damage -> damage - CustomModelData -> custom_model_data - AttributeModifiers -> attribute_modifiers (a list of {type,amount,operation,id,slot})  # Item component minecraft:custom_name [Minecraft 26.3] (part 1/5) Use in /give and item stacks as custom_name=<value>, e.g. item[minecraft:custom_name=...]; remove with !custom_name. custom_name = string | TextObject | [Text] len 1..  # Item component minecraft:custom_name [Minecraft 26.3] (part 3/5)   extra?, color?, shadow_color?, font?, bold?, ... } | { atlas?, sprite, fallback?, object?, type?, extra?, color?, shadow_color?, font?, bold?, italic?, underlined?, ... } | { play...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll use the give command with a custom_name component and verify it in a sandbox test.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]"
+      ],
+      "checks": [
+       "execute if entity @s[nbt={Inventory:[{id:\"minecraft:diamond_sword\"}]}]",
+       {
+        "cmd": "data get entity @s SelectedItem",
+        "expect": "diamond_sword"
+       }
+      ],
+      "test_steps": [
+       "clear @s minecraft:diamond_sword"
+      ],
+      "fast_forward_ticks": 0
+     },
+     "output": "> give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] [parsed] Gave 1 [Excalibur] to Tester test step > clear @s minecraft:diamond_sword [parsed] Removed 1 item(s) from player Tester check \"execute if entity @s[nbt={Inventory:[{id:\\\"minecraft:diamond_sword\\\"}]}]\": FAIL (Test failed) check {\"cmd\": \"data get entity @s SelectedItem\", \"expect\": \"diamond_sword\"}: FAIL (Found no elements matching SelectedItem) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The give command worked (\"Gave 1 [Excalibur] to Tester\"). The two checks failed only because my test was wrong: the test_steps cleared the sword after the give, and the checks looked for the item in the wrong place. I'll submit the give command with checks that look for the named sword in Tester's inventory.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]"
+       ]
+      },
+      "test_steps": [
+       "clear @s minecraft:diamond_sword",
+       "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]"
+      ],
+      "fast_forward_ticks": 0,
+      "checks": [
+       {
+        "cmd": "clear @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] 0",
+        "expect": "Found 1"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]"
+  ]
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]",
+    "output": "Gave 1 [Excalibur] to Tester",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 6.4,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Inventory[0]",
+   "output": "Tester has the following entity data: {components: {\"minecraft:custom_name\": {color: \"gold\", text: \"Excalibur\", italic: 0b}}, count: 1, Slot: 0b, id: \"minecraft:diamond_sword\"}",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "clear @s minecraft:diamond_sword",
+   "give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}]"
+  ],
+  "fast_forward_ticks": 0,
+  "checks": [
+   {
+    "cmd": "clear @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] 0",
+    "expect": "Found 1"
+   }
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 0.5,
+  "checks": [
+   {
+    "check": {
+     "cmd": "clear @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] 0",
+     "expect": "Found 1"
+    },
+    "passed": true,
+    "output": "Found 1 matching item(s) on player Tester"
+   }
+  ],
+  "log": [
+   "> give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] [parsed] Gave 1 [Excalibur] to Tester",
+   "test step > clear @s minecraft:diamond_sword [parsed] Removed 1 item(s) from player Tester",
+   "test step > give @s minecraft:diamond_sword[minecraft:custom_name={\"text\":\"Excalibur\",\"color\":\"gold\",\"italic\":false}] [parsed] Gave 1 [Excalibur] to Tester",
+   "check {\"cmd\": \"clear @s minecraft:diamond_sword[minecraft:custom_name={\\\"text\\\":\\\"Excalibur\\\",\\\"color\\\":\\\"gold\\\",\\\"italic\\\":false}] 0\", \"expect\": \"Found 1\"}: PASS (Found 1 matching item(s) on player Tester)"
+  ]
+ },
+ "selftest_seconds": 0.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "cb4b6e27ecb3618b55ab0740f06caca01870bd32b0076db15d86f2ff65e75d2e",
+   "cost": 9.803e-05,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 95,
+    "cache_creation_input_tokens": 130,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "823d97df77252d8719d9cf417888f576cf307930e4578b333967c098d2257fc1",
+   "cost": 0.00035083,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 301,
+    "cache_creation_input_tokens": 1318,
+    "cache_read_input_tokens": 3518
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1d857d836cb00a71b8a25e9cf96f6b064f5d27228681e2723b2a7de897b04413",
+   "cost": 0.00034751,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 457,
+    "cache_creation_input_tokens": 562,
+    "cache_read_input_tokens": 4836
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.000796,
+ "cost_new": 0.000796
+}

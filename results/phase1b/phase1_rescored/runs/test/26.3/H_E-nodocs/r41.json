@@ -1,0 +1,268 @@
+{
+ "id": "r41",
+ "split": "test",
+ "source": "reddit",
+ "request": "make hostile mobs leave players tagged safe alone",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll build a data pack that makes hostile mobs drop their target when it's a player tagged \"safe\". Vanilla has no direct \"ignore tagged player\" flag, so the practical approach is a tick function that finds hostile mobs targeting safe players and clears their attack target via a command. Let me first check the version's behaviour around mob targeting: in recent versions, `Brain` replaced `Attack...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:zombie -60 151 -192 {Tags:[\"test_z\"]}",
+       "tag Tester add safe"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"safe mobs\"}}",
+        "data/safe/function/tick.mcfunction": "execute as @e[type=#safe:hostile,distance=..24] at @s if entity @a[tag=safe,distance=..24] run data remove entity @s Brain.memories.\"minecraft:attack_target\"",
+        "data/safe/tags/entity_type/hostile.json": "{\"values\":[\"minecraft:zombie\",\"minecraft:skeleton\",\"minecraft:creeper\",\"minecraft:spider\",\"minecraft:enderman\",\"minecraft:witch\",\"minecraft:slime\",\"minecraft:drowned\",\"minecraft:husk\",\"minecraft:pillager\",\"minecraft:vindicator\",\"minecraft:ravager\",\"minecraft:phantom\",\"minecraft:cave_spider\",\"minecraft:blaze\",\"minecraft:ghast\",\"minecraft:magma_cube\",\"minecraft:wither_skeleton\",\"minecraft:piglin\",\"minecraft:zombie_villager\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"safe:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:zombie,distance=..10]",
+       {
+        "cmd": "data get entity @e[type=minecraft:zombie,limit=1,sort=nearest] Brain",
+        "expect": "memories"
+       }
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: loaded > summon minecraft:zombie -60 151 -192 {Tags:[\"test_z\"]} [parsed] Summoned new Zombie > tag Tester add safe [parsed]  (ran 40 ticks in 0.1s) check \"execute if entity @e[type=minecraft:zombie,distance=..10]\": PASS (Test passed. Count: 2) check {\"cmd\": \"data get entity @e[type=minecraft:zombie,limit=1,sort=nearest] Brain\", \"expect\": \"memories\"}: PASS (Zombie has the following entity data: {memories: {}}) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The first try loaded and the zombie's Brain has a memories key, but that check doesn't prove the target is actually cleared. I need a test where a zombie is actually targeting a safe player, then confirm the tick removes that target.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "tag Tester add safe",
+       "summon minecraft:zombie -60 151 -190 {Tags:[\"test_z\"]}",
+       "data modify entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\" set value {value:{uuid:[I;1,2,3,4]}}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"safe mobs\"}}",
+        "data/safe/function/tick.mcfunction": "execute as @e[type=#safe:hostile,distance=..24] at @s if entity @a[tag=safe,distance=..24] run data remove entity @s Brain.memories.\"minecraft:attack_target\"",
+        "data/safe/tags/entity_type/hostile.json": "{\"values\":[\"minecraft:zombie\",\"minecraft:skeleton\",\"minecraft:creeper\",\"minecraft:spider\",\"minecraft:enderman\",\"minecraft:witch\",\"minecraft:slime\",\"minecraft:drowned\",\"minecraft:husk\",\"minecraft:pillager\",\"minecraft:vindicator\",\"minecraft:ravager\",\"minecraft:phantom\",\"minecraft:cave_spider\",\"minecraft:blaze\",\"minecraft:ghast\",\"minecraft:magma_cube\",\"minecraft:wither_skeleton\",\"minecraft:piglin\",\"minecraft:zombie_villager\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"safe:tick\"]}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "data get entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories",
+        "expect": "memories: \\{\\}"
+       }
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > tag Tester add safe [parsed]  > summon minecraft:zombie -60 151 -190 {Tags:[\"test_z\"]} [parsed] Summoned new Zombie > data modify entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\" set value {valu [parsed] Modified entity data of Zombie (ran 20 ticks in 0.1s) check {\"cmd\": \"data get entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories\", \"expect\": \"memories: \\\\{\\\\}\"}: FAIL (Zombie has the following entity data: {}) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The check failed, but its output reads `Zombie has the following entity data: {}`, which means `Brain.memories` no longer exists at all. That's the removal working, not a failure of the pack: the expected string `memories: {}` just didn't match the formatting. I'll check whether the path is actually gone rather than matching the exact string.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "tag Tester add safe",
+       "summon minecraft:zombie -60 151 -190 {Tags:[\"test_z\"]}",
+       "data modify entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\" set value {value:{uuid:[I;1,2,3,4]}}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"safe mobs\"}}",
+        "data/safe/function/tick.mcfunction": "execute as @e[type=#safe:hostile,distance=..24] at @s if entity @a[tag=safe,distance=..24] run data remove entity @s Brain.memories.\"minecraft:attack_target\"",
+        "data/safe/tags/entity_type/hostile.json": "{\"values\":[\"minecraft:zombie\",\"minecraft:skeleton\",\"minecraft:creeper\",\"minecraft:spider\",\"minecraft:enderman\",\"minecraft:witch\",\"minecraft:slime\",\"minecraft:drowned\",\"minecraft:husk\",\"minecraft:pillager\",\"minecraft:vindicator\",\"minecraft:ravager\",\"minecraft:phantom\",\"minecraft:cave_spider\",\"minecraft:blaze\",\"minecraft:ghast\",\"minecraft:magma_cube\",\"minecraft:wither_skeleton\",\"minecraft:piglin\",\"minecraft:zombie_villager\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"safe:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute unless data entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\"",
+       "execute if entity @e[type=minecraft:zombie,tag=test_z]"
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > tag Tester add safe [parsed]  > summon minecraft:zombie -60 151 -190 {Tags:[\"test_z\"]} [parsed] Summoned new Zombie > data modify entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\" set value {valu [parsed] Modified entity data of Zombie (ran 20 ticks in 0.1s) check \"execute unless data entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\\\"minecraft:attack_target\\\"\": PASS (Test passed) check \"execute if entity @e[type=minecraft:zombie,tag=test_z]\": PASS (Test passed. Count: 1) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The attack target is removed from a zombie that's near a safe player, and the zombie itself survives. Both checks passed, so I'll submit this pack with those checks.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"tag Tester add safe\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":88,\\\"description\\\":\\\"safe mobs\\\"}}\", \"data/safe/function/tick.mcfunction\": \"execute as @e[type=#safe:hostile,distance=..24] at @s if entity @a[tag=safe,distance=..24] run data remove entity @s Brain.memories.\\\"minecraft:attack_target\\\"\", \"data/safe/tags/entity_type/hostile.json\": \"{\\\"values\\\":[\\\"minecraft:zombie\\\",\\\"minecraft:skeleton\\\",\\\"minecraft:creeper\\\",\\\"minecraft:spider\\\",\\\"minecraft:enderman\\\",\\\"minecraft:witch\\\",\\\"minecraft:slime\\\",\\\"minecraft:drowned\\\",\\\"minecraft:husk\\\",\\\"minecraft:pillager\\\",\\\"minecraft:vindicator\\\",\\\"minecraft:ravager\\\",\\\"minecraft:phantom\\\",\\\"minecraft:cave_spider\\\",\\\"minecraft:blaze\\\",\\\"minecraft:ghast\\\",\\\"minecraft:magma_cube\\\",\\\"minecraft:wither_skeleton\\\",\\\"minecraft:piglin\\\",\\\"minecraft:zombie_villager\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"safe:tick\\\"]}\"}}}, \"checks\": [\"execute unless data entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\\\"minecraft:attack_target\\\"\", \"execute if entity @e[type=minecraft:zombie,tag=test_z]\"]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 0,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tag Tester add safe"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"safe mobs\"}}",
+    "data/safe/function/tick.mcfunction": "execute as @e[type=#safe:hostile,distance=..24] at @s if entity @a[tag=safe,distance=..24] run data remove entity @s Brain.memories.\"minecraft:attack_target\"",
+    "data/safe/tags/entity_type/hostile.json": "{\"values\":[\"minecraft:zombie\",\"minecraft:skeleton\",\"minecraft:creeper\",\"minecraft:spider\",\"minecraft:enderman\",\"minecraft:witch\",\"minecraft:slime\",\"minecraft:drowned\",\"minecraft:husk\",\"minecraft:pillager\",\"minecraft:vindicator\",\"minecraft:ravager\",\"minecraft:phantom\",\"minecraft:cave_spider\",\"minecraft:blaze\",\"minecraft:ghast\",\"minecraft:magma_cube\",\"minecraft:wither_skeleton\",\"minecraft:piglin\",\"minecraft:zombie_villager\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"safe:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r41\"",
+    "output": "Pack 'file/agent_r41' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "tag Tester add safe",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 20.4,
+ "self_checks": [
+  {
+   "check": "execute unless data entity @e[type=minecraft:zombie,tag=test_z,limit=1] Brain.memories.\"minecraft:attack_target\"",
+   "passed": false,
+   "output": ""
+  },
+  {
+   "check": "execute if entity @e[type=minecraft:zombie,tag=test_z]",
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 8.166667f",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:zombie]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "80ce0c960170dff5821d03702fe8f57a9a31d472a697a7a415ef31f359c484b5",
+   "cost": 0.0005304600000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 978,
+    "cache_creation_input_tokens": 134,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "926a09a39948912a19ad34673f3349bdaefd2645cd68257a7379241aef7facd2",
+   "cost": 0.0005962999999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 834,
+    "cache_creation_input_tokens": 1226,
+    "cache_read_input_tokens": 2565
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "7202a11b1b24c9e3f9842f758853d9bd1f4f0a795abac11875f6fd26f3156ecf",
+   "cost": 0.0006223099999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 889,
+    "cache_creation_input_tokens": 1116,
+    "cache_read_input_tokens": 3791
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "92a779d456795548672ccf936f026d31533b46df841b0dfc16224ac6c37fc32a",
+   "cost": 0.000539595,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 680,
+    "cache_creation_input_tokens": 1201,
+    "cache_read_input_tokens": 4907
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.002289,
+ "cost_new": 0.002289,
+ "regraded": [
+  {
+   "reason": "26.3 reset left Tester's tags (fixed); stored answer re-applied and graded",
+   "old": {
+    "works": false,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

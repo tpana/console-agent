@@ -79,8 +79,8 @@ class Index:
         out.sort(reverse=True)
         return out
 
-    def search(self, query: str) -> list[dict]:
-        """Top cards within 5 cards / 1,200 tokens; at most 2 parts of the same split card."""
+    def search(self, query: str, max_cards: int = MAX_CARDS, max_tokens: int = MAX_TOKENS) -> list[dict]:
+        """Top cards within 5 cards / 1,200 tokens (by default); at most 2 parts of the same split card."""
         picked, used, per_base = [], 0, Counter()
         for _, i in self.scores(query):
             c = self.cards[i]
@@ -88,12 +88,12 @@ class Index:
             if per_base[base] >= 2:
                 continue
             t = math.ceil(len(c["text"]) / CHARS_PER_TOKEN)
-            if used + t > MAX_TOKENS:
+            if used + t > max_tokens:
                 continue
             picked.append(c)
             per_base[base] += 1
             used += t
-            if len(picked) >= MAX_CARDS:
+            if len(picked) >= max_cards:
                 break
         return picked
 
@@ -104,8 +104,8 @@ def index(version: str) -> Index:
     return Index([json.loads(l) for l in path.read_text().splitlines()])
 
 
-def search(version: str, query: str) -> list[dict]:
-    return index(version).search(query)
+def search(version: str, query: str, max_cards: int = MAX_CARDS, max_tokens: int = MAX_TOKENS) -> list[dict]:
+    return index(version).search(query, max_cards, max_tokens)
 
 
 def render(cards: list[dict]) -> str:

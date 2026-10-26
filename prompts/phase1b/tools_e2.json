@@ -1,0 +1,209 @@
+[
+ {
+  "name": "search",
+  "description": "Search the docs pinned to this Minecraft version. Returns up to 5 short cards (about 1,200 tokens).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "description": "A short plain query, e.g. 'zombie equipment' or 'loot table set_count'."
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "query",
+  "description": "Run up to 5 read-only commands on the live world (data get, execute if/unless without run, locate, scoreboard players get, time query, gamerule <name>, ...). Outputs are cut to 300 characters.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "commands": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 5
+    }
+   },
+   "required": [
+    "commands"
+   ]
+  }
+ },
+ {
+  "name": "try",
+  "description": "Run a candidate answer on a sandbox copy of the world: apply the answer, run test_steps, fast-forward, run checks; then reset to the starting state. At most 4 calls per request.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "commands": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "datapack": {
+     "type": "object",
+     "properties": {
+      "files": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "files"
+     ]
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "`execute if ...` or `execute unless ...` with no `run`; passes on \"Test passed\"."
+       },
+       {
+        "type": "object",
+        "properties": {
+         "cmd": {
+          "type": "string",
+          "description": "a read-only command"
+         },
+         "expect": {
+          "type": "string",
+          "description": "regex its output must match"
+         }
+        },
+        "required": [
+         "cmd",
+         "expect"
+        ]
+       }
+      ]
+     },
+     "maxItems": 8,
+     "description": "e.g. [\"execute if entity @e[type=minecraft:pig,name=Bacon]\", {\"cmd\": \"scoreboard players get Tester kills\", \"expect\": \"has 1 \"}]"
+    },
+    "fast_forward_ticks": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 6000
+    },
+    "test_steps": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Commands that only set up the test (run as Tester after the answer), e.g. [\"kill @s\"] or [\"weather rain\"]. Never part of the answer."
+    }
+   },
+   "required": [
+    "commands",
+    "checks"
+   ]
+  }
+ },
+ {
+  "name": "submit",
+  "description": "Submit the final answer (only this reaches the player) with your own test: test_steps, fast_forward_ticks and 1 to 8 checks. This ends the request.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "answer": {
+     "type": "object",
+     "description": "The answer object itself (not a JSON string).",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "commands",
+        "question",
+        "not_supported"
+       ]
+      },
+      "commands": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "datapack": {
+       "type": "object",
+       "properties": {
+        "files": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "files"
+       ]
+      },
+      "question": {
+       "type": "string"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "`execute if ...` or `execute unless ...` with no `run`; passes on \"Test passed\"."
+       },
+       {
+        "type": "object",
+        "properties": {
+         "cmd": {
+          "type": "string",
+          "description": "a read-only command"
+         },
+         "expect": {
+          "type": "string",
+          "description": "regex its output must match"
+         }
+        },
+        "required": [
+         "cmd",
+         "expect"
+        ]
+       }
+      ]
+     },
+     "maxItems": 8,
+     "description": "e.g. [\"execute if entity @e[type=minecraft:pig,name=Bacon]\", {\"cmd\": \"scoreboard players get Tester kills\", \"expect\": \"has 1 \"}]"
+    },
+    "test_steps": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Commands that only set up the test (run as Tester after the answer), e.g. [\"kill @s\"] or [\"weather rain\"]. Never part of the answer."
+    },
+    "fast_forward_ticks": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 6000
+    }
+   },
+   "required": [
+    "answer"
+   ]
+  }
+ }
+]

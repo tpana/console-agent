@@ -1,0 +1,437 @@
+{
+ "id": "dp15",
+ "split": "test",
+ "source": "datapack",
+ "request": "make a /trigger command called heal that fully heals whoever uses it",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll build a datapack that sets up the trigger objective and handles it each tick. First, let me check the pack format and a few details.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "scoreboard players enable trigger objective"
+     },
+     "output": "# Wiki: Commands/trigger (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Changes the executor player's score in a scoreboard objective with a \"trigger\" criterion, and un-enables the objective for this player. Allows non-operator players to modify their own scoreboard objectives under tightly controlled conditions. Often used to let players activate systems controlled by data packs or command blocks. ## Syntax trigger <objective> Adds 1 to the current value of <objective>. trigger <objective> add <value> Adds <value> to the current value of <objective>. trigger <objective> set <value> Sets the value of <objective> to <value>. ## Arguments <objective>: objective An enabled scoreboard objective with the \"trigger\" criterion. It must be a single word. (Allowed characters include: -, +, ., _, A-Z, a-z, and 0-9) It resolves into a scoreboard objective during command execution. <value>: integer  # Command /scoreboard players: usage [Minecraft 26.3] (part 1/2) /scoreboard players add <targets:score_holder> <objective:objective> <score:integer(0..)> /scoreboard players display name <targets:score_holder> <objective:objective> /scoreboard players display name <targets:score_holder> <objective:objective> <name:component> /scoreboard players display numberformat <targets:score_holder> <objective:objective> /scoreboard players display numberformat <targets:score_holder> <objective:objective> blank /scoreboard players display numberformat...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "scoreboard objectives list"
+      ]
+     },
+     "output": "> scoreboard objectives list There are no objectives",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "damage @s 10 minecraft:generic",
+       "scoreboard players set @s heal 1",
+       "scoreboard players set @s heal 0"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+        "data/heal/function/tick.mcfunction": "scoreboard players enable @a heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+        "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\nclear @s minecraft:air 0\nexecute store result score #ph heal run attribute @s minecraft:max_health get\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\nmessage_placeholder",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score @s heal matches 0"
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: LOAD ERRORS: [19:52:54] [Server thread/ERROR]: Failed to load function heal:do_heal | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 10: Unknown or incomplete command. See below for error at position 0: <--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 10: Unknown or incomplete command. See below for error at position 0: <--[HERE] > damage @s 10 minecraft:generic [parsed] Applied 10.0 damage to Tester > scoreboard players set @s heal 1 [parsed] Set [heal] for Tester to 1 > scoreboard players set @s heal 0 [parsed] Set [heal] for 0 entities to 0 (ran 5 ticks in 0.1s) check \"execute if score @s heal matches 0\": PASS (Test passed) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I left junk lines in that function (a placeholder, plus a useless clear and attribute lines). I'll clean it up and test properly: damage and hunger first, then trigger.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "damage @s 10 minecraft:generic",
+       "effect give @s minecraft:hunger 5 100 true",
+       "scoreboard players set @s heal 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+        "data/heal/function/tick.mcfunction": "scoreboard players enable @a[scores={heal=0}] heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+        "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\neffect clear @s minecraft:hunger\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\ntellraw @s {\"text\":\"You have been healed.\",\"color\":\"green\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score @s heal matches 0",
+       "execute if entity @s[nbt={Health:20.0f}]",
+       "execute if entity @s[nbt={foodLevel:20}]",
+       "execute unless entity @s[nbt={active_effects:[{id:\"minecraft:hunger\"}]}]"
+      ],
+      "fast_forward_ticks": 10
+     },
+     "output": "data pack: loaded > damage @s 10 minecraft:generic [parsed] Applied 10.0 damage to Tester > effect give @s minecraft:hunger 5 100 true [parsed] Applied effect Hunger to Tester > scoreboard players set @s heal 1 [parsed] Set [heal] for Tester to 1 (ran 10 ticks in 0.1s) check \"execute if score @s heal matches 0\": PASS (Test passed) check \"execute if entity @s[nbt={Health:20.0f}]\": FAIL () check \"execute if entity @s[nbt={foodLevel:20}]\": PASS (Test passed. Count: 1) check \"execute unless entity @s[nbt={active_effects:[{id:\\\"minecraft:hunger\\\"}]}]\": PASS (Test passed) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "Health check failed, possibly because natural regen overshoots or the health isn't exactly 20. I'll check what the value is.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "damage @s 10 minecraft:generic",
+       "scoreboard players set @s heal 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+        "data/heal/function/tick.mcfunction": "scoreboard players enable @a[scores={heal=0}] heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+        "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\neffect clear @s minecraft:hunger\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\ntellraw @s {\"text\":\"You have been healed.\",\"color\":\"green\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "data get entity @s Health",
+        "expect": "20"
+       },
+       {
+        "cmd": "data get entity @s foodLevel",
+        "expect": "20"
+       }
+      ],
+      "fast_forward_ticks": 10
+     },
+     "output": "data pack: loaded > damage @s 10 minecraft:generic [parsed] Applied 10.0 damage to Tester > scoreboard players set @s heal 1 [parsed] Set [heal] for Tester to 1 (ran 10 ticks in 0.1s) check {\"cmd\": \"data get entity @s Health\", \"expect\": \"20\"}: FAIL (Tester has the following entity data: 0.0f) check {\"cmd\": \"data get entity @s foodLevel\", \"expect\": \"20\"}: PASS (Tester has the following entity data: 20) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "Health is 0.0, meaning the player died from the damage test (the sandbox player was probably already low, or `damage 10` plus something else killed them). I'll check the player's current state.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get entity @s Health",
+       "data get entity @s foodLevel",
+       "gamemode"
+      ]
+     },
+     "output": "> data get entity @s Health Tester has the following entity data: 10.0f > data get entity @s foodLevel Tester has the following entity data: 20 > gamemode (not run: not a read-only command)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "The live player starts at 10 health, so the earlier damage of 10 killed them in the sandbox. I'll test without the extra damage, starting from 10 health.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard players set @s heal 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+        "data/heal/function/tick.mcfunction": "scoreboard players enable @a[scores={heal=0}] heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+        "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\neffect clear @s minecraft:hunger\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\ntellraw @s {\"text\":\"You have been healed.\",\"color\":\"green\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if entity @s[nbt={Health:20.0f}]",
+       {
+        "cmd": "data get entity @s foodLevel",
+        "expect": "20"
+       },
+       "execute if score @s heal matches 0"
+      ],
+      "fast_forward_ticks": 10
+     },
+     "output": "data pack: loaded > scoreboard players set @s heal 1 [parsed] Set [heal] for Tester to 1 (ran 10 ticks in 0.1s) check \"execute if entity @s[nbt={Health:20.0f}]\": PASS (Test passed. Count: 1) check {\"cmd\": \"data get entity @s foodLevel\", \"expect\": \"20\"}: PASS (Tester has the following entity data: 20) check \"execute if score @s heal matches 0\": PASS (Test passed) (sandbox reset; 0 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "Works. Submitting.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add heal trigger",
+        "scoreboard players enable @a heal",
+        "scoreboard players set @s heal 1"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+         "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+         "data/heal/function/tick.mcfunction": "scoreboard players enable @a[scores={heal=0}] heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+         "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\neffect clear @s minecraft:hunger\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\ntellraw @s {\"text\":\"You have been healed.\",\"color\":\"green\"}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if entity @s[nbt={Health:20.0f}]",
+       {
+        "cmd": "data get entity @s foodLevel",
+        "expect": "20"
+       },
+       "execute if score @s heal matches 0"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 7,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 2,
+  "try": 4,
+  "submit": 1
+ },
+ "tries": 4,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add heal trigger",
+   "scoreboard players enable @a heal",
+   "scoreboard players set @s heal 1"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"heal trigger\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/heal/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+    "data/heal/function/tick.mcfunction": "scoreboard players enable @a[scores={heal=0}] heal\nexecute as @a[scores={heal=1..}] run function heal:do_heal",
+    "data/heal/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\neffect clear @s minecraft:poison\neffect clear @s minecraft:wither\neffect clear @s minecraft:hunger\nscoreboard players set @s heal 0\nscoreboard players enable @s heal\nplaysound minecraft:entity.player.levelup player @s ~ ~ ~ 1 1.5\ntellraw @s {\"text\":\"You have been healed.\",\"color\":\"green\"}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"heal:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"heal:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp15\"",
+    "output": "Pack 'file/agent_dp15' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add heal trigger",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players enable @a heal",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set @s heal 1",
+    "output": "Set [heal] for Tester to 1",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 122.6,
+ "self_checks": [
+  {
+   "check": "execute if entity @s[nbt={Health:20.0f}]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity @s foodLevel",
+    "expect": "20"
+   },
+   "passed": true,
+   "output": "Tester has the following entity data: 20"
+  },
+  {
+   "check": "execute if score @s heal matches 0",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute as Tester run trigger heal",
+   "output": "Triggered [heal]",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e9e422109b4617ba728f88e629d52a5e199c1e28268e1b07eabec3defa29095a",
+   "cost": 0.0027047,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 208,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "14f5e31b55153c9a55e4d1583a34b865bb2ec8f01cf71cc04cfa3152e0e3fa42",
+   "cost": 0.014971,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 715,
+    "cache_creation_input_tokens": 3011,
+    "cache_read_input_tokens": 2855
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c8aa37385d7119dd184cc264c6ad86c9df2a92d4782c5016589fc251f3b6d9e8",
+   "cost": 0.0112396,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 794,
+    "cache_creation_input_tokens": 1082,
+    "cache_read_input_tokens": 5866
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b5df14a8882507b96eaad9945c710b35a332e9489c25b2447bab26f536338d0b",
+   "cost": 0.0105928,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 710,
+    "cache_creation_input_tokens": 1116,
+    "cache_read_input_tokens": 6948
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "16210a74ac8c7fd699163b4dcc0b91a4cd78fdeb8beb69cdee0813b93d13ac56",
+   "cost": 0.0044944,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 133,
+    "cache_creation_input_tokens": 940,
+    "cache_read_input_tokens": 8064
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "117a3a7257acdb50c7c204735b9d9ac0ef655b6dfea5959580141baa7282f0f7",
+   "cost": 0.0086559,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 718,
+    "cache_creation_input_tokens": 227,
+    "cache_read_input_tokens": 9004
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d2bb6f217869531205236c696cf2fc30f1984cbbd438431727da670298c58943",
+   "cost": 0.009883600000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 663,
+    "cache_creation_input_tokens": 929,
+    "cache_read_input_tokens": 9231
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.062542,
+ "cost_new": 0.062542
+}

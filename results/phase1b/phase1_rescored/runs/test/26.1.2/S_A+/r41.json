@@ -1,0 +1,92 @@
+{
+ "id": "r41",
+ "split": "test",
+ "source": "reddit",
+ "request": "make hostile mobs leave players tagged safe alone",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a data pack: a tick function that makes hostile mobs forget their target when it's a player tagged `safe`. Vanilla has no direct \"ignore players with tag\" setting, so I clear the anger target every tick and also stop mobs from locking onto tagged players.\n\nThe approach: every tick, for each hostile mob near a `safe` player, clear its `AngryAt` / target data. For general mobs, the `Brain`/target isn't directly writable, but setting `AngerTime` and removing `AngryAt` works for neutral mobs, while hostile mobs target through AI goals that can't be cleared directly. A reliable vanilla alternative is to apply Invisibility, which cuts detection range sharply, but this is only partial. Given that, I'll implement the closest working version: tagged players get a permanent short-duration Invisibility effect refreshed constantly with hidden particles, and any nearby neutral/angry mob gets its anger cleared. I'll also tag Tester as `safe` so it works immediately.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"tag Tester add safe\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Safe players\\\",\\\"min_format\\\":[101,1],\\\"max_format\\\":[101,1]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"safezone:tick\\\"]}\",\"data/safezone/function/tick.mcfunction\":\"effect give @a[tag=safe] minecraft:invisibility 3 0 true\\nexecute as @a[tag=safe] at @s as @e[type=#minecraft:skeletons,distance=..40] run data modify entity @s AngryAt set value []\\nexecute as @a[tag=safe] at @s as @e[type=!minecraft:player,type=!minecraft:item,distance=..40,nbt={HasVisualFire:0b}] if data entity @s AngryAt run data remove entity @s AngryAt\\nexecute as @a[tag=safe] at @s as @e[type=!minecraft:player,distance=..40] if data entity @s AngryAt run data modify entity @s AngerTime set value 0\"}}}\n```\n\nHow it works:\n- Players tagged `safe` get permanent Invisibility (particles hidden), which makes most hostile mobs fail to notice them unless they are very close, holding armor, or already targeting them.\n- Mobs within 40 blocks of a safe player that are angry at someone (zombified piglins, wolves, bees, etc.) have their anger cleared each tick.\n- Add protection to any player with `/tag <name> add safe`, remove it with `/tag <name> remove safe`.\n\nLimitation: vanilla can't fully override hostile mob targeting for regular mobs (zombies, skeletons, creepers) via commands, so very close mobs may still react, and armor on a safe player remains visible despite invisibility."
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tag Tester add safe"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Safe players\",\"min_format\":[101,1],\"max_format\":[101,1]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"safezone:tick\"]}",
+    "data/safezone/function/tick.mcfunction": "effect give @a[tag=safe] minecraft:invisibility 3 0 true\nexecute as @a[tag=safe] at @s as @e[type=#minecraft:skeletons,distance=..40] run data modify entity @s AngryAt set value []\nexecute as @a[tag=safe] at @s as @e[type=!minecraft:player,type=!minecraft:item,distance=..40,nbt={HasVisualFire:0b}] if data entity @s AngryAt run data remove entity @s AngryAt\nexecute as @a[tag=safe] at @s as @e[type=!minecraft:player,distance=..40] if data entity @s AngryAt run data modify entity @s AngerTime set value 0"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r41\"",
+    "output": "Pack 'file/agent_r41' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "tag Tester add safe",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.3,
+ "overreach": [
+  "tester.active_effects"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 8.166667f",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:zombie]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "fb019836e4fd585c8f61fd9d16f8f4016db2df6a55236c368568c7407ea556b7",
+   "cost": 0.0098025,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 963,
+    "cache_creation_input_tokens": 41,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.009803,
+ "cost_new": 0.009803
+}

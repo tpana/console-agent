@@ -1,0 +1,228 @@
+{
+ "id": "dp14",
+ "split": "test",
+ "source": "datapack",
+ "request": "give every player a diamond for every 5 minutes they play",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll set up a repeating function that every 5 minutes (6000 ticks) gives each online player a diamond. Let me first check the scoreboard and tags state briefly, then test.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard objectives add playtime minecraft.custom:minecraft.play_time",
+       "function diamonds:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamonds for playtime\"}}",
+        "data/diamonds/function/load.mcfunction": "scoreboard objectives add playtime minecraft.custom:minecraft.play_time\nscoreboard objectives add diamond_timer dummy\nscoreboard players set #five_min diamond_timer 0",
+        "data/diamonds/function/tick.mcfunction": "execute as @a run function diamonds:give_one",
+        "data/diamonds/function/give_one.mcfunction": "give @s minecraft:diamond 1",
+        "data/diamonds/function/timer.mcfunction": "scoreboard players add #five_min diamond_timer 1\nexecute if score #five_min diamond_timer matches 6000.. run function diamonds:tick\nexecute if score #five_min diamond_timer matches 6000.. run scoreboard players set #five_min diamond_timer 0",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"diamonds:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"diamonds:timer\"]}"
+       }
+      },
+      "checks": [
+       "execute if entity @s[type=minecraft:player]",
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "diamond_timer"
+       }
+      ]
+     },
+     "output": "data pack: loaded > scoreboard objectives add playtime minecraft.custom:minecraft.play_time [parsed]  > function diamonds:tick [parsed] Running function diamonds:tick check \"execute if entity @s[type=minecraft:player]\": PASS (Test passed. Count: 1) check {\"cmd\": \"scoreboard objectives list\", \"expect\": \"diamond_timer\"}: PASS (There are 2 objective(s): [playtime], [diamond_timer]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The pack loads and the objective exists. Before submitting, I want to verify the timer actually fires a diamond after 6000 ticks, so I'll run a test with a fast-forward.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard players set #five_min diamond_timer 5999"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamonds for playtime\"}}",
+        "data/diamonds/function/load.mcfunction": "scoreboard objectives add diamond_timer dummy\nscoreboard players set #five_min diamond_timer 0",
+        "data/diamonds/function/tick.mcfunction": "execute as @a run function diamonds:give_one",
+        "data/diamonds/function/give_one.mcfunction": "give @s minecraft:diamond 1",
+        "data/diamonds/function/timer.mcfunction": "scoreboard players add #five_min diamond_timer 1\nexecute if score #five_min diamond_timer matches 6000.. run function diamonds:tick\nexecute if score #five_min diamond_timer matches 6000.. run scoreboard players set #five_min diamond_timer 0",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"diamonds:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"diamonds:timer\"]}"
+       }
+      },
+      "fast_forward_ticks": 20,
+      "checks": [
+       {
+        "cmd": "clear Tester minecraft:diamond 0",
+        "expect": "Found [1-9]"
+       }
+      ]
+     },
+     "output": "data pack: loaded > scoreboard players set #five_min diamond_timer 5999 [parsed] Set [diamond_timer] for #five_min to 5999 (ran 20 ticks in 0.1s) check {\"cmd\": \"clear Tester minecraft:diamond 0\", \"expect\": \"Found [1-9]\"}: PASS (Found 1 matching item(s) on player Tester) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The timer fires and gives Tester a diamond when it reaches 6000 ticks. Submitting the same pack with the setup-time objective lines.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"function diamonds:load\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Diamonds for playtime\\\"}}\", \"data/diamonds/function/load.mcfunction\": \"scoreboard objectives add diamond_timer dummy\\nscoreboard players set #five_min diamond_timer 0\", \"data/diamonds/function/tick.mcfunction\": \"execute as @a run function diamonds:give_one\", \"data/diamonds/function/give_one.mcfunction\": \"give @s minecraft:diamond 1\", \"data/diamonds/function/timer.mcfunction\": \"scoreboard players add #five_min diamond_timer 1\\nexecute if score #five_min diamond_timer matches 6000.. run function diamonds:tick\\nexecute if score #five_min diamond_timer matches 6000.. run scoreboard players set #five_min diamond_timer 0\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"diamonds:load\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"diamonds:timer\\\"]}\"}}, \"reason\": \"A global timer counts ticks; every 6000 ticks (5 minutes) each online player receives one diamond.\"}, \"checks\": [\"execute if entity @a[type=minecraft:player]\", {\"cmd\": \"scoreboard objectives list\", \"expect\": \"diamond_timer\"}]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function diamonds:load"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Diamonds for playtime\"}}",
+    "data/diamonds/function/load.mcfunction": "scoreboard objectives add diamond_timer dummy\nscoreboard players set #five_min diamond_timer 0",
+    "data/diamonds/function/tick.mcfunction": "execute as @a run function diamonds:give_one",
+    "data/diamonds/function/give_one.mcfunction": "give @s minecraft:diamond 1",
+    "data/diamonds/function/timer.mcfunction": "scoreboard players add #five_min diamond_timer 1\nexecute if score #five_min diamond_timer matches 6000.. run function diamonds:tick\nexecute if score #five_min diamond_timer matches 6000.. run scoreboard players set #five_min diamond_timer 0",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"diamonds:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"diamonds:timer\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp14\"",
+    "output": "Pack 'file/agent_dp14' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function diamonds:load",
+    "output": "Running function diamonds:load",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 13.9,
+ "self_checks": [
+  {
+   "check": "execute if entity @a[type=minecraft:player]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "diamond_timer"
+   },
+   "passed": true,
+   "output": "There are 1 objective(s): [diamond_timer]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "3ae0a1af8fb7d4c674a3eb38bb1e797d245076fdbf335bfc82b6fd029b7c171f",
+   "cost": 0.00036646,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 650,
+    "cache_creation_input_tokens": 134,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9429fee2a1e8330876b045c58682dd73679a6682c0bf93895ab35b8a27a9886d",
+   "cost": 0.00044317499999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 620,
+    "cache_creation_input_tokens": 857,
+    "cache_read_input_tokens": 2565
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "44d6512a2275013adc1df87aca13f8fd28ca25563ed272bec6ff81ce7a0f29a8",
+   "cost": 0.000435245,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 603,
+    "cache_creation_input_tokens": 793,
+    "cache_read_input_tokens": 3422
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001245,
+ "cost_new": 0.001245
+}

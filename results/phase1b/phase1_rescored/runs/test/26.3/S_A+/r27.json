@@ -1,0 +1,153 @@
+{
+ "id": "r27",
+ "split": "test",
+ "source": "reddit",
+ "request": "make the text display next to me spin around forever",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need to find the text display near Tester and make it rotate continuously. A text display entity has a `transformation` and an `interpolation` system; looping rotation can be done with a repeating interpolation, but a one-shot interpolation only runs once. To spin forever, I'll use a data pack with a tick function that restarts the interpolation periodically. First I'll check that a text display exists nearby.\n\n\n{\"type\": \"query\", \"commands\": [\"execute if entity @e[type=minecraft:text_display,distance=..10]\", \"data get entity @e[type=minecraft:text_display,distance=..10,limit=1,sort=nearest] transformation\"]}",
+  "Plan: tag the nearest text display, then a data pack function runs every 20 ticks and sets a new interpolated rotation. Each step rotates by 180 degrees around Y, so alternating between two rotations with a 20-tick interpolation would only swing back and forth. Instead I'll use an incrementing score: the left_rotation quaternion for angle θ around Y is [0, sin(θ/2), 0, cos(θ/2)]. Using steps of 90° (quaternions interpolate along the shortest path, so steps of 90° give continuous forward spin), I'll cycle through four quaternions every 20 ticks with `interpolation_duration` of 20 and `start_interpolation` of 0.\n\nThe quaternions for angles 90°, 180°, 270°, 360° around Y:\n- 90°: [0, 0.7071068, 0, 0.7071068]\n- 180°: [0, 1, 0, 0]\n- 270°: [0, 0.7071068, 0, -0.7071068]\n- 360°: [0, 0, 0, -1]\n\nInterpolating between q and -q is the same rotation, so the 360° step is [0,0,0,-1] → next 90° is [0, 0.7071, 0, 0.7071]. The interpolation uses component-wise slerp, which could take the long way when the dot product is negative, so I'll keep the sign flow consistent: 0° [0,0,0,1] → 90° [0,.7071,0,.7071] → 180° [0,1,0,0] → 270° [0,.7071,0,-.7071] → 360° [0,0,0,-1] → 450° [0,-.7071,0,-.7071] and so on. Each consecutive pair has a positive dot product, so it never reverses. I'll use 8 steps to close the loop back to [0,0,0,1].\n\nSteps (score 0-7), the target for each:\n- 0: [0,0.7071068,0,0.7071068]\n- 1: [0,1,0,0]\n- 2: [0,0.7071068,0,-0.7071068]\n- 3: [0,0,0,-1]\n- 4: [0,-0.7071068,0,-0.7071068]\n- 5: [0,-1,0,0]\n- 6: [0,-0.7071068,0,0.7071068]\n- 7: [0,0,0,1]\n\nThe tick function checks the score every tick, and every 20 ticks applies the next step.\n\n{\"type\": \"commands\", \"commands\": [\"tag @e[type=minecraft:text_display,distance=..10,limit=1,sort=nearest] add spinner\", \"scoreboard objectives add spin_timer dummy\", \"scoreboard objectives add spin_step dummy\", \"scoreboard players set #spin spin_timer 0\", \"scoreboard players set #spin spin_step 0\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Spinning text display\\\",\\\"min_format\\\":[94,1],\\\"max_format\\\":[94,1]}}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"spin:tick\\\"]}\", \"data/spin/function/tick.mcfunction\": \"scoreboard players add #spin spin_timer 1\\nexecute if score #spin spin_timer matches 20.. run function spin:step\", \"data/spin/function/step.mcfunction\": \"scoreboard players set #spin spin_timer 0\\nexecute if score #spin spin_step matches 0 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.7071068f,0.0f,0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 1 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,1.0f,0.0f,0.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 2 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.7071068f,0.0f,-0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 3 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.0f,0.0f,-1.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 4 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-0.7071068f,0.0f,-0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 5 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-1.0f,0.0f,0.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 6 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-0.7071068f,0.0f,0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nexecute if score #spin spin_step matches 7 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.0f,0.0f,1.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\\nscoreboard players add #spin spin_step 1\\nexecute if score #spin spin_step matches 8.. run scoreboard players set #spin spin_step 0\"}}}"
+ ],
+ "lookups": [
+  [
+   {
+    "cmd": "execute if entity @e[type=minecraft:text_display,distance=..10]",
+    "output": "Test passed. Count: 1"
+   },
+   {
+    "cmd": "data get entity @e[type=minecraft:text_display,distance=..10,limit=1,sort=nearest] transformation",
+    "output": "Text Display has the following entity data: {left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f]}"
+   }
+  ]
+ ],
+ "lookup_violation": false,
+ "turns": 2,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tag @e[type=minecraft:text_display,distance=..10,limit=1,sort=nearest] add spinner",
+   "scoreboard objectives add spin_timer dummy",
+   "scoreboard objectives add spin_step dummy",
+   "scoreboard players set #spin spin_timer 0",
+   "scoreboard players set #spin spin_step 0"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Spinning text display\",\"min_format\":[94,1],\"max_format\":[94,1]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"spin:tick\"]}",
+    "data/spin/function/tick.mcfunction": "scoreboard players add #spin spin_timer 1\nexecute if score #spin spin_timer matches 20.. run function spin:step",
+    "data/spin/function/step.mcfunction": "scoreboard players set #spin spin_timer 0\nexecute if score #spin spin_step matches 0 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.7071068f,0.0f,0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 1 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,1.0f,0.0f,0.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 2 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.7071068f,0.0f,-0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 3 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.0f,0.0f,-1.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 4 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-0.7071068f,0.0f,-0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 5 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-1.0f,0.0f,0.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 6 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,-0.7071068f,0.0f,0.7071068f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nexecute if score #spin spin_step matches 7 run data merge entity @e[type=minecraft:text_display,tag=spinner,limit=1] {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:[0.0f,0.0f,0.0f,1.0f],translation:[0.0f,0.0f,0.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f]}}\nscoreboard players add #spin spin_step 1\nexecute if score #spin spin_step matches 8.. run scoreboard players set #spin spin_step 0"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r27\"",
+    "output": "Pack 'file/agent_r27' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "tag @e[type=minecraft:text_display,distance=..10,limit=1,sort=nearest] add spinner",
+    "output": "Added tag 'spinner' to Text Display",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add spin_timer dummy",
+    "output": "Created new objective [spin_timer]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add spin_step dummy",
+    "output": "Created new objective [spin_step]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set #spin spin_timer 0",
+    "output": "Set [spin_timer] for 0 entities to 0",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set #spin spin_step 0",
+    "output": "Set [spin_step] for 0 entities to 0",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 2.0,
+ "overreach": [
+  "objectives"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity @e[type=minecraft:text_display,limit=1] Rotation[0]",
+   "output": "Text Display has the following entity data: 0.0f -> Text Display has the following entity data: 0.0f -> Text Display has the following entity data: 0.0f -> Text Display has the following entity data: 0.0f -> Text Display has the following entity data: 0.0f -> Text Display has the following entity data: 0.0f",
+   "passed": false
+  },
+  {
+   "cmd": "data get entity @e[type=minecraft:text_display,limit=1] transformation",
+   "output": "Text Display has the following entity data: {left_rotation: [0.0f, 0.7071068f, 0 -> Text Display has the following entity data: {left_rotation: [0.0f, 0.0f, 0.0f, - -> Text Display has the following entity data: {left_rotation: [0.0f, -0.7071068f,  -> Text Display has the following entity data: {left_rotation: [0.0f, -0.7071068f,  -> Text Display has the following entity data: {left_rotation: [0.0f, -1.0f, 0.0f,  -> Text Display has the following entity data: {left_rotation: [0.0f, -1.0f, 0.0f, ",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e9a030ad261f385d941c7f1e8480803edcc3c31654c7372d06d3765e2a752a6f",
+   "cost": 0.0022544,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 210,
+    "cache_creation_input_tokens": 34,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "436fac300bf1de2428585bf7f6f9db52a12c3baa65005677598a56ce665f6f27",
+   "cost": 0.026830299999999998,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 2567,
+    "cache_creation_input_tokens": 435,
+    "cache_read_input_tokens": 648
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.029085,
+ "cost_new": 0,
+ "regraded": [
+  {
+   "reason": "26.3 reset left Tester's tags (fixed); stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [
+     "objectives"
+    ],
+    "parses": true
+   }
+  }
+ ]
+}

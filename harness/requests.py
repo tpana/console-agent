@@ -191,7 +191,20 @@ def load_phase1(split: str) -> list[Request]:
     return out
 
 
+def load_phase1b() -> list[Request]:
+    """Phase 1b test split: harness/data/phase1b/test/*.yaml, Minecraft 26.3 only."""
+    out = []
+    for f in sorted((ROOT / "harness/data/phase1b/test").glob("*.yaml")):
+        for raw in yaml.safe_load(f.read_text()) or []:
+            out.append(_mk({"tier": 0, "versions": ["26.3"], **raw}, "p1btest"))
+    ids = [r.id for r in out]
+    assert len(ids) == len(set(ids)), "duplicate request ids"
+    return out
+
+
 def load_split(split: str) -> list[Request]:
+    if split == "p1btest":
+        return load_phase1b()
     if split in ("p1dev", "p1test"):
         return load_phase1(split[2:])
     return _apply_overrides(_load_split(split))
@@ -312,6 +325,8 @@ def _change_check(game, it: dict) -> tuple[bool, list[dict]]:
     if it.get("trend"):
         a, b = _num(outs[0], it.get("num")), _num(outs[-1], it.get("num"))
         ok = a is not None and b is not None and (b < a if it["trend"] == "down" else b > a)
+    elif it.get("any_change"):  # moved at some point over the whole window (e.g. a once-a-second interpolation)
+        ok = len(set(outs)) > 1 and "No entity" not in outs[0] and "Found no" not in outs[0]
     else:
         ok = all(x != y for x, y in zip(outs, outs[1:])) and "No entity" not in outs[0] and "Found no" not in outs[0]
     return ok, [{"cmd": cmd, "output": " -> ".join(o[:80] for o in outs), "passed": ok}]

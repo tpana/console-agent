@@ -1,0 +1,240 @@
+{
+ "id": "r03",
+ "split": "test",
+ "source": "reddit",
+ "request": "spawn two skeletons next to me with their own loot: one drops diamonds when it dies and the other drops emeralds",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll look up how to give a mob a custom loot table in 26.3. The usual route is a data pack with a loot table and a summon command using `DeathLootTable`.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "summon entity DeathLootTable"
+     },
+     "output": "# Entity data (NBT) minecraft:stray [Minecraft 26.3] (part 1/2) Fields for /summon minecraft:stray ~ ~ ~ {...} and /data on this entity. struct stray {   DeathLootTable?: string  // Loot table that is dropped when the mob dies.   DeathLootTableSeed?: long  // Seed for generating the death loot table.   CanPickUpLoot?: boolean  // Whether it can pick up loot.   PersistenceRequired?: boolean  // Whether it should not despawn naturally.   LeftHanded?: boolean  // Whether it is left handed.   NoAI?: boolean  // Whether it should have an AI.   leash?: int[] | { UUID?: int[] }  // What the leash is attached to.   home_radius?: int  // Defaults to -1, which represents \"no home\".   home_pos?: int[]  // This field will be discarded if `home_radius` is less than 0. }  # Entity data (NBT) minecraft:spider [Minecraft 26.3] (part 1/2) Fields for /summon minecraft:spider ~ ~ ~ {...} and /data on this entity. struct spider {   DeathLootTable?: string  // Loot table that is dropped when the mob dies.   DeathLootTableSeed?: long  // Seed for generating the death loot table.   CanPickUpLoot?: boolean  // Whether it can pick up loot.   PersistenceRequired?: boolean  // Whether it should not despawn naturally.   LeftHanded?: boolean  // Whether it is left handed.   NoAI?: boolean  // Whether it should have an AI.   leash?: int[] | { UUID?: int[] }  // What the leash is attached to.   home_radius?: int  // Defaults to -1, which represents \"no home\".   home_pos?: int[]  // This field will be di...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "loot table file format pools entries loot_table"
+     },
+     "output": "# Loot pool entry minecraft:loot_table [Minecraft 26.3] (part 2/2)   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Loot pool entry minecraft:loot_table [Minecraft 26.3] (part 1/2) Use as {\"type\": \"minecraft:loot_table\", ...}. struct loot_table {   value: LootTable | string | [#[id=loot_table] string | LootTable]   expand?: boolean  // If `true`, each of the loot tables becomes an independent entry in the pool with the same    weight?: int 1..   quality?: int   modifier?: LootFunction | string | [#[id=item_modifier] string | LootFunction]   condition?: Predicate | #[id=predicate] string } struct LootTable {   type?: \"empty\" | \"chest\" | \"command\" | \"selector\" | \"fishing\" | \"entity\" | \"gift\" | \"barter\" | \"advancement_reward\" | \"advancement_entity\" | \"advancement_location\" | \"generic\" | \"block\" | \"block_use\" | \"equipment\" | \"archaeology\" | \"vault\" | \"shearing\" | \"enchanted_damage\" | \"enchanted_item\" | \"enchanted_location\" | \"enchanted_entity\" | \"hit_block\" | \"block_interact\" | ...(7 more)   pools?: [LootPool]   modifier?: LootFunction | string | [#[id=item_modifier] string | LootFunction]   random_sequence?: string } struct LootFunction {  # Data pack file type loot_table [Minecraft 26.3] JSON file under data/<namespace>/loot_table/<name>.json. struct loot_table {   type?: \"empty\" | \"chest\" | \"command\" | \"selector\" | \"fishing\" | \"entity\" | \"gift\" | \"barter\" | \"advancement_reward\" | \"advancement_entity\" | \"ad...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll build a small data pack with two loot tables (diamond and emerald), then summon the skeletons with those tables. The skeletons go on either side of Tester, a couple of blocks away, and I'll make sure they are persistent and drop nothing else.  Plan: `skeleton` is the mob id; loot tables go under `data/tester/loot_table/`. I'll test before submitting.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:skeleton ~2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:diamond_drop\"}",
+       "summon minecraft:skeleton ~-2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:emerald_drop\"}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"skeleton loot\"}}",
+        "data/tester/loot_table/diamond_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+        "data/tester/loot_table/emerald_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:diamond_drop\"}]",
+       "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:emerald_drop\"}]"
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:skeleton ~2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:diamond_drop\"} [parsed] Summoned new Skeleton > summon minecraft:skeleton ~-2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:emerald_drop\"} [parsed] Summoned new Skeleton check \"execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\\\"tester:diamond_drop\\\"}]\": PASS (Test passed. Count: 1) check \"execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\\\"tester:emerald_drop\\\"}]\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The test passed. Submitting the data pack with the two summon commands.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "summon minecraft:skeleton ~2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:diamond_drop\"}",
+        "summon minecraft:skeleton ~-2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:emerald_drop\"}"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"skeleton loot\"}}",
+         "data/tester/loot_table/diamond_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+         "data/tester/loot_table/emerald_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:diamond_drop\"}]",
+       "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:emerald_drop\"}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "summon minecraft:skeleton ~2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:diamond_drop\"}",
+   "summon minecraft:skeleton ~-2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:emerald_drop\"}"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"skeleton loot\"}}",
+    "data/tester/loot_table/diamond_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+    "data/tester/loot_table/emerald_drop.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r03\"",
+    "output": "Pack 'file/agent_r03' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "summon minecraft:skeleton ~2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:diamond_drop\"}",
+    "output": "Summoned new Skeleton",
+    "status": "parsed"
+   },
+   {
+    "command": "summon minecraft:skeleton ~-2 ~ ~ {PersistenceRequired:1b,DeathLootTable:\"tester:emerald_drop\"}",
+    "output": "Summoned new Skeleton",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.4,
+ "self_checks": [
+  {
+   "check": "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:diamond_drop\"}]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": "execute if entity @e[type=minecraft:skeleton,distance=..3,nbt={DeathLootTable:\"tester:emerald_drop\"}]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[type=minecraft:skeleton]",
+   "output": "Test passed. Count: 2",
+   "passed": true
+  },
+  {
+   "cmd": "kill @e[type=minecraft:skeleton]",
+   "output": "Killed 2 entities",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:emerald\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:emerald 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "0d3b3fcc76423fdeca742ab9399747a786c976934db9bbf3477949da7eae769e",
+   "cost": 0.00012832,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 163,
+    "cache_creation_input_tokens": 154,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "709aae101334bfe2ff0b64060ce8a3a4dba0e8f0fa4b249105c57d64c01a5a11",
+   "cost": 0.00078011,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 699,
+    "cache_creation_input_tokens": 3212,
+    "cache_read_input_tokens": 2871
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "483f9ead7fe484d57c95ddd707c0e10169c66c4c342209406ca4c9cf03714ff5",
+   "cost": 0.00048722999999999995,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 593,
+    "cache_creation_input_tokens": 1036,
+    "cache_read_input_tokens": 6083
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001396,
+ "cost_new": 0.001396
+}

@@ -1,0 +1,93 @@
+{
+ "id": "dp15",
+ "split": "test",
+ "source": "datapack",
+ "request": "make a /trigger command called heal that fully heals whoever uses it",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a trigger objective, a data pack function that heals and re-arms the trigger, and a way to run it every tick. Healing fully: instant_health with a high amplifier, plus saturation for food. Players with a trigger objective must have it enabled via `scoreboard players enable`.\n\nDesign:\n- Objective `heal` of type trigger.\n- Tick function: for players with `heal` score >= 1, run heal function, reset score, then re-enable for all players.\n- Healing via `effect give @s instant_health 1 10 true` (amplifier 10 heals plenty) and `effect give @s saturation 1 10 true`.\n- The load function creates the objective; the tick function enables the trigger for everyone each tick.\n\nBecause the data pack gets installed, then `reload` runs, and then my commands run, the load function fires on reload. My own commands will also add the objective and enable it for immediate use, which is harmless if the objective already exists, though `scoreboard objectives add` errors if it exists. The pack is reloaded before my commands run, so I'll leave objective creation to the pack and only enable the trigger in my commands.\n\nPack format for 26.3: I'm unsure of the exact number, so I'll use `min_format`/`max_format` ranges to be safe. A tag file for `minecraft:tick` and `minecraft:load` is needed. In recent versions, the tag path is `data/minecraft/tags/function/tick.json`.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"scoreboard players enable @a heal\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Heal trigger\\\",\\\"min_format\\\":[0,0],\\\"max_format\\\":[999,0]}}\",\"data/healtrigger/function/load.mcfunction\":\"scoreboard objectives add heal trigger\\nscoreboard players enable @a heal\",\"data/healtrigger/function/tick.mcfunction\":\"execute as @a[scores={heal=1..}] run function healtrigger:do_heal\\nscoreboard players enable @a heal\",\"data/healtrigger/function/do_heal.mcfunction\":\"effect give @s minecraft:instant_health 1 10 true\\neffect give @s minecraft:saturation 1 10 true\\nscoreboard players set @s heal 0\\ntellraw @s {\\\"text\\\":\\\"You have been fully healed!\\\",\\\"color\\\":\\\"green\\\"}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"healtrigger:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"healtrigger:tick\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard players enable @a heal"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Heal trigger\",\"min_format\":[0,0],\"max_format\":[999,0]}}",
+    "data/healtrigger/function/load.mcfunction": "scoreboard objectives add heal trigger\nscoreboard players enable @a heal",
+    "data/healtrigger/function/tick.mcfunction": "execute as @a[scores={heal=1..}] run function healtrigger:do_heal\nscoreboard players enable @a heal",
+    "data/healtrigger/function/do_heal.mcfunction": "effect give @s minecraft:instant_health 1 10 true\neffect give @s minecraft:saturation 1 10 true\nscoreboard players set @s heal 0\ntellraw @s {\"text\":\"You have been fully healed!\",\"color\":\"green\"}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"healtrigger:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"healtrigger:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp15\"",
+    "output": "Pack 'file/agent_dp15' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players enable @a heal",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.1,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute as Tester run trigger heal",
+   "output": "Triggered [heal]",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "235bb70af7db2a96822ed5a24f01aac1681a5eb2f648acc5a1832c59f53c1422",
+   "cost": 0.008946899999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 877,
+    "cache_creation_input_tokens": 43,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.008947,
+ "cost_new": 0.008947
+}

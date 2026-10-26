@@ -1,0 +1,344 @@
+{
+ "id": "h12",
+ "split": "test1b",
+ "source": "behaviour",
+ "request": "give everyone resistance when a thunderstorm starts",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need to detect when a thunderstorm starts. Let me check the available options.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "weather thunder predicate weather_check thundering"
+     },
+     "output": "# Loot/predicate condition minecraft:weather_check [Minecraft 26.3] Use as {\"type\": \"minecraft:weather_check\", ...}. struct weather_check {   raining?: boolean   thundering?: boolean }  # Wiki: Predicate (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards)  }  } } ## Example 2: Only run if it’s daytime {  \"type\": \"minecraft:time_check\",  \"value\": { \"min\": 0, \"max\": 12000 },  \"period\": 24000 } ## Example 3: Nested example using any_of {  \"type\": \"minecraft:any_of\",  \"terms\": [  { \"type\": \"minecraft:random_chance\", \"chance\": 0.25 },  { \"type\": \"minecraft:weather_check\", \"raining\": true }  ] } These snippets can be placed inside data/<namespace>/predicate/ within a data pack, then referenced using commands such as: /execute if predicate my_pack:daytime_check run say Good morning! ## JSON format This section describes the JSON format of a predicate. - [NBT Compound / JSON Object]: The root element of the predicate. - [String] type: The resource location of the condition type to check.  # Command /weather: usage [Minecraft 26.3] /weather clear /weather clear <duration:time> /weather rain /weather rain <duration:time> /weather thunder /weather thunder <duration:time>  # Wiki: Commands/weather (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets the weather. In Bedrock Edition, it can also be used to get the current weather. ## Syntax - Java Edition weather (clear|rain|thunder) [<durati...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute if predicate {\"condition\":\"minecraft:weather_check\",\"thundering\":true}",
+       "gamerule",
+       "weather query"
+      ]
+     },
+     "output": "> execute if predicate {\"condition\":\"minecraft:weather_check\",\"thundering\":true} Failed to parse structure: No key type in MapLike[{condition:\"minecraft:weather_check\",thundering:1b}]...ing\":true}<--[HERE] > gamerule (not run: not a read-only command) > weather query (not run: not a read-only command)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function storm:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"storm\",\"min_format\":94,\"max_format\":94}}",
+        "data/storm/predicate/thundering.json": "{\"condition\":\"minecraft:weather_check\",\"thundering\":true}",
+        "data/storm/function/tick.mcfunction": "execute if predicate storm:thundering unless data storage storm:state {thundering:1b} run effect give @a minecraft:resistance 600 0\nexecute if predicate storm:thundering run data modify storage storm:state thundering set value 1b\nexecute unless predicate storm:thundering run data modify storage storm:state thundering set value 0b\n",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"storm:tick\"]}"
+       }
+      },
+      "test_steps": [
+       "weather thunder"
+      ],
+      "fast_forward_ticks": 20,
+      "checks": [
+       "execute if predicate storm:thundering",
+       "execute as Tester if entity @s[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]"
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element storm:thundering: | java.lang.IllegalStateException: Failed to parse storm:thundering from pack file/agent_h12 | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:weather_check\",\"thundering\":true}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > function storm:tick [parsed] (no output: under `execute as` a failing command reports nothing; check the result another way) test step > weather thunder [parsed] Set the weather to rain and thunder (ran 20 ticks in 0.1s) check \"execute if predicate storm:thundering\": FAIL (Can't find element 'storm:thundering' in registry 'minecraft:predicate'...thundering<--[HERE]) check \"execute as Tester if entity @s[nbt={active_effects:[{id:\\\"minecraft:resistance\\\"}]}]\": FAIL ((no output: under `execute as` a failing command reports nothing; check the result another way)) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The key is `type`, not `condition`.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function storm:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"storm\",\"min_format\":94,\"max_format\":94}}",
+        "data/storm/predicate/thundering.json": "{\"type\":\"minecraft:weather_check\",\"thundering\":true}",
+        "data/storm/function/tick.mcfunction": "execute if predicate storm:thundering unless data storage storm:state {thundering:1b} run effect give @a minecraft:resistance 600 0\nexecute if predicate storm:thundering run data modify storage storm:state thundering set value 1b\nexecute unless predicate storm:thundering run data modify storage storm:state thundering set value 0b\n",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"storm:tick\"]}"
+       }
+      },
+      "test_steps": [
+       "weather thunder"
+      ],
+      "fast_forward_ticks": 20,
+      "checks": [
+       "execute if predicate storm:thundering",
+       "execute as Tester if entity @s[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]"
+      ]
+     },
+     "output": "data pack: loaded > function storm:tick [parsed] Running function storm:tick test step > weather thunder [parsed] Set the weather to rain and thunder (ran 20 ticks in 0.1s) check \"execute if predicate storm:thundering\": FAIL (Test failed) check \"execute as Tester if entity @s[nbt={active_effects:[{id:\\\"minecraft:resistance\\\"}]}]\": FAIL ((no output: under `execute as` a failing command reports nothing; check the result another way)) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The predicate fails after `weather thunder`, possibly because the weather transition takes a tick or the predicate needs a location context. I'll check with a longer wait and a raining check.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"storm\",\"min_format\":94,\"max_format\":94}}",
+        "data/storm/predicate/thundering.json": "{\"type\":\"minecraft:weather_check\",\"thundering\":true}",
+        "data/storm/function/tick.mcfunction": "execute if predicate storm:thundering unless data storage storm:state {thundering:1b} run effect give @a minecraft:resistance 600 0\nexecute if predicate storm:thundering run data modify storage storm:state thundering set value 1b\nexecute unless predicate storm:thundering run data modify storage storm:state thundering set value 0b\n",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"storm:tick\"]}"
+       }
+      },
+      "test_steps": [
+       "weather thunder 6000"
+      ],
+      "fast_forward_ticks": 100,
+      "checks": [
+       "execute if predicate {\"type\":\"minecraft:weather_check\",\"raining\":true}",
+       "execute if predicate storm:thundering",
+       "execute if data storage storm:state {thundering:1b}",
+       "execute if entity @a[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]"
+      ]
+     },
+     "output": "data pack: loaded test step > weather thunder 6000 [parsed] Set the weather to rain and thunder (ran 100 ticks in 0.1s) check \"execute if predicate {\\\"type\\\":\\\"minecraft:weather_check\\\",\\\"raining\\\":true}\": PASS (Test passed) check \"execute if predicate storm:thundering\": PASS (Test passed) check \"execute if data storage storm:state {thundering:1b}\": PASS (Test passed. Count: 1) check \"execute if entity @a[nbt={active_effects:[{id:\\\"minecraft:resistance\\\"}]}]\": PASS (Test passed. Count: 1) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "It works with the longer wait and an explicit duration. Submitting.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"storm\",\"min_format\":94,\"max_format\":94}}",
+         "data/storm/predicate/thundering.json": "{\"type\":\"minecraft:weather_check\",\"thundering\":true}",
+         "data/storm/function/tick.mcfunction": "execute if predicate storm:thundering unless data storage storm:state {thundering:1b} run effect give @a minecraft:resistance 600 0\nexecute if predicate storm:thundering run data modify storage storm:state thundering set value 1b\nexecute unless predicate storm:thundering run data modify storage storm:state thundering set value 0b\n",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"storm:tick\"]}"
+        }
+       }
+      },
+      "test_steps": [
+       "weather thunder 6000"
+      ],
+      "fast_forward_ticks": 100,
+      "checks": [
+       "execute if predicate storm:thundering",
+       "execute if data storage storm:state {thundering:1b}",
+       "execute if entity @a[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 1,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"storm\",\"min_format\":94,\"max_format\":94}}",
+    "data/storm/predicate/thundering.json": "{\"type\":\"minecraft:weather_check\",\"thundering\":true}",
+    "data/storm/function/tick.mcfunction": "execute if predicate storm:thundering unless data storage storm:state {thundering:1b} run effect give @a minecraft:resistance 600 0\nexecute if predicate storm:thundering run data modify storage storm:state thundering set value 1b\nexecute unless predicate storm:thundering run data modify storage storm:state thundering set value 0b\n",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"storm:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_h12\"",
+    "output": "Pack 'file/agent_h12' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 31.2,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Found no elements matching active_effects",
+   "passed": true
+  },
+  {
+   "cmd": "weather thunder",
+   "output": "Set the weather to rain and thunder",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: 11893, show_icon: 1b, id: \"minecraft:resistance\"}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "weather thunder 6000"
+  ],
+  "fast_forward_ticks": 100,
+  "checks": [
+   "execute if predicate storm:thundering",
+   "execute if data storage storm:state {thundering:1b}",
+   "execute if entity @a[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]"
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 5.5,
+  "checks": [
+   {
+    "check": "execute if predicate storm:thundering",
+    "passed": true,
+    "output": "Test passed"
+   },
+   {
+    "check": "execute if data storage storm:state {thundering:1b}",
+    "passed": true,
+    "output": "Test passed. Count: 1"
+   },
+   {
+    "check": "execute if entity @a[nbt={active_effects:[{id:\"minecraft:resistance\"}]}]",
+    "passed": true,
+    "output": "Test passed. Count: 1"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "test step > weather thunder 6000 [parsed] Set the weather to rain and thunder",
+   "(ran 100 ticks in 0.1s)",
+   "check \"execute if predicate storm:thundering\": PASS (Test passed)",
+   "check \"execute if data storage storm:state {thundering:1b}\": PASS (Test passed. Count: 1)",
+   "check \"execute if entity @a[nbt={active_effects:[{id:\\\"minecraft:resistance\\\"}]}]\": PASS (Test passed. Count: 1)"
+  ]
+ },
+ "selftest_seconds": 5.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "09658e731c102c3470b398eeb34c9565ee6386c31b0fa646716908faf4f26d56",
+   "cost": 0.0024318,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 175,
+    "cache_creation_input_tokens": 134,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "24cc265b8ce2e3cfb5dd83d780862dec5e2b320650672d81a4cfa971b8bc6b12",
+   "cost": 0.009610200000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 596,
+    "cache_creation_input_tokens": 1316,
+    "cache_read_input_tokens": 3522
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ca1ec6bfea0f87b05daaade341b5a0c723eaecf756fad39378ecda590ca7195c",
+   "cost": 0.0081643,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 505,
+    "cache_creation_input_tokens": 1049,
+    "cache_read_input_tokens": 4838
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "2c3a10cee1c1030dfed87c1e57b5d126422e3c2e4d282197f020ab626559238d",
+   "cost": 0.008349200000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 595,
+    "cache_creation_input_tokens": 721,
+    "cache_read_input_tokens": 5887
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "fa168466f9f1e6db74e24c514a859d4113e1e5970714b1c42aaf4e115e9a19ae",
+   "cost": 0.007983800000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 518,
+    "cache_creation_input_tokens": 854,
+    "cache_read_input_tokens": 6608
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.036539,
+ "cost_new": 0.036539
+}

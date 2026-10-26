@@ -1,0 +1,336 @@
+{
+ "id": "b27",
+ "split": "test1b",
+ "source": "reddit",
+ "request": "when a player comes within 10 blocks of -50 151 -192, set the time to midnight and stop the day night cycle",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need to check the gamerule name for the daylight cycle in this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "advance_time gamerule daylight cycle"
+     },
+     "output": "# Change note: gamerule renames since 1.20.4 [Minecraft 26.3] (part 1/2) Gamerule names are snake_case since 26.1 (25w44a): e.g. keepInventory -> keep_inventory, mobGriefing -> mob_griefing. - announceAdvancements -> show_advancement_messages - commandModificationBlockLimit -> max_block_modifications - disableElytraMovementCheck -> elytra_movement_check (inverted: true = check on) - disableRaids -> raids (inverted) - doDaylightCycle -> advance_time - doEntityDrops -> entity_drops - doFireTick -> fire_spread_radius_around_player (int; 0 = fire doesn't spread) - doImmediateRespawn -> immediate_respawn - doInsomnia -> spawn_phantoms - doLimitedCrafting -> limited_crafting - doMobLoot -> mob_drops - doMobSpawning -> spawn_mobs - doPatrolSpawning -> spawn_patrols - doTileDrops -> block_drops - doTraderSpawning -> spawn_wandering_traders - doVinesSpread -> spread_vines - doWardenSpawning -> spawn_wardens - doWeatherCycle -> advance_weather - maxCommandChainLength -> max_command_sequence_length  # Wiki: Commands/time (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Changes or queries the world's game time or the time of a world clock. ## Usage There are four types of time involved in this command: - Gametime - The total number of game ticks that have elapsed in the world. - Daylight cycle time (aka. internal daytime) - The total number of game ticks that have elapsed during the daylight cycle. It does not elapse when the game rule ...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "time set midnight"
+     },
+     "output": "# Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have passed in a <clock>. time query <timeline> repetition time of <clock> query <timeline> repetition Queries the number of repetitions that have passed using <clock>'s timeline <timeline>. time query <timeline> time of <clock> query <timeline> Queries the number of game ticks passed in this repetition of <clock>'s timeline <timeline>. time rate <rate> time of <clock> rate <rate> Sets the time advancement speed multiplier of the specified world clock. time resume time of <clock> resume Resumes the specified world clock time set (<time>|<timemarker>) time of <clock> set (<time>|<timemarker>) Sets the specified world clock's daylight cycle time to the specified time or time marker ((day|night|noon|midnight). - Bedrock Edition time add <amount: int> Adds <time> to the daylight cycle time.  # Wiki: Commands/time (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Must be one of the following: - sunrise = 23,000‌ - day = 1,000 - noon = 6,000 - sunset = 12,000‌ - night = 13,000 - midnight = 18,000 JE: <clock>: resource Specifies the world clock to operate on. If not specified (/time instead of /time of <clock>), defaults to the default world clock of the dimension of execution. Currently, only the Overworld and the End have default world clocks, which are minecraft:overworld an...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "This needs a continuous check, so I'll use a tick function in a data pack. Note that in the overworld, the dimension must be the one with the clock, so I'll restrict to the overworld.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"midnight zone\",\"min_format\":[100,0],\"max_format\":[100,0]}}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"mz:tick\"]}",
+        "data/mz/function/tick.mcfunction": "execute if entity @a[x=-50,y=151,z=-192,distance=..10] run function mz:trigger",
+        "data/mz/function/trigger.mcfunction": "time set midnight\ngamerule advance_time false"
+       }
+      },
+      "test_steps": [
+       "time set day"
+      ],
+      "fast_forward_ticks": 5,
+      "checks": [
+       "execute if entity @a[x=-50,y=151,z=-192,distance=..10]",
+       {
+        "cmd": "gamerule advance_time",
+        "expect": "false"
+       },
+       {
+        "cmd": "time query daytime",
+        "expect": "18000"
+       }
+      ]
+     },
+     "output": "data pack: loaded test step > time set day [parsed] Set minecraft:overworld to time marker minecraft:day (ran 5 ticks in 0.1s) check \"execute if entity @a[x=-50,y=151,z=-192,distance=..10]\": FAIL (Test failed) check {\"cmd\": \"gamerule advance_time\", \"expect\": \"false\"}: FAIL (Game rule advance_time is currently set to true) check {\"cmd\": \"time query daytime\", \"expect\": \"18000\"}: FAIL (Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "Tester is 14 blocks away, so it failed correctly. I'll teleport Tester within range in the test steps and use a valid time query.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"midnight zone\",\"min_format\":[100,0],\"max_format\":[100,0]}}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"mz:tick\"]}",
+        "data/mz/function/tick.mcfunction": "execute if entity @a[x=-50,y=151,z=-192,distance=..10] run function mz:trigger",
+        "data/mz/function/trigger.mcfunction": "time set midnight\ngamerule advance_time false"
+       }
+      },
+      "test_steps": [
+       "time set day",
+       "tp @s -45 151 -192"
+      ],
+      "fast_forward_ticks": 5,
+      "checks": [
+       "execute if entity @a[x=-50,y=151,z=-192,distance=..10]",
+       {
+        "cmd": "gamerule advance_time",
+        "expect": "false"
+       },
+       {
+        "cmd": "time query gametime",
+        "expect": "."
+       },
+       {
+        "cmd": "time query day",
+        "expect": "."
+       }
+      ]
+     },
+     "output": "data pack: loaded test step > time set day [parsed] Set minecraft:overworld to time marker minecraft:day test step > tp @s -45 151 -192 [parsed] Teleported Tester to -44.500000, 151.000000, -191.500000 (ran 5 ticks in 0.1s) check \"execute if entity @a[x=-50,y=151,z=-192,distance=..10]\": PASS (Test passed. Count: 1) check {\"cmd\": \"gamerule advance_time\", \"expect\": \"false\"}: PASS (Game rule advance_time is currently set to false) check {\"cmd\": \"time query gametime\", \"expect\": \".\"}: PASS (The game time is 742329 tick(s)) check {\"cmd\": \"time query day\", \"expect\": \".\"}: PASS (Timeline minecraft:day is at 18000 tick(s)) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"midnight zone\",\"min_format\":[100,0],\"max_format\":[100,0]}}",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"mz:tick\"]}",
+         "data/mz/function/tick.mcfunction": "execute if entity @a[x=-50,y=151,z=-192,distance=..10] run function mz:trigger",
+         "data/mz/function/trigger.mcfunction": "time set midnight\ngamerule advance_time false"
+        }
+       }
+      },
+      "test_steps": [
+       "time set day",
+       "tp @s -45 151 -192"
+      ],
+      "fast_forward_ticks": 5,
+      "checks": [
+       "execute if entity @a[x=-50,y=151,z=-192,distance=..10]",
+       {
+        "cmd": "gamerule advance_time",
+        "expect": "false"
+       },
+       {
+        "cmd": "time query day",
+        "expect": "18000"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"midnight zone\",\"min_format\":[100,0],\"max_format\":[100,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"mz:tick\"]}",
+    "data/mz/function/tick.mcfunction": "execute if entity @a[x=-50,y=151,z=-192,distance=..10] run function mz:trigger",
+    "data/mz/function/trigger.mcfunction": "time set midnight\ngamerule advance_time false"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_b27\"",
+    "output": "Pack 'file/agent_b27' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 20.1,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "gamerule advance_time",
+   "output": "Game rule advance_time is currently set to true",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -52 151 -192",
+   "output": "Teleported Tester to -51.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "gamerule advance_time",
+   "output": "Game rule advance_time is currently set to false",
+   "passed": true
+  },
+  {
+   "cmd": "time query day",
+   "output": "Timeline minecraft:day is at 18000 tick(s)",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "time set day",
+   "tp @s -45 151 -192"
+  ],
+  "fast_forward_ticks": 5,
+  "checks": [
+   "execute if entity @a[x=-50,y=151,z=-192,distance=..10]",
+   {
+    "cmd": "gamerule advance_time",
+    "expect": "false"
+   },
+   {
+    "cmd": "time query day",
+    "expect": "18000"
+   }
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 1.6,
+  "checks": [
+   {
+    "check": "execute if entity @a[x=-50,y=151,z=-192,distance=..10]",
+    "passed": true,
+    "output": "Test passed. Count: 1"
+   },
+   {
+    "check": {
+     "cmd": "gamerule advance_time",
+     "expect": "false"
+    },
+    "passed": true,
+    "output": "Game rule advance_time is currently set to false"
+   },
+   {
+    "check": {
+     "cmd": "time query day",
+     "expect": "18000"
+    },
+    "passed": true,
+    "output": "Timeline minecraft:day is at 18000 tick(s)"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "test step > time set day [parsed] Set minecraft:overworld to time marker minecraft:day",
+   "test step > tp @s -45 151 -192 [parsed] Teleported Tester to -44.500000, 151.000000, -191.500000",
+   "(ran 5 ticks in 0.1s)",
+   "check \"execute if entity @a[x=-50,y=151,z=-192,distance=..10]\": PASS (Test passed. Count: 1)",
+   "check {\"cmd\": \"gamerule advance_time\", \"expect\": \"false\"}: PASS (Game rule advance_time is currently set to false)",
+   "check {\"cmd\": \"time query day\", \"expect\": \"18000\"}: PASS (Timeline minecraft:day is at 18000 tick(s))"
+  ]
+ },
+ "selftest_seconds": 1.6,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "6d360771b030cd585883c0a9e39502e60c371e568169e742f53610159d4ef4a4",
+   "cost": 0.0020017999999999998,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 127,
+    "cache_creation_input_tokens": 154,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ecba869129e30674b5b1ddb3e309af399b61803da3bdc0714b5866214bee0c2d",
+   "cost": 0.013612200000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 476,
+    "cache_creation_input_tokens": 3396,
+    "cache_read_input_tokens": 3542
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c7fd08c510fa19ee9e54934a393e528c1527db0d2bd49cf878a2054e983cde88",
+   "cost": 0.0075243,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 497,
+    "cache_creation_input_tokens": 741,
+    "cache_read_input_tokens": 6938
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "26ba52f878adcacc32e48bef31b54fa82c21037fc1164cdd3aa486a21d5a96c9",
+   "cost": 0.0070459,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 422,
+    "cache_creation_input_tokens": 820,
+    "cache_read_input_tokens": 7679
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.030184,
+ "cost_new": 0.030184
+}

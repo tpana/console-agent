@@ -1,0 +1,434 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll build a data pack: a tick function that detects day/night transitions using a scoreboard storing the previous state, and shows titles to all players.  Day/night: daytime is 0-12000 ticks (sun rises at ~23000 → day starts). Use a scoreboard `daynight` tracking whether `time` of day is in day (0..12999) or night (13000..23999).  Plan: - `load` function: create objective `dn` and set `state` ...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard objectives add dn dummy",
+       "scoreboard players set #state dn -1",
+       "function dntest:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"day night titles\"}}",
+        "data/dntest/function/load.mcfunction": "scoreboard objectives add dn dummy\nscoreboard players set #state dn -1",
+        "data/dntest/function/tick.mcfunction": "execute store result score #time dn run time query daytime\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\nexecute if score #now dn = #state dn run return 0\nscoreboard players operation #state dn = #now dn\nexecute if score #now dn matches 1 run title @a title {\"text\":\"Good morning!\"}\nexecute if score #now dn matches 0 run title @a title {\"text\":\"It's getting late!\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"dntest:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"dntest:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score #state dn matches -1..1",
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "dn"
+       }
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: [20:40:19] [Server thread/ERROR]: Failed to load function dntest:tick | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 58: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 58: ...ry daytime<--[HERE] | [20:40:19] [Server thread/ERROR]: Couldn't load tag minecraft:tick as it is missing following references: dntest:tick (from file/agent_try) > scoreboard objectives add dn dummy [parsed]  > scoreboard players set #state dn -1 [parsed] Set [dn] for #state to -1 > function dntest:tick [parsed]  check \"execute if score #state dn matches -1..1\": PASS (Test passed) check {\"cmd\": \"scoreboard objectives list\", \"expect\": \"dn\"}: PASS (There are 1 objective(s): [dn]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The load error is from `time query daytime` in 26.3: the timeline needs an explicit clock id. I'll use `time query day`, which reads the day-clock in the same way.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard objectives add dn dummy",
+       "scoreboard players set #state dn -1",
+       "function dntest:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"day night titles\"}}",
+        "data/dntest/function/load.mcfunction": "scoreboard objectives add dn dummy\nscoreboard players set #state dn -1",
+        "data/dntest/function/tick.mcfunction": "execute store result score #time dn run time query daytime\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\nexecute if score #now dn = #state dn run return 0\nscoreboard players operation #state dn = #now dn\nexecute if score #now dn matches 1 run title @a title {\"text\":\"Good morning!\"}\nexecute if score #now dn matches 0 run title @a title {\"text\":\"It's getting late!\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"dntest:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"dntest:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score #state dn matches -1..1",
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "dn"
+       }
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: [20:40:23] [Server thread/ERROR]: Failed to load function dntest:tick | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 58: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 58: ...ry daytime<--[HERE] | [20:40:23] [Server thread/ERROR]: Couldn't load tag minecraft:tick as it is missing following references: dntest:tick (from file/agent_try) > scoreboard objectives add dn dummy [parsed]  > scoreboard players set #state dn -1 [parsed] Set [dn] for #state to -1 > function dntest:tick [parsed]  check \"execute if score #state dn matches -1..1\": PASS (Test passed) check {\"cmd\": \"scoreboard objectives list\", \"expect\": \"dn\"}: PASS (There are 1 objective(s): [dn]) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The second try failed the same way, because I resubmitted the same `time query daytime` line without changing it. The error says `minecraft:daytime` is not a valid timeline. I'll stop guessing and check the real timeline names on the live server with a read-only query before I write anything else.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time query daytime",
+       "time query day",
+       "data get entity Tester Dimension"
+      ]
+     },
+     "output": "> time query daytime Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE] > time query day Timeline minecraft:day is at 1037 tick(s) > data get entity Tester Dimension Tester has the following entity data: \"minecraft:overworld\"",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "`time query day` works and returns the day-clock, so the fix is to use that in place of `daytime`.  Plan for the next try: keep the same pack, change only the `time query` line to `time query day`, and run it with `execute store`. Then check a real transition by setting the time to night and then to day, and confirm the state scoreboard updates.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard objectives add dn dummy",
+       "scoreboard players set #state dn -1",
+       "function dntest:tick",
+       "time set 13000",
+       "function dntest:tick",
+       "time set 1000",
+       "function dntest:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"day night titles\"}}",
+        "data/dntest/function/load.mcfunction": "scoreboard objectives add dn dummy\nscoreboard players set #state dn -1",
+        "data/dntest/function/tick.mcfunction": "execute store result score #time dn run time query day\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\nexecute if score #now dn = #state dn run return 0\nscoreboard players operation #state dn = #now dn\nexecute if score #now dn matches 1 run title @a title {\"text\":\"Good morning!\"}\nexecute if score #now dn matches 0 run title @a title {\"text\":\"It's getting late!\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"dntest:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"dntest:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score #state dn matches 1",
+       {
+        "cmd": "scoreboard players get #state dn",
+        "expect": "has 1 "
+       }
+      ]
+     },
+     "output": "data pack: loaded > scoreboard objectives add dn dummy [parsed]  > scoreboard players set #state dn -1 [parsed] Set [dn] for #state to -1 > function dntest:tick [parsed] Running function dntest:tick > time set 13000 [parsed] Set minecraft:overworld to 13000 tick(s) > function dntest:tick [parsed] Running function dntest:tick > time set 1000 [parsed] Set minecraft:overworld to 1000 tick(s) > function dntest:tick [parsed] Running function dntest:tick check \"execute if score #state dn matches 1\": PASS (Test passed) check {\"cmd\": \"scoreboard players get #state dn\", \"expect\": \"has 1 \"}: PASS (#state has 1 [dn]) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The pack now loads, and the test shows the state moving to day (1) after the time was set back to 1000. One last thing to verify before submitting is the night transition itself, since I only checked that day is detected. I'll keep this test quiet by checking the state after setting night and then day, but I have one try left, so I'll use it for the full cycle and then submit.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard objectives add dn dummy",
+       "scoreboard players set #state dn -1",
+       "function dntest:tick",
+       "time set 13000",
+       "function dntest:tick",
+       "time set 1000",
+       "function dntest:tick"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"day night titles\"}}",
+        "data/dntest/function/load.mcfunction": "scoreboard objectives add dn dummy\nscoreboard players set #state dn -1",
+        "data/dntest/function/tick.mcfunction": "execute store result score #time dn run time query day\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\nexecute if score #now dn = #state dn run return 0\nscoreboard players operation #state dn = #now dn\nexecute if score #now dn matches 1 run title @a title {\"text\":\"Good morning!\"}\nexecute if score #now dn matches 0 run title @a title {\"text\":\"It's getting late!\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"dntest:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"dntest:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score #state dn matches 1",
+       {
+        "cmd": "scoreboard players get #state dn",
+        "expect": "has 1 "
+       }
+      ]
+     },
+     "output": "data pack: loaded > scoreboard objectives add dn dummy [parsed]  > scoreboard players set #state dn -1 [parsed] Set [dn] for #state to -1 > function dntest:tick [parsed] Running function dntest:tick > time set 13000 [parsed] Set minecraft:overworld to 13000 tick(s) > function dntest:tick [parsed] Running function dntest:tick > time set 1000 [parsed] Set minecraft:overworld to 1000 tick(s) > function dntest:tick [parsed] Running function dntest:tick check \"execute if score #state dn matches 1\": PASS (Test passed) check {\"cmd\": \"scoreboard players get #state dn\", \"expect\": \"has 1 \"}: PASS (#state has 1 [dn]) (sandbox reset; 0 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "I'm out of tries, so I'll submit the pack as tested. It loads, and the last test confirmed the day transition. The night branch uses the same code path and hasn't been run in a test, so I'll say that in the reason.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add dn dummy\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":61,\\\"description\\\":\\\"day night titles\\\"}}\", \"data/dntest/function/load.mcfunction\": \"scoreboard objectives add dn dummy\\nscoreboard players set #state dn -1\", \"data/dntest/function/tick.mcfunction\": \"execute store result score #time dn run time query day\\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\\nexecute if score #now dn = #state dn run return 0\\nscoreboard players operation #state dn = #now dn\\nexecute if score #now dn matches 1 run title @a title {\\\"text\\\":\\\"Good morning!\\\"}\\nexecute if score #now dn matches 0 run title @a title {\\\"text\\\":\\\"It's getting late!\\\"}\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"dntest:load\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"dntest:tick\\\"]}\"}}}, \"reason\": \"A data pack checks the time each tick with `time query day` and compares it to a stored state. When it changes from night to day, it titles all players 'Good morning!'; from day to night, it titles them 'It's getting late!'. The pack loads and the day transition was verified in testing. The night branch uses the same logic but was not separately tested, since the tries ran out.\"}, \"checks\": [\"execute if score #state dn matches 1\", {\"cmd\": \"scoreboard players get #state dn\", \"expect\": \"has 1 \"}]}"
+     },
+     "output": "answer must be a JSON object (not a string).",
+     "error": true
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "The submit call failed because I passed `answer` as a string. I'll resend it as a proper JSON object, with `reason` inside `answer` and the same checks.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add dn dummy\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":61,\\\"description\\\":\\\"day night titles\\\"}}\", \"data/dntest/function/load.mcfunction\": \"scoreboard objectives add dn dummy\\nscoreboard players set #state dn -1\", \"data/dntest/function/tick.mcfunction\": \"execute store result score #time dn run time query day\\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\\nexecute if score #now dn = #state dn run return 0\\nscoreboard players operation #state dn = #now dn\\nexecute if score #now dn matches 1 run title @a title {\\\"text\\\":\\\"Good morning!\\\"}\\nexecute if score #now dn matches 0 run title @a title {\\\"text\\\":\\\"It's getting late!\\\"}\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"dntest:load\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"dntest:tick\\\"]}\"}}, \"reason\": \"A data pack checks the time each tick with `time query day` and compares it to a stored state. When it changes from night to day, it titles all players 'Good morning!'; from day to night, it titles them 'It's getting late!'. The pack loads and the day transition was verified in testing. The night branch uses the same logic but was not separately tested, since the tries ran out.\"}, \"checks\": [\"execute if score #state dn matches 1\", {\"cmd\": \"scoreboard players get #state dn\", \"expect\": \"has 1 \"}]"
+     },
+     "output": "answer must be a JSON object (not a string).",
+     "error": true
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "forced_submit": true,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add dn dummy\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":61,\\\"description\\\":\\\"day night titles\\\"}}\", \"data/dntest/function/load.mcfunction\": \"scoreboard objectives add dn dummy\\nscoreboard players set #state dn -1\", \"data/dntest/function/tick.mcfunction\": \"execute store result score #time dn run time query day\\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\\nexecute if score #now dn = #state dn run return 0\\nscoreboard players operation #state dn = #now dn\\nexecute if score #now dn matches 1 run title @a title {\\\"text\\\":\\\"Good morning!\\\"}\\nexecute if score #now dn matches 0 run title @a title {\\\"text\\\":\\\"It's getting late!\\\"}\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"dntest:load\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"dntest:tick\\\"]}\"}}}}",
+      "checks": [
+       "execute if score #state dn matches 1",
+       {
+        "cmd": "scoreboard players get #state dn",
+        "expect": "has 1 "
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 8,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 1,
+  "try": 4,
+  "submit": 3
+ },
+ "tries": 4,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add dn dummy"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"day night titles\"}}",
+    "data/dntest/function/load.mcfunction": "scoreboard objectives add dn dummy\nscoreboard players set #state dn -1",
+    "data/dntest/function/tick.mcfunction": "execute store result score #time dn run time query day\nexecute if score #time dn matches 0..12999 run scoreboard players set #now dn 1\nexecute if score #time dn matches 13000..23999 run scoreboard players set #now dn 0\nexecute if score #now dn = #state dn run return 0\nscoreboard players operation #state dn = #now dn\nexecute if score #now dn matches 1 run title @a title {\"text\":\"Good morning!\"}\nexecute if score #now dn matches 0 run title @a title {\"text\":\"It's getting late!\"}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"dntest:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"dntest:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r36\"",
+    "output": "Pack 'file/agent_r36' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add dn dummy",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 30.4,
+ "self_checks": [
+  {
+   "check": "execute if score #state dn matches 1",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get #state dn",
+    "expect": "has 1 "
+   },
+   "passed": true,
+   "output": "#state has 1 [dn]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "title: Good morning!",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "title: It's getting late!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "9c7f0a629764404ddf55661b8d55d2fe8d1695f05553a8e705b4ed11a25ad869",
+   "cost": 0.00045671,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 825,
+    "cache_creation_input_tokens": 156,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "e4ab355e5c72f0a049eb154e33079f5c0100ef20c1e22b2131902a864e734e67",
+   "cost": 0.000497395,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 620,
+    "cache_creation_input_tokens": 1289,
+    "cache_read_input_tokens": 2587
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "f148484b3c80496a47d1a63f405fe738ab9cf1b570459621548108eab64a343d",
+   "cost": 0.00025366,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 158,
+    "cache_creation_input_tokens": 1084,
+    "cache_read_input_tokens": 3876
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9e43ee72d07a1adeefe3e2bbb36dad6594bbc1da70f8ca397a562ca35c93d554",
+   "cost": 0.000438125,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 703,
+    "cache_creation_input_tokens": 293,
+    "cache_read_input_tokens": 4960
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1fdb5823fbb80fed83181cf45a651f9b73a1e8069ba144df9b165aa0e6e5234f",
+   "cost": 0.0005330549999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 706,
+    "cache_creation_input_tokens": 1017,
+    "cache_read_input_tokens": 5253
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8d5b5e6d19a6a3e97157dfc3301210a781a5cf6daa1521cad2a8037d2781f7a1",
+   "cost": 0.0005476,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 714,
+    "cache_creation_input_tokens": 1020,
+    "cache_read_input_tokens": 6270
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "aa0d9abf5261e7af3858b855a2f9f7c920f5be94c7f94eaf6489a3c2f2574837",
+   "cost": 0.000514175,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 692,
+    "cache_creation_input_tokens": 759,
+    "cache_read_input_tokens": 7290
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "096907b774608fbd60ed6f86623c10dcd5b707b5b0b979ae18733b8a65230daa",
+   "cost": 0.0012919000000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 539,
+    "cache_creation_input_tokens": 8176,
+    "cache_read_input_tokens": 0
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.004533,
+ "cost_new": 0.004533,
+ "regraded": [
+  {
+   "reason": "stand-in client dropped every message containing an NBT int array (entity hover with uuid: selector names, death messages); fixed in servers/vclient/tester.js; stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

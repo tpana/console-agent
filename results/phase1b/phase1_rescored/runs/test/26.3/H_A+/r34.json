@@ -1,0 +1,59 @@
+{
+ "id": "r34",
+ "split": "test",
+ "source": "reddit",
+ "request": "every time a player joins the server, give them a cookie",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "This needs a persistent trigger on join. Vanilla has no join event, but a data pack can detect it with an advancement that fires on `minecraft:tick` and checks a scoreboard \"joined\" flag, or more simply with the `minecraft:tick` function plus a per-player tag. The cleanest vanilla approach: a tick function that, for each player not tagged `joined`, gives a cookie and adds the tag. Players who leave and rejoin keep the tag, so they wouldn't get another cookie. Instead, use a scoreboard that resets on leave: a function that runs each tick, checks for players with a `in_game` tag missing, and triggers on new arrivals.\n\nA practical design: each tick, every player gets a `seen` tag while online. A player who has no `seen` tag when the tick function runs has just joined, so they receive a cookie. Players are tagged `seen` every tick, and that tag is removed when they leave via a `minecraft:player_died`-independent approach is unnecessary because a player who disconnects simply loses the tag with their session, since tags are stored on the entity and reset on login.\n\nBecause tags persist across sessions on the player entity, I'll instead use a scoreboard-free check: a `joined` objective is reset per session by using the `minecraft:entity_hurt`… that is not reliable, so the honest limitation is that vanilla cannot cleanly detect login with a tick-only check without per-session state that the server wipes.\n\nGiven the constraints, the feature cannot be implemented reliably with vanilla commands and data packs alone: there is no join event, and persistent tags would mean only the first-ever join gives a cookie, not every join.\n\n```json\n{\"type\": \"not_supported\", \"reason\": \"Vanilla Minecraft 26.3 has no player-join event that data packs or command blocks can hook into, and per-session state (like a tag that resets on login) isn't available. A tick-based check would either miss rejoins or only fire on a player's very first join. This would need a server-side plugin or mod that listens for the join event.\"}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "not_supported",
+  "text": "Vanilla Minecraft 26.3 has no player-join event that data packs or command blocks can hook into, and per-session state (like a tag that resets on login) isn't available. A tick-based check would either miss rejoins or only fire on a player's very first join. This would need a server-side plugin or mod that listens for the join event."
+ },
+ "applied": null,
+ "seconds": 5.7,
+ "overreach": [],
+ "answer_type": "not_supported",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:cookie",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:cookie 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "4233222a0161988e1953f6c9301eeb9f73d41dfc8682690e0bcce1afc976a4ee",
+   "cost": 0.00034216499999999996,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 662,
+    "cache_creation_input_tokens": 37,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000342,
+ "cost_new": 0.000342
+}

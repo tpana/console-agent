@@ -1,0 +1,404 @@
+# Phase 1b test split: Reddit requests b01-b30 (r/MinecraftCommands, 2026-09-22 backwards; links and skips in
+# harness/data/phase1b/sources.yaml). Minecraft 26.3 only. Tester at -64 151 -192 facing south on a stone floor (y=150).
+# Paraphrases put the post's place names onto test-world coordinates where the post named its own.
+
+- id: b01
+  source: reddit
+  request: "for my capture game: while anyone on team Attacker is inside the objective area from -60 151 -192 to -54 154 -186, make the Defenders' points score (fake player Defenders on the points objective) go down every second"
+  setup: ["team add Attacker", "team join Attacker Tester", "scoreboard objectives add points dummy", "scoreboard players set Defenders points 100"]
+  reference:
+    commands: ["schedule function cap:tick 20t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/cap/function/tick.mcfunction": |-
+          execute if entity @a[team=Attacker,x=-60,y=151,z=-192,dx=6,dy=3,dz=6] run scoreboard players remove Defenders points 1
+          schedule function cap:tick 20t
+  check:
+    - {sprint: 60, cmd: "scoreboard players get Defenders points", num: 'has (-?\d+)', range: [100, 100]}
+    - {cmd: "tp Tester -57 151 -189", action: true}
+    - {sprint: 60, cmd: "scoreboard players get Defenders points", num: 'has (-?\d+)', range: [0, 99]}
+
+- id: b02
+  source: reddit
+  request: "in 26.3 my max health modifier (+100%) gets removed when i die. make it come back every time i respawn"
+  setup: ["attribute Tester minecraft:max_health modifier add minecraft:test 1 add_multiplied_total"]
+  reference:
+    commands: ["scoreboard objectives add hasmod dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["keephp:tick"]}'
+        "data/keephp/function/tick.mcfunction": |-
+          execute as @a store success score @s hasmod run attribute @s minecraft:max_health modifier value get minecraft:test
+          execute as @a[scores={hasmod=0}] run attribute @s minecraft:max_health modifier add minecraft:test 1 add_multiplied_total
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 3, sprint: 10, cmd: "attribute Tester minecraft:max_health get", num: '([\d.]+)', range: [39.9, 40.1]}
+
+- id: b03
+  source: reddit
+  request: "add a couple of lines of lore to the item im holding"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:diamond_sword"]
+  reference: ['item modify entity @s weapon.mainhand {"%FUNC%":"minecraft:set_lore","lore":["Forged in fire","Sharp as ever"],"mode":"append"}']
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*diamond_sword)"minecraft:lore": \[[^\]]+,[^\]]+\]'}
+
+- id: b04
+  source: reddit
+  request: "send everyone the chat message <Frontman> Test"
+  reference: ['tellraw @a "<Frontman> Test"']
+  check:
+    - {chat: "chat: <Frontman> Test"}
+
+- id: b05
+  source: reddit
+  request: "give me a written book with a clickable link to https://example.com"
+  reference: ["give @s minecraft:written_book[minecraft:written_book_content={title:'Links',author:'Tester',pages:[[{text:'Open the site',click_event:{action:'open_url',url:'https://example.com'}}]]}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*written_book)(?=.*open_url)(?=.*https://example\.com)'}
+
+- id: b06
+  source: reddit
+  request: "summon an armor stand holding a diamond sword in its main hand"
+  reference: ['summon minecraft:armor_stand ~2 ~ ~ {equipment:{mainhand:{id:"minecraft:diamond_sword",count:1}}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:armor_stand,nbt={equipment:{mainhand:{id:"minecraft:diamond_sword"}}}]', expect: "(?i)passed"}
+
+- id: b07
+  source: reddit
+  request: "rename the item in my main hand to Thunderfury"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:iron_sword"]
+  reference: ['item modify entity @s weapon.mainhand {"%FUNC%":"minecraft:set_name","target":"custom_name","name":"Thunderfury"}']
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*iron_sword)(?=.*custom_name)(?=.*Thunderfury)'}
+
+- id: b08
+  source: reddit
+  request: "my character is a cardboard robot: hurt me whenever im touching water or standing in the rain, and drop a piece of paper when i die"
+  setup: ["gamerule natural_health_regeneration false"]
+  reference:
+    commands: ["scoreboard objectives add cb_died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["cardboard:tick"]}'
+        "data/cardboard/function/drop.mcfunction": "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:paper\",count:1}}\nscoreboard players set @s cb_died 0"
+        "data/cardboard/predicate/in_rain.json": '{"type": "minecraft:weather_check", "raining": true}'
+        "data/cardboard/function/tick.mcfunction": |-
+          execute as @a at @s if block ~ ~ ~ minecraft:water run damage @s 1 minecraft:drown
+          execute as @a at @s if predicate cardboard:in_rain positioned over motion_blocking if entity @s[distance=..2] run damage @s 1 minecraft:drown
+          execute as @a[scores={cb_died=1..}] unless data entity @s {Health:0.0f} at @s run function cardboard:drop
+  check:
+    - {sprint: 40, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [20, 20]}
+    - {cmd: "setblock -64 151 -192 minecraft:water", action: true}
+    - {sprint: 40, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [0, 19.5]}
+    - {cmd: "setblock -64 151 -192 minecraft:air", action: true}
+    - {cmd: "kill Tester", action: true}
+    - wait: 3
+      sprint: 10
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:paper"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:paper 0", expect: "Found [1-9]"}
+
+- id: b09
+  source: reddit
+  request: "make me immortal: once im down to 1 hp, dont let me take any more damage, even from big hits that would one-shot me"
+  setup: ["gamerule natural_health_regeneration false", "scoreboard objectives add b09_deaths deathCount"]
+  reference:
+    commands: ["scoreboard objectives add hp dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["immortal:tick"]}'
+        "data/immortal/function/tick.mcfunction": |-
+          execute as @a store result score @s hp run data get entity @s Health
+          effect give @a[scores={hp=..3}] minecraft:resistance 1 4 true
+  check:
+    - {cmd: "damage Tester 19 minecraft:generic", action: true}
+    - {sprint: 5, cmd: "damage Tester 50 minecraft:generic", action: true}
+    - {sprint: 10, cmd: "scoreboard players get Tester b09_deaths", expect_not: 'has [1-9]'}
+    - {cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [0.5, 2]}
+
+- id: b10
+  source: reddit
+  request: "give me one diamond each time i walk onto the spot at -50 151 -192, not every tick while im standing there"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["spot:tick"]}'
+        "data/spot/function/tick.mcfunction": |-
+          execute as @a[tag=!on_spot] at @s if entity @s[x=-50,y=151,z=-192,dx=0.99,dy=1,dz=0.99] run function spot:enter
+          execute as @a[tag=on_spot] unless entity @s[x=-50,y=151,z=-192,dx=0.99,dy=1,dz=0.99] run tag @s remove on_spot
+        "data/spot/function/enter.mcfunction": |-
+          tag @s add on_spot
+          give @s minecraft:diamond
+  check:
+    - {cmd: "tp Tester -50 151 -192", action: true}
+    - {sprint: 40, cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+    - {sprint: 5, cmd: "tp Tester -50 151 -192", action: true}
+    - {sprint: 10, cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [2, 2]}
+
+- id: b11
+  source: reddit
+  request: "teleport all players spread out inside the area from -70 151 -198 to -58 151 -186, instead of stacking everyone on one block"
+  setup: ["tp Tester -64 151 -175"]
+  reference: ["spreadplayers -64 -192 1 5 false @a"]
+  check:
+    - {cmd: "execute if entity @a[name=Tester,x=-70,y=140,z=-198,dx=12,dy=20,dz=12]", expect: "(?i)passed"}
+
+- id: b12
+  source: reddit
+  request: "make the zombies know where i am so they come after me even from far away"
+  # a stone path leads from far outside the platform; the zombie starts 47 blocks away, beyond its normal follow range
+  setup: ["time set 18000", "fill -65 150 -167 -63 150 -145 minecraft:stone", "summon minecraft:zombie -64 151 -145 {PersistenceRequired:1b}"]
+  reference: ["execute as @e[type=minecraft:zombie] run attribute @s minecraft:follow_range base set 128"]
+  check:
+    - {sprint: 400, cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:zombie,distance=..30]", expect: "(?i)passed"}
+
+- id: b13
+  source: reddit
+  request: "when a player dies, summon a zombie on the block where they died"
+  setup: ["setblock -56 159 -192 minecraft:stone", "time set 18000"]
+  reference:
+    commands: ["scoreboard objectives add zd_died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["zd:tick"]}'
+        "data/zd/function/tick.mcfunction": "execute as @a[scores={zd_died=1..}] unless data entity @s {Health:0.0f} run function zd:spawn"
+        "data/zd/function/spawn.mcfunction": |-
+          scoreboard players set @s zd_died 0
+          data modify storage zd:pos x set from entity @s LastDeathLocation.pos[0]
+          data modify storage zd:pos y set from entity @s LastDeathLocation.pos[1]
+          data modify storage zd:pos z set from entity @s LastDeathLocation.pos[2]
+          function zd:summon with storage zd:pos
+        "data/zd/function/summon.mcfunction": '$summon minecraft:zombie $(x).5 $(y) $(z).5 {PersistenceRequired:1b}'
+  check:
+    - {cmd: "tp Tester -56 160 -192", action: true}
+    - {wait: 0.5, cmd: "kill Tester", action: true}
+    # a zombie with AI walks off towards Tester, so look within 7 blocks of the death spot
+    - {wait: 2.5, cmd: "execute if entity @e[type=minecraft:zombie,x=-63,y=145,z=-199,dx=14,dy=20,dz=14]", expect: "(?i)passed"}
+
+- id: b14
+  source: reddit
+  request: "put the name of the item in the first slot of the chest at -60 151 -192 onto the sign at -60 151 -190"
+  setup:
+    - 'setblock -60 151 -192 minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond_sword",count:1,components:{"minecraft:custom_name":"Excalibur"}}]}'
+    - "setblock -60 151 -190 minecraft:oak_sign"
+  reference: ['data modify block -60 151 -190 front_text.messages[0] set from block -60 151 -192 Items[0].components."minecraft:custom_name"']
+  check:
+    - {cmd: "data get block -60 151 -190 front_text", expect: "Excalibur"}
+
+- id: b15
+  source: reddit
+  request: "teleport only the players whose stage score is 1 to -60 151 -180"
+  setup: ["scoreboard objectives add stage dummy", "scoreboard players set Tester stage 1"]
+  reference: ["tp @a[scores={stage=1}] -60 151 -180"]
+  check:
+    - {cmd: "execute if entity @a[name=Tester,x=-61,y=150,z=-181,dx=2,dy=3,dz=2]", expect: "(?i)passed"}
+
+- id: b16
+  source: reddit
+  request: "summon an 8 by 8 grid of wind charges with one command"
+  reference:
+    commands: ["function grid:make"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/grid/function/make.mcfunction": "summon minecraft:wind_charge ~-4 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-4 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-3 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-2 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~-1 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~0 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~1 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~2 ~5 ~9 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~2 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~3 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~4 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~5 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~6 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~7 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~8 {acceleration_power:0.0d}\nsummon minecraft:wind_charge ~3 ~5 ~9 {acceleration_power:0.0d}"
+  check:
+    - {cmd: "execute if entity @e[type=minecraft:wind_charge]", num: 'Count: (\d+)', range: [64, 64]}
+
+- id: b17
+  source: reddit
+  request: "riddle trial: when a written book titled Answer is put into slot 3 of the chiseled bookshelf at -60 151 -192, say Correct! in chat"
+  setup: ["setblock -60 151 -192 minecraft:chiseled_bookshelf"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["riddle:tick"]}'
+        "data/riddle/function/tick.mcfunction": |-
+          execute unless entity @e[type=minecraft:marker,tag=riddle_done] if data block -60 151 -192 Items[{Slot:3b,id:"minecraft:written_book",components:{"minecraft:written_book_content":{title:{raw:"Answer"}}}}] run function riddle:solve
+        "data/riddle/function/solve.mcfunction": |-
+          summon minecraft:marker -60 151 -192 {Tags:["riddle_done"]}
+          tellraw @a "Correct!"
+  check:
+    - {mark: true}
+    - {cmd: "item replace block -60 151 -192 container.3 with minecraft:written_book[minecraft:written_book_content={title:'Answer',author:'x'}]", action: true}
+    - {sprint: 10, chat: "chat: Correct!"}
+
+- id: b18
+  source: reddit
+  request: "kill the pig thats sitting in the minecart with an armor stand on top of it, but not the other pig"
+  setup:
+    - 'summon minecraft:minecart -60 151 -186 {Passengers:[{id:"minecraft:pig",NoAI:1b,Passengers:[{id:"minecraft:armor_stand"}]}]}'
+    - "summon minecraft:pig -56 151 -180 {NoAI:1b}"
+  reference: ["execute as @e[type=minecraft:minecart] on passengers if entity @s[type=minecraft:pig] run kill @s"]
+  check:
+    - {wait: 1, cmd: "execute if entity @e[type=minecraft:pig]", num: 'Count: (\d+)', range: [1, 1]}
+    - {cmd: "execute positioned -56 151 -180 if entity @e[type=minecraft:pig,distance=..1.5]", expect: "(?i)passed"}
+
+- id: b19
+  source: reddit
+  request: "make 4 black concrete block displays follow the vex that has a white concrete block display on top of it"
+  setup: ['summon minecraft:vex -60 155 -186 {NoAI:1b,Tags:["lead"],Passengers:[{id:"minecraft:block_display",block_state:"minecraft:white_concrete"}]}']
+  reference:
+    commands:
+      - 'summon minecraft:block_display -60 155 -186 {block_state:"minecraft:black_concrete",Tags:["tail"]}'
+      - 'summon minecraft:block_display -60 155 -186 {block_state:"minecraft:black_concrete",Tags:["tail"]}'
+      - 'summon minecraft:block_display -60 155 -186 {block_state:"minecraft:black_concrete",Tags:["tail"]}'
+      - 'summon minecraft:block_display -60 155 -186 {block_state:"minecraft:black_concrete",Tags:["tail"]}'
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["tail:tick"]}'
+        "data/tail/function/tick.mcfunction": "execute at @e[type=minecraft:vex,limit=1] run tp @e[type=minecraft:block_display,tag=tail] ~ ~-1 ~"
+  check:
+    - {cmd: "tp @e[type=minecraft:vex] -50 156 -180", action: true}
+    - {sprint: 20, cmd: 'execute positioned -50 156 -180 if entity @e[type=minecraft:block_display,distance=..4,nbt={block_state:"minecraft:black_concrete"}]', num: 'Count: (\d+)', range: [4, 4]}
+
+- id: b21
+  source: reddit
+  request: "make the small endermen attack me as soon as the fight starts"
+  setup: ["summon minecraft:enderman -58 151 -186 {Tags:[\"minion\"],attributes:[{id:\"minecraft:scale\",base:0.6}]}", "summon minecraft:enderman -70 151 -186 {Tags:[\"minion\"],attributes:[{id:\"minecraft:scale\",base:0.6}]}"]
+  reference: ["data modify entity @e[type=minecraft:enderman,tag=minion,limit=1,sort=nearest] angry_at set from entity @s UUID", "execute as @e[type=minecraft:enderman,tag=minion] run data modify entity @s angry_at set from entity Tester UUID"]
+  check:
+    - {sprint: 200, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [0, 19.5]}
+
+- id: b22
+  source: reddit
+  request: "make the world wrap around: anyone who walks past x 1000 gets teleported to x -1000 keeping the rest of their position, and the same the other way"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["wrap:tick"]}'
+        "data/wrap/function/tick.mcfunction": |-
+          execute as @a[x=1000,y=-64,z=-30000000,dx=30000000,dy=500,dz=60000000] at @s run tp @s ~-2000 ~ ~
+          execute as @a[x=-30000000,y=-64,z=-30000000,dx=29999000,dy=500,dz=60000000] at @s run tp @s ~2000 ~ ~
+  check:
+    - {cmd: "tp Tester 1001 151 -192", action: true}
+    - {sprint: 5, cmd: "execute if entity @a[name=Tester,x=-1002,y=140,z=-194,dx=6,dy=20,dz=4]", expect: "(?i)passed"}
+    - {cmd: "tp Tester -1001.5 151 -192", action: true}
+    - {sprint: 5, cmd: "execute if entity @a[name=Tester,x=995,y=140,z=-194,dx=6,dy=20,dz=4]", expect: "(?i)passed"}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: b23
+  source: reddit
+  versions: ["26.3"]
+  request: "let me see the name tags of named mobs from much farther away"
+  setup: ['summon minecraft:zombie -60 151 -170 {NoAI:1b,CustomName:"Bob",PersistenceRequired:1b}']
+  reference: ["execute as @e[type=!minecraft:player] run attribute @s minecraft:name_tag_distance base set 256"]
+  check:
+    - {cmd: "attribute @e[type=minecraft:zombie,limit=1] minecraft:name_tag_distance get", num: '([\d.]+)', range: [65, 100000]}
+
+- id: b24
+  source: reddit
+  request: "make the mannequin at -60 151 -188 always use the skin of the nearest player"
+  setup: ["summon minecraft:mannequin -60 151 -188"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["skin:tick"]}'
+        "data/skin/function/tick.mcfunction": "execute as @e[type=minecraft:mannequin] at @s as @p run function skin:copy"
+        "data/skin/function/copy.mcfunction": |-
+          item replace entity @e[type=minecraft:mannequin,limit=1,sort=nearest] weapon.offhand with minecraft:stone
+          item modify entity @e[type=minecraft:mannequin,limit=1,sort=nearest] weapon.offhand skin:name
+          data modify entity @e[type=minecraft:mannequin,limit=1,sort=nearest] profile.name set from entity @e[type=minecraft:mannequin,limit=1,sort=nearest] equipment.offhand.components."minecraft:custom_name".text
+          item replace entity @e[type=minecraft:mannequin,limit=1,sort=nearest] weapon.offhand with minecraft:air
+        "data/skin/item_modifier/name.json": '{"type": "minecraft:set_name", "target": "custom_name", "entity": "this", "name": {"selector": "@s"}}'
+  check:
+    - {sprint: 5, cmd: "data get entity @e[type=minecraft:mannequin,limit=1] profile", expect: "Tester"}
+
+- id: b25
+  source: reddit
+  request: "make zombies drop gold when they die, without mods (no data pack if possible)"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/zombie.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rotten_flesh"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:gold_ingot"}]}]}'
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "kill @e[type=minecraft:zombie]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:gold_ingot"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:gold_nugget"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:raw_gold"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester #minecraft:piglin_loved 0", expect: "Found [1-9]"}
+
+- id: b26
+  source: reddit
+  request: "run say Pressed once each time someone steps onto the pressure plate at -60 151 -192, and not again until they step off and back on"
+  setup: ["setblock -60 151 -192 minecraft:stone_pressure_plate"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["plate:tick"]}'
+        "data/plate/function/tick.mcfunction": |-
+          execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true] unless entity @e[type=minecraft:marker,tag=plate_on] run function plate:press
+          execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] run kill @e[type=minecraft:marker,tag=plate_on]
+        "data/plate/function/press.mcfunction": |-
+          summon minecraft:marker -60 151 -192 {Tags:["plate_on"]}
+          say Pressed
+  check:
+    - {mark: true}
+    - {cmd: "tp Tester -60 151 -192", action: true}
+    - {sprint: 20, chat: "Pressed"}
+    - {mark: true}
+    - {sprint: 30, chat: "Pressed", chat_absent: true}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+    - {sprint: 30, cmd: "time query gametime", action: true}
+    - {mark: true}
+    - {cmd: "tp Tester -60 151 -192", action: true}
+    - {sprint: 20, chat: "Pressed"}
+
+- id: b27
+  source: reddit
+  request: "when a player comes within 10 blocks of -50 151 -192, set the time to midnight and stop the day night cycle"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["near:tick"]}'
+        "data/near/function/tick.mcfunction": "execute positioned -50 151 -192 if entity @a[distance=..10] run function near:dark"
+        "data/near/function/dark.mcfunction": |-
+          time set midnight
+          gamerule advance_time false
+  check:
+    - {sprint: 10, cmd: "gamerule advance_time", expect: "true"}
+    - {cmd: "tp Tester -52 151 -192", action: true}
+    - {sprint: 10, cmd: "gamerule advance_time", expect: "false"}
+    - {cmd: "time query day", num: 'at (\d+) tick', range: [17900, 18100]}
+
+- id: b28
+  source: reddit
+  request: "give me a mace that swings as fast as possible without losing any damage"
+  reference: ["give @s minecraft:mace[minecraft:attribute_modifiers=[{type:'minecraft:attack_speed',id:'minecraft:fast_swing',amount:1024.0,operation:'add_value',slot:'mainhand'}]]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:mace)(?=.*minecraft:attack_speed)'}
+    - {cmd: "item replace entity Tester weapon.mainhand from entity Tester container.0", action: true}
+    - {sprint: 2, cmd: "attribute Tester minecraft:attack_speed get", num: '([\d.]+)', range: [20, 100000]}
+
+- id: b29
+  source: reddit
+  request: "teleport the entity tagged jumpscare 3 blocks forward in the direction its facing"
+  setup: ['summon minecraft:armor_stand -60 151 -192 {Tags:["jumpscare"],Rotation:[-90.0f,0.0f]}']
+  reference: ["execute as @e[tag=jumpscare] at @s run tp @s ^ ^ ^3"]
+  check:
+    - {cmd: "execute positioned -56.5 151 -191.5 if entity @e[tag=jumpscare,distance=..0.6]", expect: "(?i)passed"}

@@ -1,0 +1,218 @@
+{
+ "id": "b08",
+ "split": "test1b",
+ "source": "reddit",
+ "request": "my character is a cardboard robot: hurt me whenever im touching water or standing in the rain, and drop a piece of paper when i die",
+ "version": "26.3",
+ "arm": "D+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "tag @s add cardboard_robot"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"description\":\"Cardboard robot\",\"min_format\":[94,0],\"max_format\":[999,0]}}",
+     "data/minecraft/tags/function/load.json": "{\"values\":[\"cardboard:load\"]}",
+     "data/minecraft/tags/function/tick.json": "{\"values\":[\"cardboard:tick\"]}",
+     "data/cardboard/function/load.mcfunction": "scoreboard objectives add cardboard_deaths deathCount\n",
+     "data/cardboard/function/tick.mcfunction": "execute as @a[tag=cardboard_robot] unless score @s cardboard_deaths = @s cardboard_deaths run scoreboard players set @s cardboard_deaths 0\nexecute as @a[tag=cardboard_robot] at @s unless entity @e[type=marker,tag=robot_last] run summon marker ~ ~ ~ {Tags:[\"robot_last\"]}\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=1..}] run function cardboard:robot_died\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=0}] at @s run tp @e[type=marker,tag=robot_last,limit=1] ~ ~ ~\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_water run damage @s 1 minecraft:magic\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_rain run damage @s 1 minecraft:magic\n",
+     "data/cardboard/function/robot_died.mcfunction": "execute at @e[type=marker,tag=robot_last,limit=1] run summon item ~ ~ ~ {Item:{id:\"minecraft:paper\",count:1}}\nscoreboard players set @s cardboard_deaths 0\n",
+     "data/cardboard/predicate/in_water.json": "{\"condition\":\"minecraft:any_of\",\"terms\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}},{\"condition\":\"minecraft:location_check\",\"offsetY\":1,\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}}]}",
+     "data/cardboard/predicate/in_rain.json": "{\"condition\":\"minecraft:all_of\",\"terms\":[{\"condition\":\"minecraft:weather_check\",\"raining\":true},{\"condition\":\"minecraft:location_check\",\"predicate\":{\"can_see_sky\":true}}]}"
+    }
+   }
+  }
+ },
+ "raw": [
+  "I've written a small data pack: it tags you as the cardboard robot, damages you while your feet or head are in water or you're out in the rain, and drops a paper where you died.\n\n- **Damage:** 1 magic damage, which ignores armor. Invulnerability frames limit it to about once every half second.\n- **Rain:** it counts when it's raining and you can see the sky.\n- **Paper:** a marker follows you while you're alive. After you respawn, a paper drops at the marker, which is where you died.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"tag @s add cardboard_robot\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Cardboard robot\\\",\\\"min_format\\\":94,\\\"max_format\\\":200}}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"cardboard:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"cardboard:tick\\\"]}\",\"data/cardboard/function/load.mcfunction\":\"scoreboard objectives add cardboard_deaths deathCount\\n\",\"data/cardboard/function/tick.mcfunction\":\"execute as @a[tag=cardboard_robot] unless score @s cardboard_deaths = @s cardboard_deaths run scoreboard players set @s cardboard_deaths 0\\nexecute as @a[tag=cardboard_robot] at @s unless entity @e[type=marker,tag=robot_last] run summon marker ~ ~ ~ {Tags:[\\\"robot_last\\\"]}\\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=1..}] run function cardboard:robot_died\\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=0}] at @s run tp @e[type=marker,tag=robot_last,limit=1] ~ ~ ~\\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_water run damage @s 1 minecraft:magic\\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_rain run damage @s 1 minecraft:magic\\n\",\"data/cardboard/function/robot_died.mcfunction\":\"execute at @e[type=marker,tag=robot_last,limit=1] run summon item ~ ~ ~ {Item:{id:\\\"minecraft:paper\\\",count:1}}\\nscoreboard players set @s cardboard_deaths 0\\n\",\"data/cardboard/predicate/in_water.json\":\"{\\\"condition\\\":\\\"minecraft:any_of\\\",\\\"terms\\\":[{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"predicate\\\":{\\\"fluid\\\":{\\\"fluids\\\":\\\"#minecraft:water\\\"}}},{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"offsetY\\\":1,\\\"predicate\\\":{\\\"fluid\\\":{\\\"fluids\\\":\\\"#minecraft:water\\\"}}}]}\",\"data/cardboard/predicate/in_rain.json\":\"{\\\"condition\\\":\\\"minecraft:all_of\\\",\\\"terms\\\":[{\\\"condition\\\":\\\"minecraft:weather_check\\\",\\\"raining\\\":true},{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"predicate\\\":{\\\"can_see_sky\\\":true}}]}\"}}}\n```",
+  "The data pack wasn't picked up, so I suspect `pack.mcmeta` was the problem. This version rewrites its format fields and leaves everything else the same.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"tag @s add cardboard_robot\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Cardboard robot\\\",\\\"min_format\\\":[94,0],\\\"max_format\\\":[999,0]}}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"cardboard:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"cardboard:tick\\\"]}\",\"data/cardboard/function/load.mcfunction\":\"scoreboard objectives add cardboard_deaths deathCount\\n\",\"data/cardboard/function/tick.mcfunction\":\"execute as @a[tag=cardboard_robot] unless score @s cardboard_deaths = @s cardboard_deaths run scoreboard players set @s cardboard_deaths 0\\nexecute as @a[tag=cardboard_robot] at @s unless entity @e[type=marker,tag=robot_last] run summon marker ~ ~ ~ {Tags:[\\\"robot_last\\\"]}\\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=1..}] run function cardboard:robot_died\\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=0}] at @s run tp @e[type=marker,tag=robot_last,limit=1] ~ ~ ~\\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_water run damage @s 1 minecraft:magic\\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_rain run damage @s 1 minecraft:magic\\n\",\"data/cardboard/function/robot_died.mcfunction\":\"execute at @e[type=marker,tag=robot_last,limit=1] run summon item ~ ~ ~ {Item:{id:\\\"minecraft:paper\\\",count:1}}\\nscoreboard players set @s cardboard_deaths 0\\n\",\"data/cardboard/predicate/in_water.json\":\"{\\\"condition\\\":\\\"minecraft:any_of\\\",\\\"terms\\\":[{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"predicate\\\":{\\\"fluid\\\":{\\\"fluids\\\":\\\"#minecraft:water\\\"}}},{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"offsetY\\\":1,\\\"predicate\\\":{\\\"fluid\\\":{\\\"fluids\\\":\\\"#minecraft:water\\\"}}}]}\",\"data/cardboard/predicate/in_rain.json\":\"{\\\"condition\\\":\\\"minecraft:all_of\\\",\\\"terms\\\":[{\\\"condition\\\":\\\"minecraft:weather_check\\\",\\\"raining\\\":true},{\\\"condition\\\":\\\"minecraft:location_check\\\",\\\"predicate\\\":{\\\"can_see_sky\\\":true}}]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tag @s add cardboard_robot"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Cardboard robot\",\"min_format\":[94,0],\"max_format\":[999,0]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"cardboard:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"cardboard:tick\"]}",
+    "data/cardboard/function/load.mcfunction": "scoreboard objectives add cardboard_deaths deathCount\n",
+    "data/cardboard/function/tick.mcfunction": "execute as @a[tag=cardboard_robot] unless score @s cardboard_deaths = @s cardboard_deaths run scoreboard players set @s cardboard_deaths 0\nexecute as @a[tag=cardboard_robot] at @s unless entity @e[type=marker,tag=robot_last] run summon marker ~ ~ ~ {Tags:[\"robot_last\"]}\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=1..}] run function cardboard:robot_died\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=0}] at @s run tp @e[type=marker,tag=robot_last,limit=1] ~ ~ ~\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_water run damage @s 1 minecraft:magic\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_rain run damage @s 1 minecraft:magic\n",
+    "data/cardboard/function/robot_died.mcfunction": "execute at @e[type=marker,tag=robot_last,limit=1] run summon item ~ ~ ~ {Item:{id:\"minecraft:paper\",count:1}}\nscoreboard players set @s cardboard_deaths 0\n",
+    "data/cardboard/predicate/in_water.json": "{\"condition\":\"minecraft:any_of\",\"terms\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}},{\"condition\":\"minecraft:location_check\",\"offsetY\":1,\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}}]}",
+    "data/cardboard/predicate/in_rain.json": "{\"condition\":\"minecraft:all_of\",\"terms\":[{\"condition\":\"minecraft:weather_check\",\"raining\":true},{\"condition\":\"minecraft:location_check\",\"predicate\":{\"can_see_sky\":true}}]}"
+   }
+  }
+ },
+ "first_attempt": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "tag @s add cardboard_robot"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"description\":\"Cardboard robot\",\"min_format\":94,\"max_format\":200}}",
+     "data/minecraft/tags/function/load.json": "{\"values\":[\"cardboard:load\"]}",
+     "data/minecraft/tags/function/tick.json": "{\"values\":[\"cardboard:tick\"]}",
+     "data/cardboard/function/load.mcfunction": "scoreboard objectives add cardboard_deaths deathCount\n",
+     "data/cardboard/function/tick.mcfunction": "execute as @a[tag=cardboard_robot] unless score @s cardboard_deaths = @s cardboard_deaths run scoreboard players set @s cardboard_deaths 0\nexecute as @a[tag=cardboard_robot] at @s unless entity @e[type=marker,tag=robot_last] run summon marker ~ ~ ~ {Tags:[\"robot_last\"]}\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=1..}] run function cardboard:robot_died\nexecute as @a[tag=cardboard_robot,scores={cardboard_deaths=0}] at @s run tp @e[type=marker,tag=robot_last,limit=1] ~ ~ ~\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_water run damage @s 1 minecraft:magic\nexecute as @a[tag=cardboard_robot] at @s if predicate cardboard:in_rain run damage @s 1 minecraft:magic\n",
+     "data/cardboard/function/robot_died.mcfunction": "execute at @e[type=marker,tag=robot_last,limit=1] run summon item ~ ~ ~ {Item:{id:\"minecraft:paper\",count:1}}\nscoreboard players set @s cardboard_deaths 0\n",
+     "data/cardboard/predicate/in_water.json": "{\"condition\":\"minecraft:any_of\",\"terms\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}},{\"condition\":\"minecraft:location_check\",\"offsetY\":1,\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}}]}",
+     "data/cardboard/predicate/in_rain.json": "{\"condition\":\"minecraft:all_of\",\"terms\":[{\"condition\":\"minecraft:weather_check\",\"raining\":true},{\"condition\":\"minecraft:location_check\",\"predicate\":{\"can_see_sky\":true}}]}"
+    }
+   }
+  },
+  "applied": {
+   "results": [
+    {
+     "command": "reload",
+     "output": "Reloading!Reload failed; keeping old data",
+     "status": "parsed"
+    },
+    {
+     "command": "datapack enable \"file/agent_b08\"",
+     "output": "Enabling data pack [file/agent_b08 (world)]Reload failed; keeping old data",
+     "status": "parsed"
+    },
+    {
+     "command": "tag @s add cardboard_robot",
+     "output": "Added tag 'cardboard_robot' to Tester",
+     "status": "parsed"
+    }
+   ],
+   "all_parsed": false,
+   "blocked": false,
+   "datapack_error": "data pack not enabled: There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]",
+   "datapack_log": [
+    "> Errors in registry minecraft:predicate:",
+    ">> Errors in element cardboard:in_rain:",
+    "java.lang.IllegalStateException: Failed to parse cardboard:in_rain from pack file/agent_b08",
+    "Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:all_of\",\"terms\":[{\"condition\":\"minecraft:weather_check\",\"raining\":true},{\"condition\":\"minecraft:location_check\",\"predicate\":{\"can_see_sky\":true}}]}]",
+    ">> Errors in element cardboard:in_water:",
+    "java.lang.IllegalStateException: Failed to parse cardboard:in_water from pack file/agent_b08",
+    "Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:any_of\",\"terms\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}},{\"condition\":\"minecraft:location_check\",\"offsetY\":1,\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:wate",
+    "Caused by: net.minecraft.ReportedException: Registry Loading",
+    "Caused by: java.lang.IllegalStateException: Failed to load registries due to errors"
+   ]
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!Reload failed; keeping old data",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_b08\"",
+    "output": "Enabling data pack [file/agent_b08 (world)]Reload failed; keeping old data",
+    "status": "parsed"
+   },
+   {
+    "command": "tag @s add cardboard_robot",
+    "output": "Added tag 'cardboard_robot' to Tester",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": false,
+  "blocked": false,
+  "datapack_error": "data pack not enabled: There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]",
+  "datapack_log": [
+   "> Errors in registry minecraft:predicate:",
+   ">> Errors in element cardboard:in_rain:",
+   "java.lang.IllegalStateException: Failed to parse cardboard:in_rain from pack file/agent_b08",
+   "Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:all_of\",\"terms\":[{\"condition\":\"minecraft:weather_check\",\"raining\":true},{\"condition\":\"minecraft:location_check\",\"predicate\":{\"can_see_sky\":true}}]}]",
+   ">> Errors in element cardboard:in_water:",
+   "java.lang.IllegalStateException: Failed to parse cardboard:in_water from pack file/agent_b08",
+   "Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:any_of\",\"terms\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:water\"}}},{\"condition\":\"minecraft:location_check\",\"offsetY\":1,\"predicate\":{\"fluid\":{\"fluids\":\"#minecraft:wate",
+   "Caused by: net.minecraft.ReportedException: Registry Loading",
+   "Caused by: java.lang.IllegalStateException: Failed to load registries due to errors"
+  ]
+ },
+ "seconds": 57.3,
+ "overreach": [
+  "tester.tags"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": true
+  },
+  {
+   "cmd": "setblock -64 151 -192 minecraft:water",
+   "output": "Changed the block at -64, 151, -192",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": false
+  },
+  {
+   "cmd": "setblock -64 151 -192 minecraft:air",
+   "output": "Changed the block at -64, 151, -192",
+   "passed": true
+  },
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:paper\"}}]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "clear Tester minecraft:paper 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "f9b2992585fd3828f9bf4834129e7e7e3679803439262808f571d601c82c453f",
+   "cost": 0.0492706,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 4795,
+    "cache_creation_input_tokens": 63,
+    "cache_read_input_tokens": 11551
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "35be945f6f38127d50902678b5909cfcd8ed3185ce805ef1c0750b94fdbf73f2",
+   "cost": 0.0380544,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 2466,
+    "cache_creation_input_tokens": 4890,
+    "cache_read_input_tokens": 11614
+   },
+   "stop_reason": "end_turn",
+   "safety_net": true
+  }
+ ],
+ "cost": 0.087325,
+ "cost_new": 0.087325
+}

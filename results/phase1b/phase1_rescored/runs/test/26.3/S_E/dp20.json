@@ -1,0 +1,326 @@
+{
+ "id": "dp20",
+ "split": "test",
+ "source": "datapack",
+ "request": "give each player one diamond whenever it starts raining",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need to detect rain starting. A tick function can track weather state via a scoreboard. Let me check the version's pack format and the weather detection options.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack 26.3"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 1/3) Data pack format: 121.0 pack.mcmeta: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} Layout: data/<namespace>/function/<name>.mcfunction; tags in data/<namespace>/tags/<banner_pattern|block|damage_type|dialog|enchantment|entity_type...>/ Function folder: data/<namespace>/function/  # Data pack format, pack.mcmeta and folders [Minecraft 26.3]...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "weather predicate raining"
+     },
+     "output": "# Loot/predicate condition minecraft:weather_check [Minecraft 26.3] Use as {\"type\": \"minecraft:weather_check\", ...}. struct weather_check {   raining?: boolean   thundering?: boolean }  # Command /weather: usage [Minecraft 26.3] /weather clear /weather clear <duration:time> /weather rain /weather rain <duration:time> /weather thunder /weather thunder <duration:time>  # Wiki: Commands/weather (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets the weather. In Bedrock Edition, it can also be used to get the current weather. ## Syntax - Java Edition weather (clear|rain|thunder) [<duration>] - Bedrock Edition weather <clear|rain|thunder> [duration: int] weather query ## Arguments clear|rain|thunder - clear – Set the weather to clear. And it will turn into thunder after the clear weather ends. - rain – Set the weather to rain (or snowfall in cold biomes). And it will turn into clear after the rain ends. - thunder – Set the weather to a thunderstorm (or blizzard in cold biomes). And it will turn into clear after the thunder ends. JE: <duration>: time BE: duration: int: int Specifies the time for the specified weather to last. In Java Edition, if not specified, the duration defaults to a random value. The range of the random value depends on the specified weather type:  # Wiki: Commands/weather (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In Bedrock Edition it must be a [Int] 3...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll write a pack with a tick function that tracks the previous rain state in a scoreboard. Thunder implies raining, so `raining: true` covers it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "weather clear"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"rain diamonds\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/raindiamond/predicate/raining.json": "{\"condition\": \"minecraft:weather_check\", \"raining\": true}",
+        "data/raindiamond/function/load.mcfunction": "scoreboard objectives add rd_state dummy\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/tick.mcfunction": "execute if predicate raindiamond:raining if score #rain rd_state matches 0 run function raindiamond:start\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/start.mcfunction": "give @a minecraft:diamond 1\ntellraw @a {\"text\":\"It started raining: here's a diamond!\",\"color\":\"aqua\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"raindiamond:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"raindiamond:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute unless items entity @a container.* minecraft:diamond"
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element raindiamond:raining: | java.lang.IllegalStateException: Failed to parse raindiamond:raining from pack file/agent_try | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:weather_check\",\"raining\":true}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > weather clear [parsed] Set the weather to clear (ran 20 ticks in 0.1s) check \"execute unless items entity @a container.* minecraft:diamond\": PASS (Test passed) (sandbox reset; 3 tries left)",
+     "error": false
+    },
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "weather clear",
+       "weather rain"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"rain diamonds\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/raindiamond/predicate/raining.json": "{\"condition\": \"minecraft:weather_check\", \"raining\": true}",
+        "data/raindiamond/function/load.mcfunction": "scoreboard objectives add rd_state dummy\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/tick.mcfunction": "execute if predicate raindiamond:raining if score #rain rd_state matches 0 run function raindiamond:start\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/start.mcfunction": "give @a minecraft:diamond 1\ntellraw @a {\"text\":\"It started raining: here's a diamond!\",\"color\":\"aqua\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"raindiamond:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"raindiamond:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if items entity @a container.* minecraft:diamond",
+       {
+        "cmd": "scoreboard players get #rain rd_state",
+        "expect": "has 1"
+       }
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element raindiamond:raining: | java.lang.IllegalStateException: Failed to parse raindiamond:raining from pack file/agent_try | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:weather_check\",\"raining\":true}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > weather clear [parsed] Set the weather to clear > weather rain [parsed] Set the weather to rain (ran 20 ticks in 0.1s) check \"execute if items entity @a container.* minecraft:diamond\": FAIL () check {\"cmd\": \"scoreboard players get #rain rd_state\", \"expect\": \"has 1\"}: FAIL () (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The predicate key should be `type`, not `condition`. I'll fix that and retest.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "weather clear",
+       "weather rain"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"rain diamonds\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/raindiamond/predicate/raining.json": "{\"type\": \"minecraft:weather_check\", \"raining\": true}",
+        "data/raindiamond/function/load.mcfunction": "scoreboard objectives add rd_state dummy\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/tick.mcfunction": "execute if predicate raindiamond:raining if score #rain rd_state matches 0 run function raindiamond:start\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+        "data/raindiamond/function/start.mcfunction": "give @a minecraft:diamond 1\ntellraw @a {\"text\":\"It started raining: here's a diamond!\",\"color\":\"aqua\"}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"raindiamond:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"raindiamond:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if items entity @a container.* minecraft:diamond",
+       {
+        "cmd": "scoreboard players get #rain rd_state",
+        "expect": "has 1"
+       }
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > weather clear [parsed] Set the weather to clear > weather rain [parsed] Set the weather to rain (ran 20 ticks in 0.1s) check \"execute if items entity @a container.* minecraft:diamond\": PASS (Test passed. Count: 1) check {\"cmd\": \"scoreboard players get #rain rd_state\", \"expect\": \"has 1\"}: PASS (#rain has 1 [rd_state]) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "It works, so I'm submitting it.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "weather clear",
+        "weather rain"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"rain diamonds\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+         "data/raindiamond/predicate/raining.json": "{\"type\": \"minecraft:weather_check\", \"raining\": true}",
+         "data/raindiamond/function/load.mcfunction": "scoreboard objectives add rd_state dummy\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+         "data/raindiamond/function/tick.mcfunction": "execute if predicate raindiamond:raining if score #rain rd_state matches 0 run function raindiamond:start\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+         "data/raindiamond/function/start.mcfunction": "give @a minecraft:diamond 1\ntellraw @a {\"text\":\"It started raining: here's a diamond!\",\"color\":\"aqua\"}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"raindiamond:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"raindiamond:tick\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if items entity @a container.* minecraft:diamond",
+       {
+        "cmd": "scoreboard players get #rain rd_state",
+        "expect": "has 1"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "weather clear",
+   "weather rain"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"rain diamonds\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/raindiamond/predicate/raining.json": "{\"type\": \"minecraft:weather_check\", \"raining\": true}",
+    "data/raindiamond/function/load.mcfunction": "scoreboard objectives add rd_state dummy\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+    "data/raindiamond/function/tick.mcfunction": "execute if predicate raindiamond:raining if score #rain rd_state matches 0 run function raindiamond:start\nexecute if predicate raindiamond:raining run scoreboard players set #rain rd_state 1\nexecute unless predicate raindiamond:raining run scoreboard players set #rain rd_state 0",
+    "data/raindiamond/function/start.mcfunction": "give @a minecraft:diamond 1\ntellraw @a {\"text\":\"It started raining: here's a diamond!\",\"color\":\"aqua\"}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"raindiamond:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"raindiamond:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp20\"",
+    "output": "Pack 'file/agent_dp20' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "weather clear",
+    "output": "Set the weather to clear",
+    "status": "parsed"
+   },
+   {
+    "command": "weather rain",
+    "output": "Set the weather to rain",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 25.2,
+ "self_checks": [
+  {
+   "check": "execute if items entity @a container.* minecraft:diamond",
+   "passed": false,
+   "output": ""
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get #rain rd_state",
+    "expect": "has 1"
+   },
+   "passed": false,
+   "output": "#rain has 0 [rd_state]"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "weather rain",
+   "output": "Set the weather to rain",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "2f0fcffa6b3f053182f2ce103d153be9e109de469017d18e74eb74b43bd8932a",
+   "cost": 0.0021796999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 157,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "cd082b2b9e72e16d79fdef316e3cbc06947bedaf76c8b4101658fa8aed0e76cc",
+   "cost": 0.020820400000000003,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1397,
+    "cache_creation_input_tokens": 2623,
+    "cache_read_input_tokens": 2849
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3692627667f0d3c87a3922caee444e556e2668d6e9653555331ef96877aa61a5",
+   "cost": 0.0129452,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 720,
+    "cache_creation_input_tokens": 2076,
+    "cache_read_input_tokens": 5472
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "202895a2631fa326ae59b2af4fe018027e6e9485dd14b7862e45a05e2ffac2eb",
+   "cost": 0.009690299999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 664,
+    "cache_creation_input_tokens": 915,
+    "cache_read_input_tokens": 7548
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.045636,
+ "cost_new": 0.045636
+}

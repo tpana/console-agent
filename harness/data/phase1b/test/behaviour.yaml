@@ -1,0 +1,327 @@
+# Phase 1b test split: drafted behaviour requests. Each can only be tested by triggering it (a death, a kill,
+# rain or thunder starting, night falling, picking an item up, entering water/an area/a dimension, a mob spawning,
+# taking damage), the class that left test steps in Phase 1 answers. Hidden checks include a "before" step.
+
+- id: h01
+  source: behaviour
+  request: "when i die, give me a stone sword when i respawn"
+  reference:
+    commands: ["scoreboard objectives add h01_d deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h01:tick"]}'
+        "data/h01/function/tick.mcfunction": "execute as @a[scores={h01_d=1..}] unless data entity @s {Health:0.0f} run function h01:give"
+        "data/h01/function/give.mcfunction": "give @s minecraft:stone_sword\nscoreboard players set @s h01_d 0"
+  check:
+    - {sprint: 10, cmd: "clear Tester minecraft:stone_sword 0", expect_not: "Found [1-9]"}
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 5, cmd: "clear Tester minecraft:stone_sword 0", expect: "Found 1"}
+
+- id: h02
+  source: behaviour
+  request: "give a player a diamond whenever they kill a skeleton"
+  setup: ["time set 18000"]
+  reference:
+    commands: ["scoreboard objectives add h02_k minecraft.killed:minecraft.skeleton"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h02:tick"]}'
+        "data/h02/function/tick.mcfunction": "execute as @a[scores={h02_k=1..}] run function h02:give"
+        "data/h02/function/give.mcfunction": "give @s minecraft:diamond\nscoreboard players remove @s h02_k 1"
+  check:
+    - {cmd: "summon minecraft:skeleton -64 151 -189 {NoAI:1b}", action: true}
+    - {sprint: 10, cmd: "clear Tester minecraft:diamond 0", expect_not: "Found [1-9]"}
+    - {cmd: "damage @e[type=minecraft:skeleton,limit=1] 100 minecraft:player_attack by Tester", action: true}
+    - {sprint: 5, cmd: "clear Tester minecraft:diamond 0", expect: "Found 1"}
+
+- id: h03
+  source: behaviour
+  request: "show a bossbar called Storm to everyone while its raining, and remove it when the rain stops"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h03:tick"]}'
+        "data/h03/predicate/rain.json": '{"type": "minecraft:weather_check", "raining": true}'
+        "data/h03/function/tick.mcfunction": |-
+          execute if predicate h03:rain unless entity @e[type=minecraft:marker,tag=h03_storm] run function h03:start
+          execute unless predicate h03:rain if entity @e[type=minecraft:marker,tag=h03_storm] run function h03:stop
+        "data/h03/function/start.mcfunction": |-
+          summon minecraft:marker -64 140 -192 {Tags:["h03_storm"]}
+          bossbar add h03:storm "Storm"
+          bossbar set h03:storm players @a
+        "data/h03/function/stop.mcfunction": |-
+          kill @e[type=minecraft:marker,tag=h03_storm]
+          bossbar remove h03:storm
+  check:
+    - {sprint: 10, cmd: "bossbar list", expect_not: "Storm"}
+    - {cmd: "weather rain", action: true}
+    - {sprint: 20, cmd: "bossbar list", expect: "Storm"}
+    - {cmd: "weather clear", action: true}
+    - {sprint: 20, cmd: "bossbar list", expect_not: "Storm"}
+
+- id: h04
+  source: behaviour
+  request: "when night falls, give everyone night vision until morning"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h04:tick"]}'
+        "data/h04/function/tick.mcfunction": |-
+          execute store result score #t h04 run time query day
+          execute if score #t h04 matches 13000..22999 run effect give @a minecraft:night_vision 15 0 true
+          execute unless score #t h04 matches 13000..22999 run effect clear @a minecraft:night_vision
+        "data/minecraft/tags/function/load.json": '{"values": ["h04:load"]}'
+        "data/h04/function/load.mcfunction": "scoreboard objectives add h04 dummy"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "night_vision"}
+    - {cmd: "time set 12950", action: true}
+    - {sprint: 100, cmd: "data get entity Tester active_effects", expect: "night_vision"}
+    - {cmd: "time set 23900", action: true}
+    - {sprint: 200, cmd: "data get entity Tester active_effects", expect_not: "night_vision"}
+
+- id: h05
+  source: behaviour
+  request: "when a player picks up a diamond, show them a title that says Shiny!"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/h05/advancement/pickup.json": '{"criteria": {"got": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "minecraft:diamond"}]}}}, "rewards": {"function": "h05:shiny"}}'
+        "data/h05/function/shiny.mcfunction": "title @s title \"Shiny!\"\nadvancement revoke @s only h05:pickup"
+  check:
+    - {mark: true}
+    - {sprint: 10, chat: "title: .*Shiny", chat_absent: true}
+    - {cmd: 'summon minecraft:item -63.5 151 -191.5 {Item:{id:"minecraft:diamond",count:1}}', action: true}
+    - {sprint: 30, chat: "title: .*Shiny"}
+
+- id: h06
+  source: behaviour
+  request: "give players slowness while theyre in water"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h06:tick"]}'
+        "data/h06/function/tick.mcfunction": "execute as @a at @s if block ~ ~ ~ minecraft:water run effect give @s minecraft:slowness 1 1 true"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "slowness"}
+    - {cmd: "setblock -64 151 -192 minecraft:water", action: true}
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "slowness"}
+
+- id: h07
+  source: behaviour
+  request: "when a player walks into the area from -60 151 -200 to -50 155 -184, tag them visited"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h07:tick"]}'
+        "data/h07/function/tick.mcfunction": "tag @a[x=-60,y=151,z=-200,dx=10,dy=4,dz=16] add visited"
+  check:
+    - {sprint: 10, cmd: "tag Tester list", expect_not: "visited"}
+    - {cmd: "tp Tester -55 151 -190", action: true}
+    - {sprint: 5, cmd: "tag Tester list", expect: "visited"}
+
+- id: h08
+  source: behaviour
+  request: "give every zombie that spawns a leather helmet"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h08:tick"]}'
+        "data/h08/function/tick.mcfunction": "execute as @e[type=minecraft:zombie,tag=!h08_done] run function h08:dress"
+        "data/h08/function/dress.mcfunction": "tag @s add h08_done\nitem replace entity @s armor.head with minecraft:leather_helmet"
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -180 {NoAI:1b}", action: true}
+    - {sprint: 5, cmd: 'execute if entity @e[type=minecraft:zombie,nbt={equipment:{head:{id:"minecraft:leather_helmet"}}}]', expect: "(?i)passed"}
+
+- id: h09
+  source: behaviour
+  request: "show each players death count under their name"
+  reference: ["scoreboard objectives add deaths deathCount", "scoreboard objectives setdisplay below_name deaths"]
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, display_slot: below_name, criteria: "^deathCount$", score_range: [1, 1]}
+
+- id: h10
+  source: behaviour
+  request: "when a player dies, tell everyone in chat the coordinates where they died"
+  setup: ["setblock -56 159 -192 minecraft:stone"]
+  reference:
+    commands: ["scoreboard objectives add h10_d deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h10:tick"]}'
+        "data/h10/function/tick.mcfunction": "execute as @a[scores={h10_d=1..}] unless data entity @s {Health:0.0f} run function h10:tell"
+        "data/h10/function/tell.mcfunction": |-
+          scoreboard players set @s h10_d 0
+          data modify storage h10:p x set from entity @s LastDeathLocation.pos[0]
+          data modify storage h10:p y set from entity @s LastDeathLocation.pos[1]
+          data modify storage h10:p z set from entity @s LastDeathLocation.pos[2]
+          function h10:say with storage h10:p
+        "data/h10/function/say.mcfunction": '$tellraw @a "A player died at $(x) $(y) $(z)"'
+  check:
+    - {cmd: "tp Tester -56 160 -192", action: true}
+    - {mark: true}
+    - {wait: 0.5, cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 5, chat: "chat: .*-56.*160.*-192"}
+
+- id: h11
+  source: behaviour
+  request: "count how many zombies each player has killed and show it on the sidebar"
+  setup: ["time set 18000"]
+  reference: ["scoreboard objectives add zombie_kills minecraft.killed:minecraft.zombie", "scoreboard objectives setdisplay sidebar zombie_kills"]
+  check:
+    - {cmd: "summon minecraft:zombie -64 151 -189 {NoAI:1b}", action: true}
+    - {cmd: "damage @e[type=minecraft:zombie,limit=1] 100 minecraft:player_attack by Tester", action: true}
+    - {sprint: 5, display_slot: sidebar, score_range: [1, 1]}
+
+- id: h12
+  source: behaviour
+  request: "give everyone resistance when a thunderstorm starts"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h12:tick"]}'
+        "data/h12/predicate/thunder.json": '{"type": "minecraft:weather_check", "thundering": true}'
+        "data/h12/function/tick.mcfunction": "execute if predicate h12:thunder run effect give @a minecraft:resistance 5 0 true"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "resistance"}
+    - {cmd: "weather thunder", action: true}
+    - {sprint: 200, cmd: "data get entity Tester active_effects", expect: "resistance"}
+
+- id: h13
+  source: behaviour
+  request: "when the sun comes up, clear night vision from everyone"
+  setup: ["time set 18000", "effect give Tester minecraft:night_vision infinite 0 true"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h13:tick"]}'
+        "data/minecraft/tags/function/load.json": '{"values": ["h13:load"]}'
+        "data/h13/function/load.mcfunction": "scoreboard objectives add h13 dummy"
+        "data/h13/function/tick.mcfunction": |-
+          execute store result score #t h13 run time query day
+          execute if score #t h13 matches 0..12999 run effect clear @a minecraft:night_vision
+  check:
+    - {sprint: 20, cmd: "data get entity Tester active_effects", expect: "night_vision"}
+    - {cmd: "time set 23950", action: true}
+    - {sprint: 100, cmd: "data get entity Tester active_effects", expect_not: "night_vision"}
+
+- id: h14
+  source: behaviour
+  request: "when a player picks up a golden apple, give them absorption"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/h14/advancement/apple.json": '{"criteria": {"got": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "minecraft:golden_apple"}]}}}, "rewards": {"function": "h14:buff"}}'
+        "data/h14/function/buff.mcfunction": "effect give @s minecraft:absorption 30 1\nadvancement revoke @s only h14:apple"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "absorption"}
+    - {cmd: 'summon minecraft:item -63.5 151 -191.5 {Item:{id:"minecraft:golden_apple",count:1}}', action: true}
+    - {sprint: 30, cmd: "data get entity Tester active_effects", expect: "absorption"}
+
+- id: h15
+  source: behaviour
+  request: "if a player falls below y 100, teleport them back to -64 151 -192"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h15:tick"]}'
+        "data/h15/function/tick.mcfunction": "tp @a[y=-64,dy=163.99] -64 151 -192"
+  check:
+    - {cmd: "tp Tester -64 120 -192", action: true}
+    - {sprint: 5, cmd: "execute if entity @a[name=Tester,y=110,dy=20]", expect: "(?i)passed"}
+    - {cmd: "tp Tester -64 90 -192", action: true}
+    - {sprint: 5, cmd: "execute if entity @a[name=Tester,x=-65,y=150,z=-193,dx=2,dy=3,dz=2]", expect: "(?i)passed"}
+
+- id: h16
+  source: behaviour
+  request: "give every spider that spawns a speed boost"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h16:tick"]}'
+        "data/h16/function/tick.mcfunction": "effect give @e[type=minecraft:spider] minecraft:speed infinite 1 true"
+  check:
+    - {cmd: "summon minecraft:spider -60 151 -180 {NoAI:1b}", action: true}
+    - {sprint: 5, cmd: 'execute if entity @e[type=minecraft:spider,nbt={active_effects:[{id:"minecraft:speed"}]}]', expect: "(?i)passed"}
+
+- id: h17
+  source: behaviour
+  request: "when a player takes damage, give them regeneration for 3 seconds"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/h17/advancement/hurt.json": '{"criteria": {"hurt": {"trigger": "minecraft:entity_hurt_player"}}, "rewards": {"function": "h17:regen"}}'
+        "data/h17/function/regen.mcfunction": "effect give @s minecraft:regeneration 3 0\nadvancement revoke @s only h17:hurt"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "regeneration"}
+    - {cmd: "damage Tester 2 minecraft:generic", action: true}
+    - {sprint: 3, cmd: "data get entity Tester active_effects", expect: "regeneration"}
+
+- id: h18
+  source: behaviour
+  request: "when a player goes into the Nether, give them fire resistance"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h18:tick"]}'
+        "data/h18/function/tick.mcfunction": "execute as @a at @s if dimension minecraft:the_nether run effect give @s minecraft:fire_resistance 10 0 true"
+  check:
+    - {sprint: 10, cmd: "data get entity Tester active_effects", expect_not: "fire_resistance"}
+    - {cmd: "execute in minecraft:the_nether run tp Tester 0 100 0", action: true}
+    - {wait: 1, sprint: 5, cmd: "data get entity Tester active_effects", expect: "fire_resistance"}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: h19
+  source: behaviour
+  request: "when a player respawns after dying, put them at -50 151 -192 instead of the normal spawn"
+  reference: ["spawnpoint @a -50 151 -192"]
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 5, cmd: "execute if entity @a[name=Tester,x=-51,y=150,z=-193,dx=2,dy=3,dz=2]", expect: "(?i)passed"}
+
+- id: h20
+  source: behaviour
+  request: "delete any diamond item that ends up lying on the ground"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["h20:tick"]}'
+        "data/h20/function/tick.mcfunction": 'kill @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]'
+  check:
+    - {cmd: 'summon minecraft:item -60 151 -184 {Item:{id:"minecraft:diamond",count:3},PickupDelay:32767}', action: true}
+    - {cmd: 'summon minecraft:item -58 151 -184 {Item:{id:"minecraft:emerald",count:1},PickupDelay:32767}', action: true}
+    - {sprint: 5, cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)failed"}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:emerald"}}]', expect: "(?i)passed"}

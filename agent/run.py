@@ -18,6 +18,10 @@ from harness.requests import Request, run_check, run_setup
 
 from . import llm
 from .loop import VARIANTS, run_agent, safety_net_retry
+from .loop2 import run_agent2, tool_defs as tool_defs2
+from .tools2 import self_test
+
+V2 = ("E2", "E2-lean")
 from .tools import cut, run_checks
 
 RUNS = ROOT / "results/phase1/runs"
@@ -150,8 +154,13 @@ def _run_one(arm: str, model_key: str, g: Game, req: Request, version: str, budg
     expected = req.expected(version)
     rec = {"id": req.id, "split": req.split, "source": req.source, "request": req.request, "version": version,
            "arm": arm, "model_key": model_key, "model": llm.model_id(model_key), "expected": expected, "retry": None}
-    if arm in VARIANTS:
-        st = run_agent(arm, model_key, g, req, version, budget)
+    if arm in VARIANTS or arm in V2:
+        if arm in V2:
+            st = run_agent2(arm, model_key, g, req, version, budget)
+            st["submit_tools"] = tool_defs2(only_submit=True)
+            rec["last_try_passed"] = st.get("last_try_passed")
+        else:
+            st = run_agent(arm, model_key, g, req, version, budget)
         sub = st["submitted"]
         answer = sub["answer"] if sub else None
         self_checks = sub["checks"] if sub else []
@@ -170,7 +179,7 @@ def _run_one(arm: str, model_key: str, g: Game, req: Request, version: str, budg
     errs = parse_errors(applied)
     if errs:  # uniform safety net: one retry with the server's errors
         rec["first_attempt"] = {"answer": answer, "applied": applied}
-        if arm in VARIANTS:
+        if arm in VARIANTS or arm in V2:
             sub = safety_net_retry(st, budget, errs)
             retry = sub["answer"] if sub else None
             self_checks = sub["checks"] if sub else self_checks
@@ -186,7 +195,7 @@ def _run_one(arm: str, model_key: str, g: Game, req: Request, version: str, budg
     rec["seconds"] = round(time.time() - t0, 1)
     time.sleep(0.3)
     # the agent's own checks on the graded world (read-only), before the hidden check (which may act on the world)
-    if self_checks and applied:
+    if self_checks and applied and arm not in V2:
         sc = run_checks(g, self_checks)
         rec["self_checks"] = [{"check": c["check"], "passed": c["passed"], "output": cut(c["output"], 200)} for c in sc]
         rec["self_verified"] = all(c["passed"] for c in sc)
@@ -203,6 +212,15 @@ def _run_one(arm: str, model_key: str, g: Game, req: Request, version: str, budg
     else:
         rec["works"] = None
     rec["parses"] = bool(applied and applied["all_parsed"]) if typ == "commands" else False
+    if arm in V2:  # Step 2: replay the agent's own test on a fresh world, after grading (no API calls)
+        rec["submitted_test"] = {k: sub.get(k) for k in ("test_steps", "fast_forward_ticks", "checks")} if sub else None
+        if sub and typ == "commands":
+            stt = self_test(g, req, version, sub)
+            rec["self_tested"] = stt["self_tested"]
+            rec["self_test"] = stt
+            rec["selftest_seconds"] = stt["seconds"]
+        else:
+            rec["self_tested"] = None
     rec["type_ok"] = typ == expected
     rec["calls"] = st["calls"]
     rec["cost"] = round(sum(c["cost"] for c in st["calls"]), 6)  # what the request costs (cached replays included)

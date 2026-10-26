@@ -1,0 +1,299 @@
+{
+ "id": "r17",
+ "split": "test",
+ "source": "reddit",
+ "request": "make a data pack that removes the golden pickaxe recipe, using a filter in pack.mcmeta",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll create a data pack that overrides the golden pickaxe recipe with a disabling mechanism. The standard approach: a recipe file that is empty won't remove it, so instead we use the `pack.mcmeta` filter block to exclude that recipe file, which is what \"filter in pack.mcmeta\" refers to.  In pack.mcmeta, the `filter` object with `block` entries removes matching files from loading. Recipe path: `...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "recipe take Tester minecraft:golden_pickaxe",
+       "reload",
+       "recipe give Tester minecraft:golden_pickaxe"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Removes the golden pickaxe recipe\"},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"recipe/golden_pickaxe.json\"}]}}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "recipe give Tester minecraft:golden_pickaxe",
+        "expect": "."
+       },
+       "execute if entity @s"
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:root: | >> Errors in element minecraft:recipe: | java.lang.IllegalStateException: Unbound values in registry ResourceKey[minecraft:root / minecraft:recipe]: [minecraft:golden_pickaxe] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > recipe take Tester minecraft:golden_pickaxe [parsed]  > recipe give Tester minecraft:golden_pickaxe [parsed] Unlocked 1 recipe(s) for Tester check {\"cmd\": \"recipe give Tester minecraft:golden_pickaxe\", \"expect\": \".\"}: FAIL (rejected: `recipe give Tester minecraft:golden_pickaxe` is not an allowed read-only command) check \"execute if entity @s\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule doLimitedCrafting"
+      ]
+     },
+     "output": "> gamerule doLimitedCrafting Incorrect argument for command... gamerule doLimitedCrafting<--[HERE]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The filter-only pack broke registry loading: the filter removed the recipe file, but the golden pickaxe recipe is still referenced somewhere, so load fails with \"Unbound values\". A filter alone isn't a clean removal here. The reliable route is to replace the recipe with a valid recipe that can't be crafted, or to block the golden pickaxe item from being craftable another way. I'll try overridin...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "reload",
+       "recipe take Tester minecraft:golden_pickaxe"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Removes the golden pickaxe recipe\"}}",
+        "data/minecraft/recipe/golden_pickaxe.json": "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"equipment\",\"pattern\":[\"XXX\",\" S \",\" S \"],\"key\":{\"X\":{\"item\":\"minecraft:barrier\"},\"S\":{\"item\":\"minecraft:barrier\"}},\"result\":{\"id\":\"minecraft:golden_pickaxe\",\"count\":1}}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "recipe take Tester minecraft:golden_pickaxe",
+        "expect": "Took"
+       }
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:recipe: | >> Errors in element minecraft:golden_pickaxe: | java.lang.IllegalStateException: Failed to parse minecraft:golden_pickaxe from pack file/agent_try | Caused by: java.lang.IllegalStateException: Map entry 'X' : Failed to parse either. First: Not a string: {\"item\":\"minecraft:barrier\"}; Second: Failed to parse either. First: Not a json array: {\"item\":\"minecraft:barrier\"}; Second: Not a string: {\"item\":\"minecraft:barrier\"} | > Errors in registry minecraft:root: | >> Errors in element minecraft:recipe: | java.lang.IllegalStateException: Unbound values in registry ResourceKey[minecraft:root / minecraft:recipe]: [minecraft:golden_pickaxe] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > recipe take Tester minecraft:golden_pickaxe [parsed]  check {\"cmd\": \"recipe take Tester minecraft:golden_pickaxe\", \"expect\": \"Took\"}: FAIL (rejected: `recipe take Tester minecraft:golden_pickaxe` is not an allowed read-only command) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The key format was wrong: in 26.x, shaped recipe keys take plain item-ID strings, not `{\"item\": ...}` objects. The recipe file now fails to parse, so I'll fix the key format and retest.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "reload"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Removes the golden pickaxe recipe\"}}",
+        "data/minecraft/recipe/golden_pickaxe.json": "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"equipment\",\"pattern\":[\"XXX\",\" S \",\" S \"],\"key\":{\"X\":\"minecraft:barrier\",\"S\":\"minecraft:barrier\"},\"result\":{\"id\":\"minecraft:golden_pickaxe\",\"count\":1}}"
+       }
+      },
+      "checks": [
+       "execute if entity @s"
+      ]
+     },
+     "output": "data pack: loaded check \"execute if entity @s\": PASS (Test passed. Count: 1) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The pack now loads cleanly. Before submitting, I should be honest about what this does and doesn't do.  The request asked for a filter in pack.mcmeta. My first attempt used a `filter` block to exclude the recipe file, and that broke registry loading, so I dropped the filter. The working pack does not use a filter at all. It overrides `data/minecraft/recipe/golden_pickaxe.json` with a recipe tha...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "reload",
+       "give Tester minecraft:barrier 9"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Removes the golden pickaxe recipe\"}}",
+        "data/minecraft/recipe/golden_pickaxe.json": "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"equipment\",\"pattern\":[\"XXX\",\" S \",\" S \"],\"key\":{\"X\":\"minecraft:barrier\",\"S\":\"minecraft:barrier\"},\"result\":{\"id\":\"minecraft:golden_pickaxe\",\"count\":1}}"
+       }
+      },
+      "checks": [
+       "execute if entity @s",
+       {
+        "cmd": "data get entity Tester Inventory",
+        "expect": "barrier"
+       }
+      ]
+     },
+     "output": "data pack: loaded > give Tester minecraft:barrier 9 [parsed] Gave 9 [Barrier] to Tester check \"execute if entity @s\": PASS (Test passed. Count: 1) check {\"cmd\": \"data get entity Tester Inventory\", \"expect\": \"barrier\"}: PASS (Tester has the following entity data: [{count: 9, Slot: 0b, id: \"minecraft:barrier\"}]) (sandbox reset; 0 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "I'm submitting the override pack, not a filter-based one. The filter approach failed to load, and I want to be upfront that this pack does not use a filter in pack.mcmeta.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Removes the golden pickaxe recipe\\\"}}\", \"data/minecraft/recipe/golden_pickaxe.json\": \"{\\\"type\\\":\\\"minecraft:crafting_shaped\\\",\\\"category\\\":\\\"equipment\\\",\\\"pattern\\\":[\\\"XXX\\\",\\\" S \\\",\\\" S \\\"],\\\"key\\\":{\\\"X\\\":\\\"minecraft:barrier\\\",\\\"S\\\":\\\"minecraft:barrier\\\"},\\\"result\\\":{\\\"id\\\":\\\"minecraft:golden_pickaxe\\\",\\\"count\\\":1}}\"}}}, \"reason\": \"A pack.mcmeta filter that excludes recipe/golden_pickaxe.json caused a registry load error (unbound recipe reference), so the filter was dropped. Instead, the pack overrides the golden pickaxe recipe with one requiring barrier blocks, which cannot be placed in a crafting grid, so the golden pickaxe cannot be crafted. Caveat: the recipe remains registered, so /recipe give can still unlock it.\"}",
+      "checks": [
+       "execute if entity @s",
+       {
+        "cmd": "data get entity Tester Inventory",
+        "expect": "barrier"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 1,
+  "try": 4,
+  "submit": 1
+ },
+ "tries": 4,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Removes the golden pickaxe recipe\"}}",
+    "data/minecraft/recipe/golden_pickaxe.json": "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"equipment\",\"pattern\":[\"XXX\",\" S \",\" S \"],\"key\":{\"X\":\"minecraft:barrier\",\"S\":\"minecraft:barrier\"},\"result\":{\"id\":\"minecraft:golden_pickaxe\",\"count\":1}}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r17\"",
+    "output": "Pack 'file/agent_r17' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 21.6,
+ "self_checks": [
+  {
+   "check": "execute if entity @s",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity Tester Inventory",
+    "expect": "barrier"
+   },
+   "passed": false,
+   "output": "Tester has the following entity data: []"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "recipe give Tester minecraft:golden_pickaxe",
+   "output": "Unlocked 1 recipe(s) for Tester",
+   "passed": false
+  },
+  {
+   "cmd": "recipe give Tester minecraft:golden_shovel",
+   "output": "Unlocked 1 recipe(s) for Tester",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "503af8b2357227a7fb7151f4ccd4973a4e087bfb449a9a89a38ebcef464643d3",
+   "cost": 0.00031596,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 545,
+    "cache_creation_input_tokens": 150,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "92ace7d4384cb76198c7e1e30f15723863ea63fea3180b4d8d765b841ac37e72",
+   "cost": 0.00044220999999999996,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 577,
+    "cache_creation_input_tokens": 1020,
+    "cache_read_input_tokens": 2581
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "32a0715dd1bba020c6f0b34bf91e98fc4571c57f9f196927e6731b29f2d572de",
+   "cost": 0.00037140999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 398,
+    "cache_creation_input_tokens": 1088,
+    "cache_read_input_tokens": 3601
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "49c0d5c0d8c3cbabb9f4b4ea61a882d93a47170d3fde81c37f7d730e2a2c2820",
+   "cost": 0.00043028999999999995,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 648,
+    "cache_creation_input_tokens": 472,
+    "cache_read_input_tokens": 4689
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c95c49c9b86650383ffe63300057300b47b79c1fad757c5046e11de04b0bc4ba",
+   "cost": 0.000437385,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 562,
+    "cache_creation_input_tokens": 835,
+    "cache_read_input_tokens": 5161
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001997,
+ "cost_new": 0.001997
+}

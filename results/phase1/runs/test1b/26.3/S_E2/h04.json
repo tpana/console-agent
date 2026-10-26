@@ -1,0 +1,401 @@
+{
+ "id": "h04",
+ "split": "test1b",
+ "source": "behaviour",
+ "request": "when night falls, give everyone night vision until morning",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the current time and gamerules first.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time query daytime",
+       "time query day",
+       "gamerule advance_time",
+       "gamerule do_daylight_cycle"
+      ]
+     },
+     "output": "> time query daytime Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE] > time query day Timeline minecraft:day is at 1056 tick(s) > gamerule advance_time Game rule advance_time is currently set to true > gamerule do_daylight_cycle Incorrect argument for command... gamerule do_daylight_cycle<--[HERE]",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "is_night predicate / time_of_day, effect give night_vision"
+     },
+     "output": "# Wiki: Commands/give (5) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) It must be a JSON [NBT Compound / JSON Object]Object. ## Result ## Output ## Examples - To give the nearest player a pig spawn egg: - /give @p pig_spawn_egg - To give the nearest player a diamond sword with Lore that says \"Example\": - /give @p diamond_sword[lore=[\"Example\"]] 1‌ - To give all players a potion that has the Night Vision effect: - /give @a potion[potion_contents={potion:\"minecraft:night_vision\"}] 1‌ - /give @a potion 1 5‌ - To give a random player a Sharpness X diamond sword: - /give @r diamond_sword[enchantments={\"minecraft:sharpness\":10}] 1‌ - To give the player executing the command a block of diamond that can be placed on dirt and can break blocks of quartz, even in Adventure mode. - /give @s diamond_block[can_place_on={blocks:\"dirt\"},can_break={blocks:\"quartz_block\"}] 1‌  # Wiki: Commands/time (5) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) time query <daytime|gametime|day> Queries current time. time set <amount: int> time set <time: TimeSpec> Sets the daylight cycle time. ## Arguments JE: <time>: time BE: amount: int: int Specifies the time to add or set. In Java Edition, it must be a single-precision floating-point number suffixed with a unit. It must be not less than 0 gameticks. Units include: - d: an in-game day, 24000 gameticks; - s: a second, 20 gameticks; - t (default and omitable...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Time is now a timeline system. I need a way to detect night.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "predicate environment_attributes OR is_night OR timeline day condition"
+     },
+     "output": "# Loot/predicate condition minecraft:environment_attribute_check [Minecraft 26.3] Use as {\"type\": \"minecraft:environment_attribute_check\", ...}. struct environment_attribute_check {   attribute: #[id=environment_attribute] string   value: indexed }  # Data pack file type timeline [Minecraft 26.3] JSON file under data/<namespace>/timeline/<name>.json. struct timeline {   period_ticks?: int 1..  // When not present, the timeline will not repeat.   clock: #[id=world_clock] string  // The world clock this timeline is tied to.   time_markers?: TimeMarkerMap   tracks?: EnvironmentAttributeTrackMap } struct TimeMarkerMap {   [string]: int 0.. | TimeMarker  // Time marker ID must be unique within the world clock. } struct EnvironmentAttributeTrackMap {   [#[id=environment_attribute] string]: indexed }  # Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have passed in a <clock>. time query <timeline> repetition time of <clock> query <timeline> repetition Queries the number of repetitions that have passed using <clock>'s timeline <timeline>. time query <timeline> time of <clock> query <timeline> Queries the number of game ticks passed in this repetition of <clock>'s timeline <timeline>. time rate <rate> time of <clock> rate <rate> Sets the time advancement speed multiplier of the specified world clock. time resume time of <clock> resume Resumes the specified world clock time se...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute if predicate minecraft:is_night",
+       "time query day",
+       "data get entity @s Dimension"
+      ]
+     },
+     "output": "> execute if predicate minecraft:is_night Can't find element 'minecraft:is_night' in registry 'minecraft:predicate'...t:is_night<--[HERE] > time query day Timeline minecraft:day is at 1102 tick(s) > data get entity @s Dimension Tester has the following entity data: \"minecraft:overworld\"",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll check for a night-related environment attribute, then use a simple approach: a tick loop that applies the effect during the night window (13000–23000 on the day timeline).",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "environment attribute visual sky_light_level OR monsters_burn OR can_start_raid is_night"
+     },
+     "output": "# Number provider minecraft:environment_attribute [Minecraft 26.3] Use as {\"type\": \"minecraft:environment_attribute\", ...}. struct environment_attribute {   attribute: \"visual/cloud_height\" | \"visual/fog_start_distance\" | \"visual/moon_angle\" | \"visual/star_angle\" | \"visual/sun_angle\" | \"visual/water_fog_start_distance\" | \"visual/cloud_fog_end_distance\" | \"visual/fog_end_distance\" | \"visual/sky_fog_end_distance\" | \"visual/water_fog_end_distance\" | \"visual/sky_light_factor\" | \"visual/star_brightness\" | \"audio/music_volume\" | \"gameplay/cat_waking_up_gift_chance\" | \"gameplay/creature_world_gen_spawn_probability\" | \"gameplay/surface_slime_spawn_chance\" | \"gameplay/turtle_egg_hatch_chance\" | \"gameplay/sky_light_level\" }  # Loot/predicate condition minecraft:environment_attribute_check [Minecraft 26.3] Use as {\"type\": \"minecraft:environment_attribute_check\", ...}. struct environment_attribute_check {   attribute: #[id=environment_attribute] string   value: indexed }  # Wiki: Parched (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards)  \"label\": \"(link to Hitbox article, displayed as Hitbox size)\"  },  {  \"field\": \"0.25\",  \"label\": \"(link to Attribute#Movement_speed article, displayed as Speed)\"  },  {  \"field\": \"(values exceeds 1000 characters...)\",  \"label\": \"(link to Mob spawning article, displayed as Spawn)\"  }  ],  \"invimages\": [  \"Parched Spawn Egg\"  ],  \"images\": [  \"Parched JE2.png\",  \"Parched BE2.png\"  ] } A parched is a skelet...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The simplest is a time-range check via `execute if predicate` with a `time_check` predicate, which I'll write inline in a datapack tick function. I'll check the `time_check` shape.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "loot condition time_check"
+     },
+     "output": "# Loot/predicate condition minecraft:time_check [Minecraft 26.3] Use as {\"type\": \"minecraft:time_check\", ...}. struct time_check {   clock: #[id=world_clock] string  // The world clock to check.   value: IntNumberProviderRef | { min?, max? }  // Check the current game tick.   period?: long  // Game tick supplied to `value` check gets modulo-divided by this. } IntNumberProviderRef = #[id=context_int_provider] string | ContextIntProvider  # Change note: loot_condition types added/removed since 26.1.2 [Minecraft 26.3] New in 26.3: minecraft:float_value_check, minecraft:int_value_check, minecraft:match_block. Removed in 26.3: minecraft:block_state_property, minecraft:reference, minecraft:value_check. The block_state_property loot condition was replaced by match_block {blocks, state:{...}}; value_check by int_value_check / float_value_check; the reference condition/function were removed.  # Loot/predicate condition minecraft:weather_check [Minecraft 26.3] Use as {\"type\": \"minecraft:weather_check\", ...}. struct weather_check {   raining?: boolean   thundering?: boolean }  # Loot/predicate condition minecraft:enchantment_active_check [Minecraft 26.3] Use as {\"type\": \"minecraft:enchantment_active_check\", ...}. struct enchantment_active_check {   active: boolean }  # Wiki: Predicate (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards)  }  } } ## Example 2: Only run if it’s daytime {  \"type\": \"minecraft:time_check\",  \"value\": { \"min\": 0, ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "schedule function nv:loop 1t"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"night vision\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/nv/predicate/night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23000},\"period\":24000}",
+        "data/nv/function/loop.mcfunction": "execute if predicate nv:night run effect give @a minecraft:night_vision 15 0 true\nschedule function nv:loop 20t"
+       }
+      },
+      "test_steps": [
+       "time set 14000"
+      ],
+      "fast_forward_ticks": 30,
+      "checks": [
+       "execute if predicate nv:night",
+       "execute as Tester if entity @s[nbt={active_effects:[{id:\"minecraft:night_vision\"}]}]"
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element nv:night: | java.lang.IllegalStateException: Failed to parse nv:night from pack file/agent_h04 | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23000},\"period\":24000}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > schedule function nv:loop 1t [parsed] (no output: under `execute as` a failing command reports nothing; check the result another way) test step > time set 14000 [parsed] Set minecraft:overworld to 14000 tick(s) (ran 30 ticks in 0.1s) check \"execute if predicate nv:night\": FAIL (Can't find element 'nv:night' in registry 'minecraft:predicate'...e nv:night<--[HERE]) check \"execute as Tester if entity @s[nbt={active_effects:[{id:\\\"minecraft:night_vision\\\"}]}]\": FAIL ((no output: under `execute as` a failing command reports nothing; check the result another way)) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "The key is `type`, not `condition`.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "schedule function nv:loop 1t"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"night vision\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/nv/predicate/night.json": "{\"type\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23000},\"period\":24000}",
+        "data/nv/function/loop.mcfunction": "execute if predicate nv:night run effect give @a minecraft:night_vision 15 0 true\nschedule function nv:loop 20t"
+       }
+      },
+      "test_steps": [
+       "time set 14000"
+      ],
+      "fast_forward_ticks": 30,
+      "checks": [
+       "execute if predicate nv:night",
+       "execute if entity @a[nbt={active_effects:[{id:\"minecraft:night_vision\"}]}]"
+      ]
+     },
+     "output": "data pack: loaded > schedule function nv:loop 1t [parsed] Scheduled function 'nv:loop' in 1 tick(s) at gametime 729430 test step > time set 14000 [parsed] Set minecraft:overworld to 14000 tick(s) (ran 30 ticks in 0.1s) check \"execute if predicate nv:night\": PASS (Test passed) check \"execute if entity @a[nbt={active_effects:[{id:\\\"minecraft:night_vision\\\"}]}]\": PASS (Test passed. Count: 1) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "It works. I'll submit it.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "schedule function nv:loop 1t"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"night vision\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+         "data/nv/predicate/night.json": "{\"type\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23000},\"period\":24000}",
+         "data/nv/function/loop.mcfunction": "execute if predicate nv:night run effect give @a minecraft:night_vision 15 0 true\nschedule function nv:loop 20t"
+        }
+       }
+      },
+      "test_steps": [
+       "time set 14000"
+      ],
+      "fast_forward_ticks": 30,
+      "checks": [
+       "execute if predicate nv:night",
+       "execute if entity @a[nbt={active_effects:[{id:\"minecraft:night_vision\"}]}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 7,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 4,
+  "query": 2,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "schedule function nv:loop 1t"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"night vision\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/nv/predicate/night.json": "{\"type\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23000},\"period\":24000}",
+    "data/nv/function/loop.mcfunction": "execute if predicate nv:night run effect give @a minecraft:night_vision 15 0 true\nschedule function nv:loop 20t"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_h04\"",
+    "output": "Pack 'file/agent_h04' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "schedule function nv:loop 1t",
+    "output": "Scheduled function 'nv:loop' in 1 tick(s) at gametime 729564",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 26.7,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Found no elements matching active_effects",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12950",
+   "output": "Set minecraft:overworld to 12950 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: 289, show_icon: 0b, id: \"minecraft:night_vision\", show_particles: 0b}]",
+   "passed": true
+  },
+  {
+   "cmd": "time set 23900",
+   "output": "Set minecraft:overworld to 23900 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: 87, show_icon: 0b, id: \"minecraft:night_vision\", show_particles: 0b}]",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "time set 14000"
+  ],
+  "fast_forward_ticks": 30,
+  "checks": [
+   "execute if predicate nv:night",
+   "execute if entity @a[nbt={active_effects:[{id:\"minecraft:night_vision\"}]}]"
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 1.5,
+  "checks": [
+   {
+    "check": "execute if predicate nv:night",
+    "passed": true,
+    "output": "Test passed"
+   },
+   {
+    "check": "execute if entity @a[nbt={active_effects:[{id:\"minecraft:night_vision\"}]}]",
+    "passed": true,
+    "output": "Test passed. Count: 1"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "> schedule function nv:loop 1t [parsed] Scheduled function 'nv:loop' in 1 tick(s) at gametime 729923",
+   "test step > time set 14000 [parsed] Set minecraft:overworld to 14000 tick(s)",
+   "(ran 30 ticks in 0.1s)",
+   "check \"execute if predicate nv:night\": PASS (Test passed)",
+   "check \"execute if entity @a[nbt={active_effects:[{id:\\\"minecraft:night_vision\\\"}]}]\": PASS (Test passed. Count: 1)"
+  ]
+ },
+ "selftest_seconds": 1.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "9e98f4da7a92640f49e4ca008b74cb5458a846bcc6934f27b2e6ef435f97abba",
+   "cost": 0.0022368,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 156,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ef6f2b1d6a187dfb11386a5ed900f30cedfc52cfebc2009fa0f3f15275548e27",
+   "cost": 0.00734,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 162,
+    "cache_creation_input_tokens": 2144,
+    "cache_read_input_tokens": 3520
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "0b264ae8b2ce3064b8200bc0451a831daedec705ed2b2f0fe6bc1022af29a334",
+   "cost": 0.0063319,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 129,
+    "cache_creation_input_tokens": 1787,
+    "cache_read_input_tokens": 5664
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "7c1743757377597965d71144fd38efe241c1d47f1a2632227b720b6641ccfd10",
+   "cost": 0.0059131,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 111,
+    "cache_creation_input_tokens": 1620,
+    "cache_read_input_tokens": 7451
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "217ed2e1112db190d0eb4e9c5e7b2fef5f7a4b73f5a88d1d145f103c4d88d09d",
+   "cost": 0.0087251,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 531,
+    "cache_creation_input_tokens": 1000,
+    "cache_read_input_tokens": 9071
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8f9799aa3fc885d9bfd21b8bbc388d2b5a1b1c32fb3c739cfb9bdce6f30a8d57",
+   "cost": 0.0079726,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 441,
+    "cache_creation_input_tokens": 1019,
+    "cache_read_input_tokens": 10071
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3d4c28e4a72ddf9acb1c6511b07f3ccf026264e8bfdc4517d96e953c7dcc5204",
+   "cost": 0.0071145,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 432,
+    "cache_creation_input_tokens": 671,
+    "cache_read_input_tokens": 11090
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.045634,
+ "cost_new": 0.045634
+}

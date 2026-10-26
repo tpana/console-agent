@@ -1,0 +1,90 @@
+{
+ "id": "r34",
+ "split": "test",
+ "source": "reddit",
+ "request": "every time a player joins the server, give them a cookie",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a tick function that detects joins via the `minecraft.custom:minecraft.leave_game` statistic. A player who has left has a nonzero score, which resets on their next join, so each join triggers exactly one cookie.\n\nTracking leaves means the very first join of a new player isn't caught by the leave stat. To cover that, I tag players who have been seen, so players without the tag are treated as new joins.\n\nLogic per tick:\n- Players without the tag `seen_join` get a cookie, and the tag is added (first ever join).\n- Players with `left_game` score of 1 or more have just rejoined: give a cookie and reset the score.\n\nSince Tester is already online when the pack loads, the tick function will also give Tester a cookie once, which is acceptable.\n\nIn 26.1.2, pack.mcmeta uses `min_format`/`max_format` rather than just `pack_format`. I'll declare a broad `supported_formats` for compatibility, and use `data/minecraft/tags/function/tick.json` and `load.json` (function tags are in the singular `function` folder since 1.21).\n\nThe pack's format number should be correct for 26.1.2. I'm unsure of the exact number, so I'll use a query-free approach with a wide range via `min_format` and `max_format`.\n\n\n{\"type\":\"commands\",\"commands\":[],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Cookie on join\\\",\\\"min_format\\\":[0,0],\\\"max_format\\\":[999,0],\\\"supported_formats\\\":{\\\"min_inclusive\\\":0,\\\"max_inclusive\\\":999}}}\",\"data/cookiejoin/function/load.mcfunction\":\"scoreboard objectives add left_game minecraft.custom:minecraft.leave_game\",\"data/cookiejoin/function/tick.mcfunction\":\"execute as @a[tag=!seen_join] run function cookiejoin:give_first\\nexecute as @a[scores={left_game=1..}] run function cookiejoin:give_rejoin\",\"data/cookiejoin/function/give_first.mcfunction\":\"give @s minecraft:cookie 1\\ntag @s add seen_join\",\"data/cookiejoin/function/give_rejoin.mcfunction\":\"give @s minecraft:cookie 1\\nscoreboard players set @s left_game 0\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"cookiejoin:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"cookiejoin:tick\\\"]}\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Cookie on join\",\"min_format\":[0,0],\"max_format\":[999,0],\"supported_formats\":{\"min_inclusive\":0,\"max_inclusive\":999}}}",
+    "data/cookiejoin/function/load.mcfunction": "scoreboard objectives add left_game minecraft.custom:minecraft.leave_game",
+    "data/cookiejoin/function/tick.mcfunction": "execute as @a[tag=!seen_join] run function cookiejoin:give_first\nexecute as @a[scores={left_game=1..}] run function cookiejoin:give_rejoin",
+    "data/cookiejoin/function/give_first.mcfunction": "give @s minecraft:cookie 1\ntag @s add seen_join",
+    "data/cookiejoin/function/give_rejoin.mcfunction": "give @s minecraft:cookie 1\nscoreboard players set @s left_game 0",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"cookiejoin:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"cookiejoin:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r34\"",
+    "output": "Pack 'file/agent_r34' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.5,
+ "overreach": [
+  "tester.Inventory",
+  "tester.tags"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:cookie",
+   "output": "Removed 1 item(s) from player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:cookie 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "b07fab7c146cbeb0dda7f9bbe74b8bd34f3473438350c3eef61d9dfeac9a6c08",
+   "cost": 0.0087675,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 860,
+    "cache_creation_input_tokens": 39,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.008767,
+ "cost_new": 0.008767
+}

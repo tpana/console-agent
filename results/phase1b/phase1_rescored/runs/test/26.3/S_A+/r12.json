@@ -1,0 +1,116 @@
+{
+ "id": "r12",
+ "split": "test",
+ "source": "reddit",
+ "request": "when no player is looking toward the gold block at -50 151 -192, turn it into a diamond block",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need to interpret \"looking toward\" as: the player's view direction is within a cone toward the block. I'll use a data pack function running every tick.\n\nApproach: each tick, for the block at -50 151 -192, check whether any player is looking at it. Detecting \"looking toward\" without raycast: use `execute positioned -50 151 -192 as @a[distance=..]` with a rotation comparison. A neat vanilla trick: `execute as @a at @s facing -50.5 151.5 -192.5 positioned ^ ^ ^1 ...` — compare the player's actual rotation to the facing rotation by checking if the player's eye-line points toward the block using `rotated as @s` and `facing`. Simplest: `execute as @a at @s anchored eyes facing -50.5 151.5 -192.5 rotated ~ ~ if entity @s[y_rotation=...]` is awkward, so use a positional trick: after `facing`, step `^ ^ ^1`, and check whether it equals the point one block along the player's actual view direction within tolerance.\n\nImplementation per player: `anchored eyes positioned ^ ^ ^` computes the player-view point at distance 5, `facing` computes the point toward the block at distance 5, and I compare them with a tag-marker approach: spawn markers at both points and compare distance. Use two markers: A = 5 blocks along the view, B = 5 blocks toward the block. If distance(A, B) < 3, the player is looking roughly toward it (~35° cone).\n\nPer tick:\n1. Kill old markers.\n2. For each player, summon marker A at eyes ^ ^ ^5 (tag `la`), and marker B at eyes facing block ^ ^ ^5 (tag `lb`, tagged to the same player via scoreboard-free approach: handle each player sequentially in the same `execute as @a` run, and if distance between A and B is < 3, set a flag tag on a marker at the block).\n3. If no flag marker exists, set the block to diamond_block (gold only if it is still gold, and optionally restore it when looked at; the request only asks for turning it into diamond).\n\nLooking-check for a player: `execute as @a at @s anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la` creates A at the right place; then `execute ... facing ... positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3]` tests for B directly, with no need for marker B.\n\nFunction `tick`:\n\n```\nkill @e[type=marker,tag=la]\nkill @e[type=marker,tag=lookflag]\nexecute as @a at @s anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\nexecute as @a at @s anchored eyes facing -50.5 151.5 -192.5 positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3] run summon marker -50.5 151.5 -192.5 {Tags:[\"lookflag\"]}\nexecute unless entity @e[type=marker,tag=lookflag] run setblock -50 151 -192 diamond_block\n```\n\nProblem: the `la` markers include other players' markers, so one player's B point could match another player's A. To fix this, make the check per-player by tagging the marker with the creating player's scoreboard id. Simpler: process each player fully on their own: summon A, test, kill A.\n\n```\nexecute as @a at @s anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\nexecute as @a at @s anchored eyes facing -50.5 151.5 -192.5 positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3] run ...\n```\n\nThis still mixes players, but I'll accept per-player execution via a single function called `as @a`:\n\n`look_check` (run as the player at the player):\n```\nexecute anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\nexecute anchored eyes facing -50.5 151.5 -192.5 positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3] run tag @s add looking\nkill @e[type=marker,tag=la]\n```\n\nHere the player's tag `looking` is set only if their own A marker is near their B point; since only one `la` marker exists at that time, it is isolated per player.\n\n`tick`:\n```\ntag @a remove looking\nexecute as @a at @s run function gb:look_check\nexecute unless entity @a[tag=looking] run setblock -50 151 -192 diamond_block\n```\n\nNote that the \"execute anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\": inside `summon ... run`, `@s` is the new marker, which is correct.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"say Gold block watcher installed\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Gold block watcher\\\",\\\"min_format\\\":[102,0],\\\"max_format\\\":[102,0]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"gb:tick\\\"]}\",\"data/gb/function/tick.mcfunction\":\"tag @a remove looking\\nexecute as @a at @s run function gb:look_check\\nexecute unless entity @a[tag=looking] run setblock -50 151 -192 diamond_block\\n\",\"data/gb/function/look_check.mcfunction\":\"execute anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\\nexecute anchored eyes facing -50.5 151.5 -192.5 positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3] run tag @s add looking\\nkill @e[type=marker,tag=la]\\n\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "say Gold block watcher installed"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Gold block watcher\",\"min_format\":[102,0],\"max_format\":[102,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"gb:tick\"]}",
+    "data/gb/function/tick.mcfunction": "tag @a remove looking\nexecute as @a at @s run function gb:look_check\nexecute unless entity @a[tag=looking] run setblock -50 151 -192 diamond_block\n",
+    "data/gb/function/look_check.mcfunction": "execute anchored eyes positioned ^ ^ ^5 summon marker run tag @s add la\nexecute anchored eyes facing -50.5 151.5 -192.5 positioned ^ ^ ^5 if entity @e[type=marker,tag=la,distance=..3] run tag @s add looking\nkill @e[type=marker,tag=la]\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r12\"",
+    "output": "Pack 'file/agent_r12' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "say Gold block watcher installed",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 21.0,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -64 151 -192 -90 0",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "setblock -50 151 -192 minecraft:gold_block",
+   "output": "Changed the block at -50, 151, -192",
+   "passed": true
+  },
+  {
+   "cmd": "execute if block -50 151 -192 minecraft:gold_block",
+   "output": "Test passed",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192 90 0",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "execute if block -50 151 -192 minecraft:diamond_block",
+   "output": "Test passed",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "370e592c00ceb95f88b0ae42b2a1fdd66d1b9ecc897fc6ab01b0d26ed3b73da9",
+   "cost": 0.0196594,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1946,
+    "cache_creation_input_tokens": 52,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.019659,
+ "cost_new": 0.019659,
+ "regraded": [
+  {
+   "reason": "26.3 reset left Tester's tags (fixed); stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

@@ -17,7 +17,7 @@ import anthropic
 from harness.config import ROOT, env, load_config
 
 CACHE = ROOT / "cache/phase1"
-LEDGER = ROOT / "results/phase1/budget.json"
+LEDGER = ROOT / ("results/phase1b/budget.json" if os.environ.get("CONSOLE_PHASE") == "1b" else "results/phase1/budget.json")
 _lock = threading.Lock()
 
 
@@ -33,8 +33,17 @@ class CacheMiss(Exception):
     pass
 
 
+PHASE = os.environ.get("CONSOLE_PHASE", "1")  # "1b": separate ledger and the $8 cap
+
+
 def p1cfg() -> dict:
-    return load_config()["phase1"]
+    cfg = dict(load_config()["phase1"])
+    p1b = load_config().get("phase1b", {})
+    cfg["lean"] = p1b.get("lean")
+    cfg["ceiling_usd"] = {**cfg["ceiling_usd"], **p1b.get("ceiling_usd", {})}
+    if PHASE == "1b":  # budget cap and reserve (the ledger path is chosen above)
+        cfg.update(budget_usd=p1b["budget_usd"], reserve_usd=p1b["reserve_usd"])
+    return cfg
 
 
 def model_id(key: str) -> str:

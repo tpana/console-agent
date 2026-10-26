@@ -1,0 +1,221 @@
+{
+ "id": "dp14",
+ "split": "test",
+ "source": "datapack",
+ "request": "give every player a diamond for every 5 minutes they play",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll use a data pack with a tick function that counts play time per player and gives a diamond every 5 minutes (6000 ticks). First I'll check the pack format.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "scoreboard criteria minecraft.custom:minecraft.play_time"
+     },
+     "output": "# Command /scoreboard objectives: usage [Minecraft 26.3] (part 1/2) /scoreboard objectives add <objective:string(word)> <criteria:objective_criteria> /scoreboard objectives add <objective:string(word)> <criteria:objective_criteria> <displayName:component> /scoreboard objectives list /scoreboard objectives modify <objective:objective> displayautoupdate <value:bool> /scoreboard objectives modify <objective:objective> displayname <displayName:component> /scoreboard objectives modify <objective:objective> numberformat /scoreboard objectives modify <objective:objective> numberformat blank /scoreboard objectives modify <objective:objective> numberformat fixed <contents:component> /scoreboard objectives modify <objective:objective> numberformat styled <style:style> /scoreboard objectives modify <objective:objective> rendertype hearts /scoreboard objectives modify <objective:objective> rendertype integer /scoreboard objectives remove <objective:objective> /scoreboard objectives setdisplay <slot:scoreboard_slot>  # Wiki: Scoreboard (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In Java Edition, criteria are categorized by single and compound criteria. Each of the criteria tracks specific game elements, such as players' health, hunger, experience, triggers, and statistics, among other things. In Bedrock Edition, the \"dummy\" criterion is the only criteria supported. As such, scores can only be changed by commands. ## Single criteria ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll use a dummy counter incremented every tick for online players, so the 5 minutes are counted only while they play.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard players set @s diamond_timer 5990"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"diamond timer\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/dt/function/load.mcfunction": "scoreboard objectives add diamond_timer dummy",
+        "data/dt/function/tick.mcfunction": "scoreboard players add @a diamond_timer 1\nexecute as @a[scores={diamond_timer=6000..}] run function dt:reward",
+        "data/dt/function/reward.mcfunction": "scoreboard players set @s diamond_timer 0\ngive @s minecraft:diamond 1",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"dt:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"dt:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score Tester diamond_timer matches 0..100",
+       "execute if items entity Tester container.* minecraft:diamond"
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > scoreboard players set @s diamond_timer 5990 [parsed] Set [diamond_timer] for Tester to 5990 (ran 20 ticks in 0.1s) check \"execute if score Tester diamond_timer matches 0..100\": PASS (Test passed) check \"execute if items entity Tester container.* minecraft:diamond\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "It works. Submitting with the same pack.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add diamond_timer dummy"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"diamond timer\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+         "data/dt/function/load.mcfunction": "scoreboard objectives add diamond_timer dummy",
+         "data/dt/function/tick.mcfunction": "scoreboard players add @a diamond_timer 1\nexecute as @a[scores={diamond_timer=6000..}] run function dt:reward",
+         "data/dt/function/reward.mcfunction": "scoreboard players set @s diamond_timer 0\ngive @s minecraft:diamond 1",
+         "data/minecraft/tags/function/load.json": "{\"values\":[\"dt:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"dt:tick\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if score Tester diamond_timer matches 0..6000"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add diamond_timer dummy"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"diamond timer\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/dt/function/load.mcfunction": "scoreboard objectives add diamond_timer dummy",
+    "data/dt/function/tick.mcfunction": "scoreboard players add @a diamond_timer 1\nexecute as @a[scores={diamond_timer=6000..}] run function dt:reward",
+    "data/dt/function/reward.mcfunction": "scoreboard players set @s diamond_timer 0\ngive @s minecraft:diamond 1",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"dt:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"dt:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp14\"",
+    "output": "Pack 'file/agent_dp14' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add diamond_timer dummy",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.9,
+ "self_checks": [
+  {
+   "check": "execute if score Tester diamond_timer matches 0..6000",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "f0da79d29ff8dfe77572c6862993ba556655ce75272fb5ddb08c2806da39d1c4",
+   "cost": 0.0023847,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 177,
+    "cache_creation_input_tokens": 134,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "55fb6ebf35c9dd8365ff4ed5217d4ec002fba019c5fca3911545af502f5ad480",
+   "cost": 0.0129856,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 509,
+    "cache_creation_input_tokens": 3041,
+    "cache_read_input_tokens": 2851
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8dcb5e04b2cf14d5cbf57986a0c4869ec8b36b465fe0706221cec9479c4db2d3",
+   "cost": 0.0066647,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 433,
+    "cache_creation_input_tokens": 695,
+    "cache_read_input_tokens": 5892
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.022035,
+ "cost_new": 0.022035
+}

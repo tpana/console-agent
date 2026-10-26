@@ -1,0 +1,352 @@
+{
+ "id": "r28",
+ "split": "test",
+ "source": "reddit",
+ "request": "make a sanity score that goes down while im in the dark (light level 3 or less) and back up when im in the light",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the current world state and the relevant command syntax first.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "scoreboard objectives list",
+       "execute if predicate {condition:\"minecraft:location_check\",predicate:{light:{light:{min:0,max:3}}}}",
+       "gamerule max_command_chain_length"
+      ]
+     },
+     "output": "> scoreboard objectives list There are no objectives > execute if predicate {condition:\"minecraft:location_check\",predicate:{light:{light:{min:0,max:3}}}} Failed to parse structure: No key type in MapLike[{condition:\"minecraft:location_check\",predicate:{light:{light:{max:3,min:0}}}}]...,max:3}}}}<--[HERE] > gamerule max_command_chain_length Incorrect argument for command... gamerule max_command_chain_length<--[HERE]",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "location_check predicate light"
+     },
+     "output": "# Loot/predicate condition minecraft:location_check [Minecraft 26.3] Use as {\"type\": \"minecraft:location_check\", ...}. struct location_check {   offsetX?: int   offsetY?: int   offsetZ?: int   predicate: LocationPredicate } struct LocationPredicate {   position?: { x?: MinMaxBounds<float>, y?: MinMaxBounds<float>, z?: MinMaxBounds<float> }   biomes?: string | [#[id=worldgen/biome] string]   structures?: string | [#[id=worldgen/structure] string]   dimension?: #[id=dimension] string   light?: { light?: MinMaxBounds<int 0..15> }  // Calculated using: `max(sky-darkening, block)`.   block?: BlockPredicate   fluid?: FluidPredicate   smokey?: boolean  // Whether the block is above (5 blocks or less) a campfire or soul campfire.   can_see_sky?: boolean  // Whether the location has the maximum possible level of sky light }  # Entity sub-predicate minecraft:location [Minecraft 26.3] (part 1/2) Use as {\"type\": \"minecraft:location\", ...}. struct location {   position?: { x?: MinMaxBounds<float>, y?: MinMaxBounds<float>, z?: MinMaxBounds<float> }   biomes?: string | [#[id=worldgen/biome] string]   structures?: string | [#[id=worldgen/structure] string]   dimension?: #[id=dimension] string   light?: { light?: MinMaxBounds<int 0..15> }  // Calculated using: `max(sky-darkening, block)`.   block?: BlockPredicate   fluid?: FluidPredicate   smokey?: boolean  // Whether the block is above (5 blocks or less) a campfire or soul campfire.   can_see_sky?: boolean  // Whether the location has the...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack tick function tags"
+     },
+     "output": "# Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 3/3) Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 1/3) Data pack format: 121.0 pack.mcmeta: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} Layout: data/<namespace>/function/<name>.mcfunction; ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function sanity:load",
+       "scoreboard players set Tester sanity 50"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"sanity\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"sanity:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"sanity:tick\"]}",
+        "data/sanity/predicate/dark.json": "{\"condition\":\"minecraft:location_check\",\"predicate\":{\"light\":{\"light\":{\"min\":0,\"max\":3}}}}",
+        "data/sanity/function/load.mcfunction": "scoreboard objectives add sanity dummy {\"text\":\"Sanity\"}\nscoreboard objectives add sanity_timer dummy\nscoreboard objectives setdisplay sidebar sanity\nscoreboard players add @a sanity 0\n",
+        "data/sanity/function/tick.mcfunction": "execute as @a unless score @s sanity matches 0.. run scoreboard players set @s sanity 100\nscoreboard players add @a sanity_timer 1\nexecute as @a[scores={sanity_timer=20..}] at @s run function sanity:update\n",
+        "data/sanity/function/update.mcfunction": "scoreboard players set @s sanity_timer 0\nexecute if predicate sanity:dark run scoreboard players remove @s sanity 1\nexecute unless predicate sanity:dark run scoreboard players add @s sanity 1\nscoreboard players set @s[scores={sanity=..-1}] sanity 0\nscoreboard players set @s[scores={sanity=101..}] sanity 100\n"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard players get Tester sanity",
+        "expect": "has \\d+"
+       },
+       "execute if predicate sanity:dark"
+      ],
+      "fast_forward_ticks": 100
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element sanity:dark: | java.lang.IllegalStateException: Failed to parse sanity:dark from pack file/agent_try | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"light\":{\"light\":{\"min\":0,\"max\":3}}}}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > function sanity:load [parsed]  > scoreboard players set Tester sanity 50 [parsed]  (ran 100 ticks in 0.1s) check {\"cmd\": \"scoreboard players get Tester sanity\", \"expect\": \"has \\\\d+\"}: FAIL () check \"execute if predicate sanity:dark\": FAIL (Can't find element 'sanity:dark' in registry 'minecraft:predicate'...anity:dark<--[HERE]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The key is `type`, not `condition`. I'll fix that.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function sanity:load",
+       "scoreboard players set Tester sanity 50"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"sanity\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"sanity:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"sanity:tick\"]}",
+        "data/sanity/predicate/dark.json": "{\"type\":\"minecraft:location_check\",\"predicate\":{\"light\":{\"light\":{\"min\":0,\"max\":3}}}}",
+        "data/sanity/function/load.mcfunction": "scoreboard objectives add sanity dummy {\"text\":\"Sanity\"}\nscoreboard objectives add sanity_timer dummy\nscoreboard objectives setdisplay sidebar sanity\nscoreboard players add @a sanity 0\n",
+        "data/sanity/function/tick.mcfunction": "execute as @a unless score @s sanity matches 0.. run scoreboard players set @s sanity 100\nscoreboard players add @a sanity_timer 1\nexecute as @a[scores={sanity_timer=20..}] at @s run function sanity:update\n",
+        "data/sanity/function/update.mcfunction": "scoreboard players set @s sanity_timer 0\nexecute if predicate sanity:dark run scoreboard players remove @s sanity 1\nexecute unless predicate sanity:dark run scoreboard players add @s sanity 1\nscoreboard players set @s[scores={sanity=..-1}] sanity 0\nscoreboard players set @s[scores={sanity=101..}] sanity 100\n"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard players get Tester sanity",
+        "expect": "has (5[1-9]|6\\d) "
+       },
+       "execute unless predicate sanity:dark"
+      ],
+      "fast_forward_ticks": 100
+     },
+     "output": "data pack: loaded > function sanity:load [parsed] Running function sanity:load > scoreboard players set Tester sanity 50 [parsed] Set [Sanity] for Tester to 50 (ran 100 ticks in 0.1s) check {\"cmd\": \"scoreboard players get Tester sanity\", \"expect\": \"has (5[1-9]|6\\\\d) \"}: PASS (Tester has 55 [Sanity]) check \"execute unless predicate sanity:dark\": PASS (Test passed) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The light direction works. I'll also test the dark direction by placing Tester in a dark enclosure.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function sanity:load",
+       "scoreboard players set Tester sanity 50",
+       "fill ~-2 ~-1 ~-2 ~2 ~4 ~2 minecraft:stone hollow",
+       "tp @s ~ ~ ~"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"sanity\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"sanity:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"sanity:tick\"]}",
+        "data/sanity/predicate/dark.json": "{\"type\":\"minecraft:location_check\",\"predicate\":{\"light\":{\"light\":{\"min\":0,\"max\":3}}}}",
+        "data/sanity/function/load.mcfunction": "scoreboard objectives add sanity dummy {\"text\":\"Sanity\"}\nscoreboard objectives add sanity_timer dummy\nscoreboard objectives setdisplay sidebar sanity\nscoreboard players add @a sanity 0\n",
+        "data/sanity/function/tick.mcfunction": "execute as @a unless score @s sanity matches 0.. run scoreboard players set @s sanity 100\nscoreboard players add @a sanity_timer 1\nexecute as @a[scores={sanity_timer=20..}] at @s run function sanity:update\n",
+        "data/sanity/function/update.mcfunction": "scoreboard players set @s sanity_timer 0\nexecute if predicate sanity:dark run scoreboard players remove @s sanity 1\nexecute unless predicate sanity:dark run scoreboard players add @s sanity 1\nscoreboard players set @s[scores={sanity=..-1}] sanity 0\nscoreboard players set @s[scores={sanity=101..}] sanity 100\n"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard players get Tester sanity",
+        "expect": "has (4\\d) "
+       }
+      ],
+      "fast_forward_ticks": 100
+     },
+     "output": "data pack: loaded > function sanity:load [parsed] Running function sanity:load > scoreboard players set Tester sanity 50 [parsed] Set [Sanity] for Tester to 50 > fill ~-2 ~-1 ~-2 ~2 ~4 ~2 minecraft:stone hollow [parsed] Successfully filled 89 block(s) > tp @s ~ ~ ~ [parsed] Teleported Tester to -63.500000, 151.000000, -191.500000 (ran 100 ticks in 0.1s) check {\"cmd\": \"scoreboard players get Tester sanity\", \"expect\": \"has (4\\\\d) \"}: PASS (Tester has 45 [Sanity]) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "Both directions work. Submitting.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\":\"commands\",\"commands\":[\"function sanity:load\",\"scoreboard players set Tester sanity 50\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"sanity\\\",\\\"min_format\\\":[121,0],\\\"max_format\\\":[121,0]}}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"sanity:load\\\"]}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"sanity:tick\\\"]}\",\"data/sanity/predicate/dark.json\":\"{\\\"type\\\":\\\"minecraft:location_check\\\",\\\"predicate\\\":{\\\"light\\\":{\\\"light\\\":{\\\"min\\\":0,\\\"max\\\":3}}}}\",\"data/sanity/function/load.mcfunction\":\"scoreboard objectives add sanity dummy {\\\"text\\\":\\\"Sanity\\\"}\\nscoreboard objectives add sanity_timer dummy\\nscoreboard objectives setdisplay sidebar sanity\\nscoreboard players add @a sanity 0\\n\",\"data/sanity/function/tick.mcfunction\":\"execute as @a unless score @s sanity matches 0.. run scoreboard players set @s sanity 100\\nscoreboard players add @a sanity_timer 1\\nexecute as @a[scores={sanity_timer=20..}] at @s run function sanity:update\\n\",\"data/sanity/function/update.mcfunction\":\"scoreboard players set @s sanity_timer 0\\nexecute if predicate sanity:dark run scoreboard players remove @s sanity 1\\nexecute unless predicate sanity:dark run scoreboard players add @s sanity 1\\nscoreboard players set @s[scores={sanity=..-1}] sanity 0\\nscoreboard players set @s[scores={sanity=101..}] sanity 100\\n\"}}},\"checks\":[{\"cmd\":\"scoreboard players get Tester sanity\",\"expect\":\"has (5[1-9]|6\\\\d) \"},\"execute unless predicate sanity:dark\",{\"cmd\":\"scoreboard objectives list\",\"expect\":\"sanity\"}]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 1,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function sanity:load",
+   "scoreboard players set Tester sanity 50"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"sanity\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"sanity:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"sanity:tick\"]}",
+    "data/sanity/predicate/dark.json": "{\"type\":\"minecraft:location_check\",\"predicate\":{\"light\":{\"light\":{\"min\":0,\"max\":3}}}}",
+    "data/sanity/function/load.mcfunction": "scoreboard objectives add sanity dummy {\"text\":\"Sanity\"}\nscoreboard objectives add sanity_timer dummy\nscoreboard objectives setdisplay sidebar sanity\nscoreboard players add @a sanity 0\n",
+    "data/sanity/function/tick.mcfunction": "execute as @a unless score @s sanity matches 0.. run scoreboard players set @s sanity 100\nscoreboard players add @a sanity_timer 1\nexecute as @a[scores={sanity_timer=20..}] at @s run function sanity:update\n",
+    "data/sanity/function/update.mcfunction": "scoreboard players set @s sanity_timer 0\nexecute if predicate sanity:dark run scoreboard players remove @s sanity 1\nexecute unless predicate sanity:dark run scoreboard players add @s sanity 1\nscoreboard players set @s[scores={sanity=..-1}] sanity 0\nscoreboard players set @s[scores={sanity=101..}] sanity 100\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r28\"",
+    "output": "Pack 'file/agent_r28' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function sanity:load",
+    "output": "Running function sanity:load",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set Tester sanity 50",
+    "output": "Set [Sanity] for Tester to 50",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 30.9,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "scoreboard players get Tester sanity",
+    "expect": "has (5[1-9]|6\\d) "
+   },
+   "passed": true,
+   "output": "Tester has 51 [Sanity]"
+  },
+  {
+   "check": "execute unless predicate sanity:dark",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "sanity"
+   },
+   "passed": true,
+   "output": "There are 2 objective(s): [sanity_timer], [Sanity]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -70 152 -200",
+   "output": "Teleported Tester to -69.500000, 152.000000, -199.500000",
+   "passed": true
+  },
+  {
+   "cmd": "scoreboard players get Tester sanity",
+   "output": "Tester has 51 [Sanity] -> Tester has 49 [Sanity]",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "setblock -64 153 -192 minecraft:glowstone",
+   "output": "Changed the block at -64, 153, -192",
+   "passed": true
+  },
+  {
+   "cmd": "scoreboard players get Tester sanity",
+   "output": "Tester has 49 [Sanity] -> Tester has 51 [Sanity]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "d1cf75bce8d65470697e7bc036d4c1b8dbde784528938583cafdb546128cfed6",
+   "cost": 0.0031146999999999998,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 246,
+    "cache_creation_input_tokens": 150,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "f9efafc1b0d5b91152c36355610e6c4885090c6ae00de3a800d1a21aeb03b4c1",
+   "cost": 0.0173197,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 848,
+    "cache_creation_input_tokens": 3418,
+    "cache_read_input_tokens": 2867
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ac7da60477e30eed79a934d524d66e76bae6d30dfa79d929072ed7b806b6712a",
+   "cost": 0.0118915,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 812,
+    "cache_creation_input_tokens": 1254,
+    "cache_read_input_tokens": 6285
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "eefccb7c7bb9e6e1dc2bc23a7e98c2e91a02235432da2cf81350a96e3f2341a4",
+   "cost": 0.0118744,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 855,
+    "cache_creation_input_tokens": 1025,
+    "cache_read_input_tokens": 7539
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1435e44022e643786c91296c52e7fba4a39993290f79d9a5647983a928e488dd",
+   "cost": 0.0114244,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 771,
+    "cache_creation_input_tokens": 1140,
+    "cache_read_input_tokens": 8564
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.055625,
+ "cost_new": 0.055625
+}

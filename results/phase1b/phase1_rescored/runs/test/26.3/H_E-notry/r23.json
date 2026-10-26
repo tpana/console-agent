@@ -1,0 +1,348 @@
+{
+ "id": "r23",
+ "split": "test",
+ "source": "reddit",
+ "request": "spawn a primed tnt at -50 152 -192 every 5 seconds, and let me change its fuse with a scoreboard",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the TNT entity fuse NBT and the scoreboard/repeating mechanism for 26.3 before building this.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "tnt entity fuse nbt"
+     },
+     "output": "# Change note: entity NBT fields changed since 1.20.4 (tnt_minecart...) [Minecraft 26.3] Applies to: tnt_minecart. Fields from 1.20.4 that no longer exist: CustomDisplayTile, FallDistance, TNTFuse. Fields in 26.3 that 1.20.4 didn't have: Team, data, explosion_power, explosion_speed_factor, fall_distance, fuse, invulnerable_time.  # Entity data (NBT) minecraft:tnt [Minecraft 26.3] Fields for /summon minecraft:tnt ~ ~ ~ {...} and /data on this entity. struct tnt {   fuse?: short  // Ticks until it explodes.   block_state?: #[id=block] string | FullBlockState  // Defaults to tnt.   explosion_power?: float 0..128   owner?: int[]  // The entity that primed this TNT. } Inherited from EntityBase: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, invulnerable_time?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, Team?, data?, TicksFrozen? struct FullBlockState {   id: #[id=block] string   properties?: <depends on mcdoc:block_states id> }  # Entity data (NBT) minecraft:tnt_minecart [Minecraft 26.3] Fields for /summon minecraft:tnt_minecart ~ ~ ~ {...} and /data on this entity. struct tnt_minecart {   fuse?: int  // Ticks until it explodes.   explosion_power?: float 0..128   explosion_speed_factor?: float 0..128  // Controls the amount of added damage depending on the speed of the minecart. } Inherited from Minecart: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVi...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "scoreboard players get store result entity data"
+     },
+     "output": "# Wiki: Commands/scoreboard (7) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Return the scoreboard value. Can be used in conjunction with the /execute command: /execute store result ... run scoreboard players get ... scoreboard players set <targets> <objective> <score> (Java Edition) scoreboard players set <player: target> <objective: string> <count: int> (Bedrock Edition) Set the targets' scores in the given objective, overwriting any previous score. scoreboard players add <targets> <objective> <score> (Java Edition) scoreboard players add <player: target> <objective: string> <count: int> (Bedrock Edition) Increments the targets' scores in that objective by the given amount. In Bedrock Edition, a negative count subtracts from the score. scoreboard players remove <targets> <objective> <score> (Java Edition) scoreboard players remove <player: target> <objective: string> <count: int> (Bedrock Edition)  # Command /execute store: usage [Minecraft 26.3] (part 2/5) /execute store result entity <target:entity(single entities)> <path:nbt_path> float <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> int <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> long <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> short <scale:double> -> execute ... /execute store result...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: a repeating command block (every 100 ticks) summons a primed TNT at -50 152 -192 with `fuse` read from a scoreboard value. Since NBT can't take a scoreboard directly, I'll use a macro-free approach: a function that runs `execute store result` into a helper TNT... simpler: the scoreboard value is copied into the summoned entity's fuse by using `execute store result entity @e[...] fuse`. I'...",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute unless entity @e[type=minecraft:tnt,distance=..30]",
+       "scoreboard objectives list",
+       "gamerule commandBlockOutput",
+       "search_placeholder"
+      ]
+     },
+     "output": "> execute unless entity @e[type=minecraft:tnt,distance=..30] Test passed > scoreboard objectives list There are no objectives > gamerule commandBlockOutput Incorrect argument for command... gamerule commandBlockOutput<--[HERE] > search_placeholder (not run: not a read-only command)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll set up the scoreboard objective and a function that summons the TNT with its fuse taken from the scoreboard, then verify the design.  Design: objective `tntfuse` (dummy) holds the fuse in ticks. The function summons TNT with a default fuse, then `execute store result entity ... fuse short 1` copies the score into its fuse field. A repeating command block runs the function every 100 ticks (...",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add tntfuse dummy",
+        "scoreboard players set Fuse tntfuse 80",
+        "scoreboard objectives add tntclock dummy",
+        "scoreboard players set Clock tntclock 0",
+        "setblock -50 153 -192 minecraft:repeating_command_block[facing=up]{auto:1b,Command:\"execute if score Clock tntclock matches 0 run function tntspawner:spawn\"}",
+        "setblock -50 154 -192 minecraft:chain_command_block[facing=up]{auto:1b,Command:\"scoreboard players add Clock tntclock 1\"}",
+        "setblock -50 155 -192 minecraft:chain_command_block[facing=up]{auto:1b,Command:\"scoreboard players set Clock tntclock 0\"}"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"TNT spawner with scoreboard fuse\"}}",
+         "data/tntspawner/function/spawn.mcfunction": "summon minecraft:tnt -50 152 -192 {fuse:80s}\nexecute store result entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..0.5,limit=1] fuse short 1 run scoreboard players get Fuse tntfuse\n"
+        }
+       }
+      },
+      "checks": [
+       "scoreboard objectives list",
+       "execute if block -50 153 -192 minecraft:repeating_command_block"
+      ]
+     },
+     "output": "Rejected checks: \"scoreboard objectives list\": a string check must be `execute if|unless ...`; for any other read-only command use {\"cmd\": \"...\", \"expect\": \"<regex>\"}",
+     "error": true
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "Thanks for the rejection notice. I'm also not going to submit that answer as written, because it has real problems I should fix first:  - The `store result entity` line is wrong. It targets the TNT with a selector that won't reliably match and uses `run scoreboard ...` as a sub-command, which isn't how `execute store` works here. The fuse needs to be copied from the score properly, e.g. `execut...",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "execute store result entity fuse"
+     },
+     "output": "# Command /execute store: usage [Minecraft 26.3] (part 2/5) /execute store result entity <target:entity(single entities)> <path:nbt_path> float <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> int <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> long <scale:double> -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> short <scale:double> -> execute ... /execute store result score <targets:score_holder> <objective:objective> -> execute ... /execute store result storage <target:resource_location> <path:nbt_path> byte <scale:double> -> execute ... /execute store result storage <target:resource_location> <path:nbt_path> double <scale:double> -> execute ... /execute store result storage <target:resource_location> <path:nbt_path> float <scale:double> -> execute ... /execute store result storage <target:resource_location> <path:nbt_path> int <scale:double> -> execute ...  # Command /execute store: usage [Minecraft 26.3] (part 1/5) /execute store result block <target:block_pos> <path:nbt_path> byte <scale:double> -> execute ... /execute store result block <target:block_pos> <path:nbt_path> double <scale:double> -> execute ... /execute store result block <target:block_pos> <path:nbt_path> float <scale:double> -> execute ... /execute store result block <target:block_pos> <path:nbt_path> int <scale:double> -> execute ... /execut...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "summon tnt fuse syntax"
+     },
+     "output": "# Change note: entity NBT fields changed since 1.20.4 (tnt_minecart...) [Minecraft 26.3] Applies to: tnt_minecart. Fields from 1.20.4 that no longer exist: CustomDisplayTile, FallDistance, TNTFuse. Fields in 26.3 that 1.20.4 didn't have: Team, data, explosion_power, explosion_speed_factor, fall_distance, fuse, invulnerable_time.  # Entity data (NBT) minecraft:tnt [Minecraft 26.3] Fields for /summon minecraft:tnt ~ ~ ~ {...} and /data on this entity. struct tnt {   fuse?: short  // Ticks until it explodes.   block_state?: #[id=block] string | FullBlockState  // Defaults to tnt.   explosion_power?: float 0..128   owner?: int[]  // The entity that primed this TNT. } Inherited from EntityBase: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, invulnerable_time?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, Team?, data?, TicksFrozen? struct FullBlockState {   id: #[id=block] string   properties?: <depends on mcdoc:block_states id> }  # Wiki: Commands/summon (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) - To summon a glowing Primed TNT 5 blocks forward, that will explode in 30 seconds but will not deal any damage to blocks or entities: - summon tnt ^ ^ ^5 {Glowing:true,fuse:600s,explosion_power:0.0f} - Bedrock Edition: - To summon a patrol captain pillager at the current position: - summon pillager ~ ~ ~ ~ ~ minecraft:s...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The search results confirm the key facts. TNT's `fuse` is a short in ticks, and `execute store result entity <target> <path> short <scale>` is valid. The summon example uses `fuse:600s`, which is the NBT short literal. That settles the design.  My earlier draft had problems, so I'll fix them. The pack function is the key piece: summon the TNT, tag it, then store the scoreboard value into its fu...",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "scoreboard objectives add tntfuse dummy",
+        "scoreboard players set Fuse tntfuse 80",
+        "scoreboard objectives add tntclock dummy",
+        "scoreboard players set Clock tntclock 0",
+        "setblock -50 153 -192 minecraft:repeating_command_block[facing=up]{auto:1b,Command:\"function tntspawner:tick\"}"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"TNT spawner with scoreboard fuse\"}}",
+         "data/tntspawner/function/tick.mcfunction": "scoreboard players add Clock tntclock 1\nexecute if score Clock tntclock matches 100.. run function tntspawner:spawn\n",
+         "data/tntspawner/function/spawn.mcfunction": "scoreboard players set Clock tntclock 0\nsummon minecraft:tnt -50 152 -192 {Tags:[\"tntspawned\"]}\nexecute store result entity @e[type=minecraft:tnt,tag=tntspawned,limit=1] fuse short 1 run scoreboard players get Fuse tntfuse\ntag @e[type=minecraft:tnt,tag=tntspawned] remove tntspawned\n"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "tntfuse"
+       },
+       {
+        "cmd": "scoreboard players get Fuse tntfuse",
+        "expect": "80"
+       },
+       "execute if block -50 153 -192 minecraft:repeating_command_block"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 4,
+  "query": 1,
+  "try": 0,
+  "submit": 2
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add tntfuse dummy",
+   "scoreboard players set Fuse tntfuse 80",
+   "scoreboard objectives add tntclock dummy",
+   "scoreboard players set Clock tntclock 0",
+   "setblock -50 153 -192 minecraft:repeating_command_block[facing=up]{auto:1b,Command:\"function tntspawner:tick\"}"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"TNT spawner with scoreboard fuse\"}}",
+    "data/tntspawner/function/tick.mcfunction": "scoreboard players add Clock tntclock 1\nexecute if score Clock tntclock matches 100.. run function tntspawner:spawn\n",
+    "data/tntspawner/function/spawn.mcfunction": "scoreboard players set Clock tntclock 0\nsummon minecraft:tnt -50 152 -192 {Tags:[\"tntspawned\"]}\nexecute store result entity @e[type=minecraft:tnt,tag=tntspawned,limit=1] fuse short 1 run scoreboard players get Fuse tntfuse\ntag @e[type=minecraft:tnt,tag=tntspawned] remove tntspawned\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r23\"",
+    "output": "Pack 'file/agent_r23' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add tntfuse dummy",
+    "output": "Created new objective [tntfuse]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set Fuse tntfuse 80",
+    "output": "Set [tntfuse] for Fuse to 80",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add tntclock dummy",
+    "output": "Created new objective [tntclock]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set Clock tntclock 0",
+    "output": "Set [tntclock] for 0 entities to 0",
+    "status": "parsed"
+   },
+   {
+    "command": "setblock -50 153 -192 minecraft:repeating_command_block[facing=up]{auto:1b,Command:\"function tntspawner:tick\"}",
+    "output": "Changed the block at -50, 153, -192",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 15.7,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "tntfuse"
+   },
+   "passed": true,
+   "output": "There are 2 objective(s): [tntclock], [tntfuse]"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get Fuse tntfuse",
+    "expect": "80"
+   },
+   "passed": true,
+   "output": "Fuse has 80 [tntfuse]"
+  },
+  {
+   "check": "execute if block -50 153 -192 minecraft:repeating_command_block",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "scoreboard objectives list",
+   "output": "There are 2 objective(s): [tntclock], [tntfuse]",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test failed",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "29ab24be76e78d0c62a5ab6af2ba00d14839e62e149fa0465d629fa235c18cac",
+   "cost": 0.00011608000000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 150,
+    "cache_creation_input_tokens": 158,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ea325eaf0b4ed7614cc1d7b873a91c3d76e9dc8b641a0717fce47457fccc7853",
+   "cost": 0.00053716,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 306,
+    "cache_creation_input_tokens": 2890,
+    "cache_read_input_tokens": 2251
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "5cb33bf886e902eb3e418bca985c7ac4ebc88638ef507030a03e9130d0fa96b4",
+   "cost": 0.000526935,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 839,
+    "cache_creation_input_tokens": 445,
+    "cache_read_input_tokens": 5141
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "91cf8b5e87095767a324374cf78aefc53e308eb00513d33aaf4f05d7ffb07b57",
+   "cost": 0.00039800999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 448,
+    "cache_creation_input_tokens": 942,
+    "cache_read_input_tokens": 5586
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ebb138cc76710832d78760abc4f05441104612f39fb8d5d2e814b921fd16cc53",
+   "cost": 0.00090168,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 858,
+    "cache_creation_input_tokens": 3256,
+    "cache_read_input_tokens": 6528
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.00248,
+ "cost_new": 0.00248,
+ "regraded": [
+  {
+   "reason": "26.3 reset left Tester's tags (fixed); stored answer re-applied and graded",
+   "old": {
+    "works": false,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

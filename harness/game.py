@@ -292,6 +292,7 @@ class Game:
                      ["minecraft:generic.max_health", "minecraft:generic.movement_speed"]):
             self.cmd(f"attribute Tester {attr} base reset" if self.is_new else
                      f"attribute Tester {attr} base set {20 if 'health' in attr else 0.1}")
+        self.remove_attribute_modifiers()
         self.cmd("deop Tester")
         self.cmd("whitelist off")
         # scoreboard, tags, teams, bossbars
@@ -300,7 +301,7 @@ class Game:
         for o in objs:
             self.cmd(f"scoreboard objectives remove {o}")
         tags = self.cmd("tag Tester list")
-        m = re.search(r"tags: (.*)$", tags)
+        m = re.search(r"tag(?:s|\(s\)): (.*)$", tags)  # 26.3 prints "tag(s):"
         if m:
             for t in m.group(1).split(", "):
                 self.cmd(f"tag Tester remove {t.strip()}")
@@ -332,6 +333,20 @@ class Game:
             if not probs:
                 return
         raise HarnessError(f"world still dirty after two resets: {probs}")
+
+    def remove_attribute_modifiers(self) -> None:
+        """Attribute modifiers survive `base reset`; remove every modifier Tester carries."""
+        import nbtlib
+        out = self.cmd("data get entity Tester attributes")
+        if ": " not in out or "[" not in out:
+            return
+        try:
+            attrs = nbtlib.parse_nbt(out.split("data: ", 1)[1])
+        except Exception:
+            return
+        for a in attrs:
+            for m in a.get("modifiers", []):
+                self.cmd(f"attribute Tester {a['id']} modifier remove {m['id']}")
 
     def settle_weather(self, timeout: float = 8.0) -> None:
         """Rain fades in/out over a few seconds; wait until the predicate agrees with `weather clear`."""
@@ -416,6 +431,9 @@ class Game:
             probs.append(f"objectives remain: {objs}")
         if teams:
             probs.append(f"teams remain: {teams}")
+        tags = self.cmd("tag Tester list")
+        if "no tags" not in tags:
+            probs.append(f"tags remain: {tags}")
         if self.storage_keys():
             probs.append(f"command storage not empty: {list(self.storage_keys())}")
         if self.gamerules() != self.baseline()["gamerules"]:

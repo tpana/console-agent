@@ -1,0 +1,91 @@
+{
+ "id": "r25",
+ "split": "test",
+ "source": "reddit",
+ "request": "every second, have each armor stand tagged tower hurt one random zombie within 8 blocks of it",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a function tag on the tick schedule. A scheduled function loops every 20 ticks, so it runs each second without running every tick.\n\nFor each tagged armor stand, a macro-free approach works: run as the armor stand, pick one random zombie within 8 blocks using `limit=1,sort=random`, and damage it.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"function tower:start\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Tower armor stands\\\",\\\"min_format\\\":[94,1],\\\"max_format\\\":[94,1]}}\",\"data/tower/function/start.mcfunction\":\"schedule function tower:loop 1t replace\",\"data/tower/function/loop.mcfunction\":\"execute as @e[type=minecraft:armor_stand,tag=tower] at @s run damage @n[type=minecraft:zombie,distance=..8,sort=random] 4 minecraft:magic by @s\\nschedule function tower:loop 20t replace\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"tower:start\\\"]}\"}}}\n```\n\nI haven't verified the `pack.mcmeta` version format against 26.1.2. If the pack fails to load, that field is the first thing to check.\n\nHow it works:\n- `tower:loop` runs once per second. Each pass it finds every armor stand tagged `tower` and, from that stand's position, targets one random zombie within 8 blocks.\n- The zombie takes 4 damage (2 hearts) of magic damage attributed to the armor stand. Change the `4` to adjust strength.\n- `minecraft:load` restarts the loop after a world or server reload, so it keeps running.\n- Tag a stand with `/tag <stand> add tower`, or summon one with `/summon armor_stand ~ ~ ~ {Tags:[\"tower\"]}`.\n\nOne caveat: `@n[type=zombie,...,sort=random]` returns a single entity, but `@n` sorts by nearest by default, so I set `sort=random` explicitly to override that. If no zombie is in range, the damage command just does nothing.\n\nDrowned and husks are separate entity types, so they aren't hit. Zombie villagers and zombified piglins are separate types too."
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function tower:start"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Tower armor stands\",\"min_format\":[94,1],\"max_format\":[94,1]}}",
+    "data/tower/function/start.mcfunction": "schedule function tower:loop 1t replace",
+    "data/tower/function/loop.mcfunction": "execute as @e[type=minecraft:armor_stand,tag=tower] at @s run damage @n[type=minecraft:zombie,distance=..8,sort=random] 4 minecraft:magic by @s\nschedule function tower:loop 20t replace",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"tower:start\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r25\"",
+    "output": "Pack 'file/agent_r25' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function tower:start",
+    "output": "Running function tower:start",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 9.2,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute positioned -60 151 -185 if entity @e[type=minecraft:zombie,distance=..9,nbt={Health:20.0f}]",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -60 151 -170 if entity @e[type=minecraft:zombie,distance=..1.5,nbt={Health:20.0f}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "53fb91c83572dfcd6eef9bd7b9bd216c3858302a4b4ab30d2fe515341035cded",
+   "cost": 0.0077275,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 752,
+    "cache_creation_input_tokens": 55,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.007727,
+ "cost_new": 0.007727
+}

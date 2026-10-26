@@ -34,23 +34,35 @@ function readStr (buf, off) { const [len, o] = readVarint(buf, off); return [buf
 // Network NBT (no root name): collect every string in DFS order, which for a text component gives
 // its visible text plus translation keys/arguments. Enough to regex-match messages in checks.
 function nbtStrings (buf) {
-  let o = 0; const out = []
+  // a network NBT text component (nameless root) -> [rendered text, bytes read]
+  let o = 0
   const u8 = () => buf[o++]; const u16 = () => { const v = buf.readUInt16BE(o); o += 2; return v }
   const i32 = () => { const v = buf.readInt32BE(o); o += 4; return v }
   const str = () => { const n = u16(); const s = buf.toString('utf8', o, o + n); o += n; return s }
   function payload (t) {
     switch (t) {
-      case 1: o += 1; break; case 2: o += 2; break; case 3: o += 4; break; case 4: o += 8; break
-      case 5: o += 4; break; case 6: o += 8; break
-      case 7: o += i32(); break
-      case 8: out.push(str()); break
-      case 9: { const et = u8(); const n = i32(); for (let i = 0; i < n; i++) payload(et); break }
-      case 10: for (;;) { const ct = u8(); if (ct === 0) break; str(); payload(ct) } break
-      case 11: o += 4 * i32(); break; case 12: o += 8 * i32(); break
+      case 1: o += 1; return null; case 2: o += 2; return null; case 3: o += 4; return null; case 4: o += 8; return null
+      case 5: o += 4; return null; case 6: o += 8; return null
+      // read the length first: in `o += i32()` the old o is read before i32() advances it
+      case 7: { const n = i32(); o += n; return null }
+      case 8: return str()
+      case 9: { const et = u8(); const n = i32(); const l = []; for (let i = 0; i < n; i++) l.push(payload(et)); return l }
+      case 10: { const c = {}; for (;;) { const ct = u8(); if (ct === 0) break; const k = str(); c[k] = payload(ct) } return c }
+      case 11: { const n = i32(); o += 4 * n; return null } case 12: { const n = i32(); o += 8 * n; return null }
     }
+    return null
   }
-  payload(u8())
-  return [out.join(''), o]
+  function render (c) {
+    if (c === null || c === undefined) return ''
+    if (typeof c === 'string') return c
+    if (Array.isArray(c)) return c.map(render).join('')
+    let s = c.text !== undefined ? render(c.text) : c[''] !== undefined ? render(c['']) : ''
+    if (c.translate) s += (c.fallback || c.translate) + (Array.isArray(c.with) ? ' ' + c.with.map(render).join(' ') : '')
+    if (Array.isArray(c.extra)) s += c.extra.map(render).join('')
+    return s
+  }
+  const t = u8()
+  return [render(payload(t)), o]
 }
 const fs = require('fs')
 const LOG = process.env.MC_CHAT_LOG
@@ -164,7 +176,7 @@ function start () {
         pkt = dlen > 0 ? zlib.inflateSync(pkt.subarray(o)) : pkt.subarray(o)
       }
       const [id, o2] = readVarint(pkt, 0)
-      try { handle(id, pkt.subarray(o2)) } catch (e) { console.log('[tester] packet error', e.message) }
+      try { handle(id, pkt.subarray(o2)) } catch (e) { console.log('[tester] packet error', e.message, process.env.MC_DEBUG ? 'id=' + id + ' ' + pkt.subarray(o2).toString('hex') : '') }
     }
   })
   sock.on('error', (e) => console.log('[tester] error', e.message))

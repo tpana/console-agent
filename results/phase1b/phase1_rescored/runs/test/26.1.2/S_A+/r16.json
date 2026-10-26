@@ -1,0 +1,86 @@
+{
+ "id": "r16",
+ "split": "test",
+ "source": "reddit",
+ "request": "make the zombie near me always be named after whoever is the closest player to it",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a data pack with a tick function that renames a zombie to its nearest player. I'll tag the zombie near Tester so only that one is affected (not all zombies).\n\nNaming via `data modify entity ... CustomName` needs a text component. To copy a player's name onto an entity, I can use a storage + macro, or an `execute store`-free approach: a macro function with the player's name from `data get entity @p`. Players have no `Name` field, but I can use a loot-table-free trick: the macro takes the name from a command storage populated by a player head/sign... Simpler: set the name using `/execute as <zombie> at @s run` ... `/data modify entity @s CustomName set value {selector:\"@p\"}`. A selector text component resolves to the nearest player's name dynamically, and since it runs with the zombie's position context, it evaluates `@p` relative to the zombie each time it's displayed — but resolution happens when the component is resolved on the entity, with the entity as the source. So it stays accurate if re-applied every tick.\n\nPlan:\n1. Tag the nearest zombie to Tester with `named_zombie`.\n2. Tick function: for each tagged zombie, set CustomName to a selector component `@p` and make the name visible.\n\nI'll write the tick function so that every tick the name is refreshed from the zombie's position.\n\nThe pack needs the `minecraft:tick` function tag, and I'll use pack format 101 or so for 26.1.2 (the version is unknown to me exactly; I'll use `min_format`/`max_format`-free `pack_format`).\n\n\n{\"type\":\"commands\",\"commands\":[\"tag @e[type=zombie,sort=nearest,limit=1] add named_zombie\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Zombie named after nearest player\\\",\\\"pack_format\\\":101,\\\"min_format\\\":101,\\\"max_format\\\":101}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"zombienames:tick\\\"]}\",\"data/zombienames/function/tick.mcfunction\":\"execute as @e[type=zombie,tag=named_zombie] at @s run function zombienames:rename\",\"data/zombienames/function/rename.mcfunction\":\"data modify entity @s CustomName set value {selector:\\\"@p\\\"}\\ndata modify entity @s CustomNameVisible set value 1b\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "tag @e[type=zombie,sort=nearest,limit=1] add named_zombie"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Zombie named after nearest player\",\"pack_format\":101,\"min_format\":101,\"max_format\":101}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"zombienames:tick\"]}",
+    "data/zombienames/function/tick.mcfunction": "execute as @e[type=zombie,tag=named_zombie] at @s run function zombienames:rename",
+    "data/zombienames/function/rename.mcfunction": "data modify entity @s CustomName set value {selector:\"@p\"}\ndata modify entity @s CustomNameVisible set value 1b"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r16\"",
+    "output": "Pack 'file/agent_r16' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "tag @e[type=zombie,sort=nearest,limit=1] add named_zombie",
+    "output": "Added tag 'named_zombie' to Zombie",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 11.9,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[type=minecraft:zombie,name=Tester]",
+   "output": "Test failed",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "75b7da8094db6177cef58507992baf19e39bebeaf0ef173049c64a4e62a4a634",
+   "cost": 0.0081125,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 793,
+    "cache_creation_input_tokens": 45,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.008112,
+ "cost_new": 0.008112
+}

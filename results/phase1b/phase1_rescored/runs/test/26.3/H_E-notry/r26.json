@@ -1,0 +1,237 @@
+{
+ "id": "r26",
+ "split": "test",
+ "source": "reddit",
+ "request": "when im wearing a helmet with the custom data RustyDivingMask and a chestplate with the custom data RustyAirTank, give me water breathing",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the current item component and NBT shape for custom_data, and how to detect equipment, before building this.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "custom_data item component"
+     },
+     "output": "# Item component minecraft:custom_data [Minecraft 26.3] Use in /give and item stacks as custom_data=<value>, e.g. item[minecraft:custom_data=...]; remove with !custom_data. custom_data = CustomDataMap | string struct CustomDataMap {   [string]: <depends on mcdoc:custom_data id> }  # Wiki: Data component format (7) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) - [Int] y: Y coordinate of the block entity. - [Int] z: Z coordinate of the block entity. - [NBT Compound / JSON Object] components: Optional map of data components that are not represented by additional fields. - See Data component format § List of components. - Additional tags depending on the block entity ID. See Block entity format. For example, if a chest was given to a player with the components minecraft:custom_data={foo:1} and minecraft:container=[{slot:0,item:{id:\"stone\"}}]], then placed the block on the ground, the block will be saved (omitting some fields) as: {id:\"minecraft:chest\", Items:[{count:1,id:\"minecraft:stone\",Slot:0b}], components:{\"minecraft:custom_data\":{foo:1}}} with minecraft:container saved as the Items tag, and minecraft:custom_data separated as it is not used by chest block entities. ## List of components  # Loot/item modifier function minecraft:set_custom_data [Minecraft 26.3] Use as {\"type\": \"minecraft:set_custom_data\", ...}. struct set_custom_data {   tag: CustomDataMap | string   condition?: Predicate | #[id=predicate] string } struct Cust...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "execute if items entity equipment slot"
+     },
+     "output": "# Command /execute if: usage [Minecraft 26.3] (part 2/5) /execute if data storage <source:resource_location> <path:nbt_path> /execute if data storage <source:resource_location> <path:nbt_path> -> execute ... /execute if dimension <dimension:dimension> /execute if dimension <dimension:dimension> -> execute ... /execute if entity <entities:entity(entities)> /execute if entity <entities:entity(entities)> -> execute ... /execute if function <name:function> -> execute ... /execute if items block <source:block_pos> <slots:slot_source> <item_predicate:item_predicate> /execute if items block <source:block_pos> <slots:slot_source> <item_predicate:item_predicate> -> execute ... /execute if items entity <source:entity(entities)> <slots:slot_source> <item_predicate:item_predicate> /execute if items entity <source:entity(entities)> <slots:slot_source> <item_predicate:item_predicate> -> execute ... /execute if loaded <pos:block_pos> /execute if loaded <pos:block_pos> -> execute ... /execute if predicate <predicate:loot_predicate>  # Command /execute if: usage [Minecraft 26.3] (part 4/5) /execute if score <target:score_holder> <targetObjective:objective> > <source:score_holder> <sourceObjective:objective> -> execute ... /execute if score <target:score_holder> <targetObjective:objective> >= <source:score_holder> <sourceObjective:objective> /execute if score <target:score_holder> <targetObjective:objective> >= <source:score_holder> <sourceObjective:objective> -> execute ... /execute if sco...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "A tick-based datapack function is the right approach here: a `minecraft:tick` function that checks both equipment slots for the custom data and grants the water breathing effect while both are present. Next I need to confirm the item predicate syntax for matching custom_data.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "item predicate custom_data nbt match"
+     },
+     "output": "# Item component minecraft:custom_data [Minecraft 26.3] Use in /give and item stacks as custom_data=<value>, e.g. item[minecraft:custom_data=...]; remove with !custom_data. custom_data = CustomDataMap | string struct CustomDataMap {   [string]: <depends on mcdoc:custom_data id> }  # Loot/item modifier function minecraft:set_custom_data [Minecraft 26.3] Use as {\"type\": \"minecraft:set_custom_data\", ...}. struct set_custom_data {   tag: CustomDataMap | string   condition?: Predicate | #[id=predicate] string } struct CustomDataMap {   [string]: <depends on mcdoc:custom_data id> } Predicate = LootCondition  # Loot/predicate condition minecraft:match_block [Minecraft 26.3] Use as {\"type\": \"minecraft:match_block\", ...}. struct match_block {   blocks?: string | [#[id=block] string]   state?: BlockPredicateState   nbt?: string | <depends on minecraft:block id>   components?: DataComponentExactPredicate  // Match exact data component values on the block entity.   predicates?: DataComponentPredicate  // Test data component values on the block entity. } struct BlockPredicateState {   [<depends on mcdoc:block_state_keys id>]: MinMaxBounds<indexed> } struct DataComponentExactPredicate {   [PersistentDataComponent]: <depends on minecraft:data_component id> } struct DataComponentPredicate {   [#[id=data_component_type] string]: <depends on minecraft:data_component_predicate id> | <depends on minecraft:data_component_existence_predicate id> }  # Item component minecraft:can_place_on [Minec...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "tick function tag minecraft:tick json"
+     },
+     "output": "# Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 3/3) Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Data pack file type function (.mcfunction) [Minecraft 26.3] Text file data/<namespace>/function/<path>.mcfunction: one command per line, no leading slash, # comments. Run with /function <namespace>:<path>. Macro lines start with $ and use $(key), called with /function ns:f {key:value} or `with storage ns:id`. Every-tick / on-load functions: list them in data/minecraft/tags/function/tick.json or load.json: {\"values\": [\"ns:f\"]}.  # Wiki: Function (Java Edition) (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) As mentioned above, functions can be grouped together using function tags. Functions in a tag get executed in the defined order, but only the first occurrence of the same function if it occurs multiple times. In addition, there are two function tags within the minecraft namespace that have special behavior: - Functions listed in the #minecraft:load tag run when the world is loaded, or when the server is started. Listed functions also run whenever the data pack is reloaded. - These functions run before the player joins the world, meaning any target selectors do not find players. Therefore, commands like /tellraw and /title do not appear for any player. - Functions listed in the #minecraft:tick tag run at the beginning o...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll write the datapack: a tick function that, for each player wearing the tagged helmet and chestplate, applies water breathing (a long duration, refreshed each tick), and clears it otherwise. The custom data check uses `equipment` predicates with `predicates` on `custom_data`, which I'll verify with the item predicate in the function, using `execute if items entity ... *` with an inline item ...",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get entity Tester SelectedItem",
+       "data get entity Tester equipment",
+       "execute if items entity Tester armor.head *[minecraft:custom_data~{RustyDivingMask:1b}]",
+       "execute if items entity Tester armor.chest *[minecraft:custom_data~{RustyAirTank:1b}]"
+      ]
+     },
+     "output": "> data get entity Tester SelectedItem  > data get entity Tester equipment Tester has the following entity data: {head: {components: {\"minecraft:custom_data\": {RustyDivingMask: 1b}}, count: 1, id: \"minecraft:leather_helmet\"}} > execute if items entity Tester armor.head *[minecraft:custom_data~{RustyDivingMask:1b}] Test passed. Count: 1 > execute if items entity Tester armor.chest *[minecraft:custom_data~{RustyAirTank:1b}] ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The helmet check passes, so the item predicate syntax works. Tester currently has the RustyDivingMask helmet but no RustyAirTank chestplate, which is expected. I'll build the datapack now.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"datapack enable \\\"file/rusty_diving\\\"\", \"function rusty:check\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Water breathing when wearing RustyDivingMask helmet and RustyAirTank chestplate\\\"}}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"rusty:check\\\"]}\", \"data/rusty/function/check.mcfunction\": \"execute as @a[gamemode=!spectator] if items entity @s armor.head *[minecraft:custom_data~{RustyDivingMask:1b}] if items entity @s armor.chest *[minecraft:custom_data~{RustyAirTank:1b}] run effect give @s minecraft:water_breathing 10 0 true\\n\"}}}, \"checks\": [\"execute if items entity Tester armor.head *[minecraft:custom_data~{RustyDivingMask:1b}]\", {\"cmd\": \"data get entity Tester equipment.head.components\", \"expect\": \"RustyDivingMask\"}]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 4,
+  "query": 1,
+  "try": 0,
+  "submit": 1
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "datapack enable \"file/rusty_diving\"",
+   "function rusty:check"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Water breathing when wearing RustyDivingMask helmet and RustyAirTank chestplate\"}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"rusty:check\"]}",
+    "data/rusty/function/check.mcfunction": "execute as @a[gamemode=!spectator] if items entity @s armor.head *[minecraft:custom_data~{RustyDivingMask:1b}] if items entity @s armor.chest *[minecraft:custom_data~{RustyAirTank:1b}] run effect give @s minecraft:water_breathing 10 0 true\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r26\"",
+    "output": "Pack 'file/agent_r26' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/rusty_diving\"",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "function rusty:check",
+    "output": "Running function rusty:check",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 8.9,
+ "self_checks": [
+  {
+   "check": "execute if items entity Tester armor.head *[minecraft:custom_data~{RustyDivingMask:1b}]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity Tester equipment.head.components",
+    "expect": "RustyDivingMask"
+   },
+   "passed": true,
+   "output": "Tester has the following entity data: {\"minecraft:custom_data\": {RustyDivingMask: 1b}}"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Found no elements matching active_effects",
+   "passed": true
+  },
+  {
+   "cmd": "item replace entity Tester armor.chest with minecraft:leather_chestplate[minecraft:custom_data={RustyAirTank:1b}]",
+   "output": "Replaced 1 slot(s) on Tester with [Leather Tunic]",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: 199, show_icon: 0b, id: \"minecraft:water_breathing\", show_particles: 0b}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "633dba558e2f088629932185f1348927754aa2bfe99e5f175d88942efdbefcd0",
+   "cost": 0.00010983000000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 136,
+    "cache_creation_input_tokens": 164,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d581f7c589e242b616f003fa42314031bd8bb71d032ccf9bfb5bfef19405363d",
+   "cost": 0.000523345,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 191,
+    "cache_creation_input_tokens": 3239,
+    "cache_read_input_tokens": 2257
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1358785906bff1c9e02f87509d9834e252fd4a3fc59ad4c3c9c21e45db75a8f5",
+   "cost": 0.00055986,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 387,
+    "cache_creation_input_tokens": 2488,
+    "cache_read_input_tokens": 5496
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "04a20d44883da27883ca266655104c4c018411460062ef08f4b23d17c80e3002",
+   "cost": 0.000402615,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 495,
+    "cache_creation_input_tokens": 599,
+    "cache_read_input_tokens": 7984
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001596,
+ "cost_new": 0.001596
+}

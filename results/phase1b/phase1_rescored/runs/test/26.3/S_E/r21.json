@@ -1,0 +1,298 @@
+{
+ "id": "r21",
+ "split": "test",
+ "source": "reddit",
+ "request": "start a 2 minute countdown i can see on the sidebar, and when it hits zero put a redstone block at -60 151 -192",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the pack format and the scoreboard sidebar syntax first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "scoreboard objectives list",
+       "data get entity @s Pos"
+      ]
+     },
+     "output": "> scoreboard objectives list There are no objectives > data get entity @s Pos Tester has the following entity data: [-63.5d, 151.0d, -191.5d]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll use a scoreboard that counts down 120 seconds in a function that reschedules itself every 20 ticks.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function cd:start"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"countdown\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/cd/function/start.mcfunction": "scoreboard objectives add countdown dummy {\"text\":\"Countdown\"}\nscoreboard objectives setdisplay sidebar countdown\nscoreboard players set Seconds countdown 120\nschedule function cd:tick 20t replace",
+        "data/cd/function/tick.mcfunction": "scoreboard players remove Seconds countdown 1\nexecute if score Seconds countdown matches 1.. run schedule function cd:tick 20t replace\nexecute if score Seconds countdown matches ..0 run setblock -60 151 -192 minecraft:redstone_block"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "scoreboard players get Seconds countdown",
+        "expect": "has 120"
+       }
+      ],
+      "fast_forward_ticks": 2420
+     },
+     "output": "data pack: loaded > function cd:start [parsed] Running function cd:start (ran 2420 ticks in 0.2s) check {\"cmd\": \"scoreboard players get Seconds countdown\", \"expect\": \"has 120\"}: FAIL (Seconds has 0 [Countdown]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The score reached 0 after the fast-forward, so the countdown ran (my check expected the starting value). I'll verify the block and the end state.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function cd:start"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"countdown\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/cd/function/start.mcfunction": "scoreboard objectives add countdown dummy {\"text\":\"Countdown\"}\nscoreboard objectives setdisplay sidebar countdown\nscoreboard players set Seconds countdown 120\nschedule function cd:tick 20t replace",
+        "data/cd/function/tick.mcfunction": "scoreboard players remove Seconds countdown 1\nexecute if score Seconds countdown matches 1.. run schedule function cd:tick 20t replace\nexecute if score Seconds countdown matches ..0 run setblock -60 151 -192 minecraft:redstone_block"
+       }
+      },
+      "checks": [
+       "execute if block -60 151 -192 minecraft:redstone_block",
+       {
+        "cmd": "scoreboard players get Seconds countdown",
+        "expect": "has 0 "
+       }
+      ],
+      "fast_forward_ticks": 2420
+     },
+     "output": "data pack: loaded > function cd:start [parsed] Running function cd:start (ran 2420 ticks in 0.2s) check \"execute if block -60 151 -192 minecraft:redstone_block\": PASS (Test passed) check {\"cmd\": \"scoreboard players get Seconds countdown\", \"expect\": \"has 0 \"}: PASS (Seconds has 0 [Countdown]) (sandbox reset; 2 tries left)",
+     "error": false
+    },
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function cd:start"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"countdown\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/cd/function/start.mcfunction": "scoreboard objectives add countdown dummy {\"text\":\"Countdown\"}\nscoreboard objectives setdisplay sidebar countdown\nscoreboard players set Seconds countdown 120\nschedule function cd:tick 20t replace",
+        "data/cd/function/tick.mcfunction": "scoreboard players remove Seconds countdown 1\nexecute if score Seconds countdown matches 1.. run schedule function cd:tick 20t replace\nexecute if score Seconds countdown matches ..0 run setblock -60 151 -192 minecraft:redstone_block"
+       }
+      },
+      "checks": [
+       "execute unless block -60 151 -192 minecraft:redstone_block",
+       {
+        "cmd": "scoreboard players get Seconds countdown",
+        "expect": "has 61 "
+       }
+      ],
+      "fast_forward_ticks": 1180
+     },
+     "output": "data pack: loaded > function cd:start [parsed] Running function cd:start (ran 1180 ticks in 0.2s) check \"execute unless block -60 151 -192 minecraft:redstone_block\": PASS (Test passed) check {\"cmd\": \"scoreboard players get Seconds countdown\", \"expect\": \"has 61 \"}: PASS (Seconds has 61 [Countdown]) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "Both runs behaved correctly, so I'm submitting.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\":\"commands\",\"commands\":[\"function cd:start\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"countdown\\\",\\\"min_format\\\":[121,0],\\\"max_format\\\":[121,0]}}\",\"data/cd/function/start.mcfunction\":\"scoreboard objectives add countdown dummy {\\\"text\\\":\\\"Countdown\\\"}\\nscoreboard objectives setdisplay sidebar countdown\\nscoreboard players set Seconds countdown 120\\nschedule function cd:tick 20t replace\",\"data/cd/function/tick.mcfunction\":\"scoreboard players remove Seconds countdown 1\\nexecute if score Seconds countdown matches 1.. run schedule function cd:tick 20t replace\\nexecute if score Seconds countdown matches ..0 run setblock -60 151 -192 minecraft:redstone_block\"}}},\"checks\":[\"execute unless block -60 151 -192 minecraft:redstone_block\",{\"cmd\":\"scoreboard players get Seconds countdown\",\"expect\":\"has 120 \"},{\"cmd\":\"scoreboard objectives list\",\"expect\":\"countdown\"}]}",
+      "checks": [
+       "execute unless block -60 151 -192 minecraft:redstone_block",
+       {
+        "cmd": "scoreboard players get Seconds countdown",
+        "expect": "has 120 "
+       },
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "countdown"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 1,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function cd:start"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"countdown\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/cd/function/start.mcfunction": "scoreboard objectives add countdown dummy {\"text\":\"Countdown\"}\nscoreboard objectives setdisplay sidebar countdown\nscoreboard players set Seconds countdown 120\nschedule function cd:tick 20t replace",
+    "data/cd/function/tick.mcfunction": "scoreboard players remove Seconds countdown 1\nexecute if score Seconds countdown matches 1.. run schedule function cd:tick 20t replace\nexecute if score Seconds countdown matches ..0 run setblock -60 151 -192 minecraft:redstone_block"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r21\"",
+    "output": "Pack 'file/agent_r21' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function cd:start",
+    "output": "Running function cd:start",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 23.2,
+ "self_checks": [
+  {
+   "check": "execute unless block -60 151 -192 minecraft:redstone_block",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get Seconds countdown",
+    "expect": "has 120 "
+   },
+   "passed": true,
+   "output": "Seconds has 120 [Countdown]"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "countdown"
+   },
+   "passed": false,
+   "output": "There are 1 objective(s): [Countdown]"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "(display slot sidebar)",
+   "output": "slots={'sidebar': 'countdown'}",
+   "passed": true
+  },
+  {
+   "cmd": "execute if block -60 151 -192 minecraft:redstone_block",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute if block -60 151 -192 minecraft:redstone_block",
+   "output": "Test passed",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "168f7c023952588e33693f49d3ab8ab505fbeb763c24cae7fb22ffea1a921214",
+   "cost": 0.0021647,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 149,
+    "cache_creation_input_tokens": 158,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ab52d5013ab2d67f6fd2311d75fa123dd90e37f07beca5d12015a71c4d0c2c66",
+   "cost": 0.009193,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 478,
+    "cache_creation_input_tokens": 1647,
+    "cache_read_input_tokens": 2875
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "79e798d4d90fbb6311afd613b25ba85b78776cb27db6bd970350d6020ce34859",
+   "cost": 0.011762700000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 975,
+    "cache_creation_input_tokens": 621,
+    "cache_read_input_tokens": 4522
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "07aa7843f7c792f8cde807078b4a08dbb9fdd3455071b9608847794a94f5da1a",
+   "cost": 0.0095423,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 565,
+    "cache_creation_input_tokens": 1348,
+    "cache_read_input_tokens": 5143
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.032663,
+ "cost_new": 0.032663
+}

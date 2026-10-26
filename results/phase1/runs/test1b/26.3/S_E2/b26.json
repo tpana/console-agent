@@ -1,0 +1,374 @@
+{
+ "id": "b26",
+ "split": "test1b",
+ "source": "reddit",
+ "request": "run say Pressed once each time someone steps onto the pressure plate at -60 151 -192, and not again until they step off and back on",
+ "version": "26.3",
+ "arm": "E2",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "last_try_passed": true,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "Let me look at what's at that position.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get block -60 151 -192",
+       "execute if block -60 151 -192 #minecraft:pressure_plates",
+       "execute if block -60 151 -192 air"
+      ]
+     },
+     "output": "> data get block -60 151 -192 The target block is not a block entity > execute if block -60 151 -192 #minecraft:pressure_plates Test passed > execute if block -60 151 -192 air Test failed",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pressure plate advancement trigger or powered state"
+     },
+     "output": "# Advancement trigger minecraft:tick [Minecraft 26.3] Use as {\"trigger\": \"minecraft:tick\", ...}. tick = template  # Advancement trigger minecraft:location [Minecraft 26.3] Use as {\"trigger\": \"minecraft:location\", ...}. location = template  # Advancement trigger minecraft:levitation [Minecraft 26.3] Use as {\"trigger\": \"minecraft:levitation\", ...}. levitation = template  # Advancement trigger minecraft:impossible [Minecraft 26.3] Use as {\"trigger\": \"minecraft:impossible\", ...}. impossible = template  # Advancement trigger minecraft:voluntary_exile [Minecraft 26.3] Use as {\"trigger\": \"minecraft:voluntary_exile\", ...}. voluntary_exile = template",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Let me check what kind of plate it is and its state.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute if block -60 151 -192 minecraft:stone_pressure_plate",
+       "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false]",
+       "execute if block -60 151 -192 minecraft:oak_pressure_plate",
+       "execute if block -60 151 -192 minecraft:heavy_weighted_pressure_plate",
+       "execute if block -60 151 -192 minecraft:light_weighted_pressure_plate"
+      ]
+     },
+     "output": "> execute if block -60 151 -192 minecraft:stone_pressure_plate Test passed > execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] Test passed > execute if block -60 151 -192 minecraft:oak_pressure_plate Test failed > execute if block -60 151 -192 minecraft:heavy_weighted_pressure_plate Test failed > execute if block -60 151 -192 minecraft:light_weighted_pressure_plate Test failed",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "schedule function pp:tick 1t"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"plate\",\"min_format\":1,\"max_format\":2147483647}}",
+        "data/pp/function/tick.mcfunction": "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true] unless data storage pp:state {pressed:1b} run function pp:press\nexecute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] run data remove storage pp:state pressed\nschedule function pp:tick 1t",
+        "data/pp/function/press.mcfunction": "data modify storage pp:state pressed set value 1b\nsay Pressed once"
+       }
+      },
+      "test_steps": [
+       "setblock -60 151 -192 minecraft:stone_pressure_plate[powered=true]"
+      ],
+      "fast_forward_ticks": 10,
+      "checks": [
+       {
+        "cmd": "data get storage pp:state pressed",
+        "expect": "1"
+       }
+      ]
+     },
+     "output": "data pack: loaded > schedule function pp:tick 1t [parsed] Scheduled function 'pp:tick' in 1 tick(s) at gametime 991590 test step > setblock -60 151 -192 minecraft:stone_pressure_plate[powered=true] [parsed] Changed the block at -60, 151, -192 (ran 10 ticks in 0.1s) check {\"cmd\": \"data get storage pp:state pressed\", \"expect\": \"1\"}: PASS (Storage pp:state has the following contents: 1b) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "A manually powered plate with no entity on it will unpower itself, so this test is only partly meaningful. I'll test the real flow with an entity stepping on and off.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "schedule function pp:tick 1t"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"plate\",\"min_format\":1,\"max_format\":2147483647}}",
+        "data/pp/function/tick.mcfunction": "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true] unless data storage pp:state {pressed:1b} run function pp:press\nexecute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] run data remove storage pp:state pressed\nschedule function pp:tick 1t",
+        "data/pp/function/press.mcfunction": "data modify storage pp:state pressed set value 1b\nsay Pressed once\nscoreboard players add #t dbg 1"
+       }
+      },
+      "test_steps": [
+       "scoreboard objectives add dbg dummy",
+       "summon minecraft:pig -60 151.2 -192 {NoAI:1b,Tags:[\"p\"],PersistenceRequired:1b}"
+      ],
+      "fast_forward_ticks": 60,
+      "checks": [
+       {
+        "cmd": "scoreboard players get #t dbg",
+        "expect": "has 1 "
+       }
+      ]
+     },
+     "output": "data pack: loaded > schedule function pp:tick 1t [parsed] Scheduled function 'pp:tick' in 1 tick(s) at gametime 991718 test step > scoreboard objectives add dbg dummy [parsed] Created new objective [dbg] test step > summon minecraft:pig -60 151.2 -192 {NoAI:1b,Tags:[\"p\"],PersistenceRequired:1b} [parsed] Summoned new Pig (ran 60 ticks in 0.1s) check {\"cmd\": \"scoreboard players get #t dbg\", \"expect\": \"has 1 \"}: PASS (#t has 1 [dbg]) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "Fired exactly once over 60 ticks while the pig stood on the plate. I'll submit.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "schedule function pp:tick 1t"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"plate\",\"min_format\":1,\"max_format\":2147483647}}",
+         "data/pp/function/tick.mcfunction": "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true] unless data storage pp:state {pressed:1b} run function pp:press\nexecute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] run data remove storage pp:state pressed\nschedule function pp:tick 1t",
+         "data/pp/function/press.mcfunction": "data modify storage pp:state pressed set value 1b\nsay Pressed once"
+        }
+       }
+      },
+      "test_steps": [
+       "summon minecraft:pig -60 151.2 -192 {NoAI:1b,PersistenceRequired:1b}"
+      ],
+      "fast_forward_ticks": 60,
+      "checks": [
+       {
+        "cmd": "data get storage pp:state pressed",
+        "expect": "1b"
+       },
+       "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 2,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "schedule function pp:tick 1t"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"plate\",\"min_format\":1,\"max_format\":2147483647}}",
+    "data/pp/function/tick.mcfunction": "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true] unless data storage pp:state {pressed:1b} run function pp:press\nexecute if block -60 151 -192 minecraft:stone_pressure_plate[powered=false] run data remove storage pp:state pressed\nschedule function pp:tick 1t",
+    "data/pp/function/press.mcfunction": "data modify storage pp:state pressed set value 1b\nsay Pressed once"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_b26\"",
+    "output": "Pack 'file/agent_b26' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "schedule function pp:tick 1t",
+    "output": "Scheduled function 'pp:tick' in 1 tick(s) at gametime 1050730",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 25.1,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -60 151 -192",
+   "output": "Teleported Tester to -59.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /Pressed/",
+   "output": "chat: Pressed once",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /Pressed/",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "time query gametime",
+   "output": "The game time is 1050831 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -60 151 -192",
+   "output": "Teleported Tester to -59.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /Pressed/",
+   "output": "chat: Pressed once",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "submitted_test": {
+  "test_steps": [
+   "summon minecraft:pig -60 151.2 -192 {NoAI:1b,PersistenceRequired:1b}"
+  ],
+  "fast_forward_ticks": 60,
+  "checks": [
+   {
+    "cmd": "data get storage pp:state pressed",
+    "expect": "1b"
+   },
+   "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true]"
+  ]
+ },
+ "self_tested": true,
+ "self_test": {
+  "self_tested": true,
+  "seconds": 1.5,
+  "checks": [
+   {
+    "check": {
+     "cmd": "data get storage pp:state pressed",
+     "expect": "1b"
+    },
+    "passed": true,
+    "output": "Storage pp:state has the following contents: 1b"
+   },
+   {
+    "check": "execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true]",
+    "passed": true,
+    "output": "Test passed"
+   }
+  ],
+  "log": [
+   "data pack: loaded",
+   "> schedule function pp:tick 1t [parsed] Scheduled function 'pp:tick' in 1 tick(s) at gametime 992052",
+   "test step > summon minecraft:pig -60 151.2 -192 {NoAI:1b,PersistenceRequired:1b} [parsed] Summoned new Pig",
+   "(ran 60 ticks in 0.1s)",
+   "check {\"cmd\": \"data get storage pp:state pressed\", \"expect\": \"1b\"}: PASS (Storage pp:state has the following contents: 1b)",
+   "check \"execute if block -60 151 -192 minecraft:stone_pressure_plate[powered=true]\": PASS (Test passed)"
+  ]
+ },
+ "selftest_seconds": 1.5,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "324feb1fef5675ea5bc7775bab8e8085b98b761137f6a95073b70acc20eb96dc",
+   "cost": 0.0024093,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 167,
+    "cache_creation_input_tokens": 157,
+    "cache_read_input_tokens": 3388
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c1649597327c4b53f2e964a518367d3a793bd4cb745552be5648013604abf3c8",
+   "cost": 0.0040375,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 217,
+    "cache_creation_input_tokens": 602,
+    "cache_read_input_tokens": 3545
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "f0cd9d1dc3db7d6e52aaff4377b68abc4b013456046840e176c96c2f93a00a26",
+   "cost": 0.0074727,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 600,
+    "cache_creation_input_tokens": 420,
+    "cache_read_input_tokens": 4147
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "2f2ee1e737c9b4caaecc83e077f7781b2ee3fb9048bdebcbde99de3368bf2d29",
+   "cost": 0.0081872,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 567,
+    "cache_creation_input_tokens": 821,
+    "cache_read_input_tokens": 4567
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d448f18a68c88124f1d65b5cc88160d6acbf3db72d015f3a40fdcfd8b8608ecd",
+   "cost": 0.0078968,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 527,
+    "cache_creation_input_tokens": 832,
+    "cache_read_input_tokens": 5388
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.030004,
+ "cost_new": 0.030004,
+ "regraded": [
+  {
+   "reason": "stand-in client dropped every message containing an NBT int array (entity hover with uuid: selector names, death messages); fixed in servers/vclient/tester.js; stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

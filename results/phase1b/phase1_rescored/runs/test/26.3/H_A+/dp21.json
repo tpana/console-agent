@@ -1,0 +1,109 @@
+{
+ "id": "dp21",
+ "split": "test",
+ "source": "datapack",
+ "request": "when a player dies, show them a title that says You died!",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "This needs a persistent behavior: whenever a player dies, show a title. A data pack with a function triggered by a scoreboard objective on the deathCount stat is the standard vanilla approach. The `deathCount` criterion exists in 26.3 and increments on death.\n\nPlan: a scoreboard objective `deaths` using criterion `deathCount`. A function tag `minecraft:tick` runs each tick: for every player whose `deaths` score is greater than a stored value, show the title and update the stored value. Simpler: use the `deathCount` criterion with a per-player tracking objective `lastdeath`. Each tick, compare `deaths` to `lastdeath`; if different, show title and sync.\n\nPack files:\n\n- `pack.mcmeta` with pack_format for 26.3 data packs. I'll use format 82 for the data pack format used by recent versions. To be safe I'll set `min_format` and `max_format` widely around the current version.\n\nThe setup function `on_load` creates objectives and runs on reload via `minecraft:load`. The tick function checks each player.\n\nCommands to run now: `scoreboard objectives add deaths deathCount` and `scoreboard objectives add lastdeath dummy` are created in the load function, so I'll run them directly as well, using `reload` is not needed since the pack is reloaded by the system.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add deaths deathCount\", \"scoreboard objectives add lastdeath dummy\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Death title on death\\\",\\\"min_format\\\":[82,0],\\\"max_format\\\":[82,0]}}\", \"data/deathtitle/function/load.mcfunction\": \"scoreboard objectives add deaths deathCount\\nscoreboard objectives add lastdeath dummy\", \"data/deathtitle/function/tick.mcfunction\": \"execute as @a unless score @s lastdeath = @s deaths run function deathtitle:on_death\", \"data/deathtitle/function/on_death.mcfunction\": \"title @s title {\\\"text\\\":\\\"You died!\\\",\\\"color\\\":\\\"red\\\",\\\"bold\\\":true}\\nscoreboard players operation @s lastdeath = @s deaths\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"deathtitle:load\\\"]}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"deathtitle:tick\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add deaths deathCount",
+   "scoreboard objectives add lastdeath dummy"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Death title on death\",\"min_format\":[82,0],\"max_format\":[82,0]}}",
+    "data/deathtitle/function/load.mcfunction": "scoreboard objectives add deaths deathCount\nscoreboard objectives add lastdeath dummy",
+    "data/deathtitle/function/tick.mcfunction": "execute as @a unless score @s lastdeath = @s deaths run function deathtitle:on_death",
+    "data/deathtitle/function/on_death.mcfunction": "title @s title {\"text\":\"You died!\",\"color\":\"red\",\"bold\":true}\nscoreboard players operation @s lastdeath = @s deaths",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"deathtitle:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"deathtitle:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp21\"",
+    "output": "Pack 'file/agent_dp21' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add deaths deathCount",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add lastdeath dummy",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 2.0,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: You died/",
+   "output": "chat: death.attack.genericKill Tester | title: You died!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "a0ff8d5959ebc4326ae5fd8ac8cb752d24c75ff930806dbc71ba328603c74450",
+   "cost": 0.00042916499999999996,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 836,
+    "cache_creation_input_tokens": 37,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000429,
+ "cost_new": 0,
+ "regraded": [
+  {
+   "reason": "stand-in client dropped every message containing an NBT int array (entity hover with uuid: selector names, death messages); fixed in servers/vclient/tester.js; stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}

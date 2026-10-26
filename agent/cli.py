@@ -48,7 +48,10 @@ def split_arm(a: str) -> tuple[str, str]:
 
 
 def instances(version: str) -> list[int]:
-    return [0] + list(range(1, len(load_config()["versions"][version].get("instances", [])) + 1))
+    import os
+    every = [0] + list(range(1, len(load_config()["versions"][version].get("instances", [])) + 1))
+    only = os.environ.get("P1_INSTANCES")  # e.g. "1": use only the second server (the other is busy)
+    return [i for i in every if str(i) in only.split(",")] if only else every
 
 
 def run_jobs(jobs: list[tuple], label: str, budget: float, force: bool = False) -> dict:
@@ -242,6 +245,64 @@ def do_tiers(tiers: list[int], budget: float) -> None:
     run_jobs(jobs, "test", budget)
 
 
+# ---------------------------------------------------------------- Phase 1b
+FREEZE1B = ROOT / "results/phase1b/freeze.json"
+TIER1B = ["S/E2", "S/D+", "H/E2"]
+TIER2B = ["S/E2-lean"]
+LABEL1B = "test1b"
+
+
+def freeze1b(spec: str) -> dict:
+    """spec: arm=dev label,... The dev records give the per-arm average cost used for budget admission."""
+    import hashlib
+    files = sorted((ROOT / "prompts/phase1b").glob("*")) + [ROOT / p for p in
+             ("agent/loop2.py", "agent/tools2.py", "agent/search.py", "agent/tools.py", "agent/loop.py", "agent/run.py")]
+    arms = {}
+    for part in spec.split(","):
+        arm, label = part.split("=")
+        recs = [r for r in load_records(label) if f"{r['model_key']}/{r['arm']}" == arm]
+        arms[arm] = {"dev_label": label, **arm_stats(recs)}
+    out = {"frozen_at": time.strftime("%Y-%m-%d %H:%M"), "hashes": {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()
+                                                                    for f in files},
+           "phase1b_config": load_config()["phase1b"], "dev_arms": arms}
+    FREEZE1B.write_text(json.dumps(out, indent=1))
+    log(f"froze phase 1b: {json.dumps({a: round(v.get('avg_cost', 0), 4) for a, v in arms.items()})}")
+    return out
+
+
+def lean_subset() -> list:
+    """Tier 2: 40 test requests stratified by source (fixed seed)."""
+    reqs = load_split("p1btest")
+    rng = random.Random(1026)
+    out = []
+    for src in sorted({r.source for r in reqs}):
+        pool = sorted([r for r in reqs if r.source == src], key=lambda r: r.id)
+        out += rng.sample(pool, round(40 * len(pool) / len(reqs)))
+    return sorted(out, key=lambda r: r.id)
+
+
+def do_tiers1b(budget: float, tiers: list[int]) -> None:
+    fz = json.loads(FREEZE1B.read_text())
+    remaining = budget - llm.spent() - llm.p1cfg()["reserve_usd"]
+    jobs, admitted = [], []
+    for t in tiers:
+        for a in (TIER1B if t == 1 else TIER2B):
+            reqs = lean_subset() if t == 2 else load_split("p1btest")
+            todo = [r for r in reqs if not record_path(LABEL1B, "26.3", *split_arm(a), r.id).exists()]
+            proj = fz["dev_arms"][a]["avg_cost"] * len(todo) * 1.3
+            if proj > remaining:
+                log(f"SKIP 1b tier {t} {a}: projected ${proj:.2f} > remaining ${remaining:.2f} (after the $1 reserve)")
+                fz.setdefault("skipped", []).append({"tier": t, "arm": a, "projected": proj, "remaining": remaining})
+                continue
+            remaining -= proj
+            admitted.append({"tier": t, "arm": a, "runs": len(todo), "projected": round(proj, 3)})
+            jobs += [(r, "26.3", *split_arm(a)) for r in reqs]
+    fz.setdefault("admitted", []).extend(admitted)
+    FREEZE1B.write_text(json.dumps(fz, indent=1))
+    log(f"1b: admitted {admitted}; left after projections ${remaining:.2f}")
+    run_jobs(jobs, LABEL1B, budget)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--budget-usd", type=float, default=None)
@@ -252,6 +313,8 @@ def main() -> None:
     ap.add_argument("--tiers", help="e.g. 1,2,3,4: admit in priority order, run together")
     ap.add_argument("--plan", action="store_true", help="recompute plan.json from pilot records")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--freeze1b", help="arm=dev label,...: write results/phase1b/freeze.json")
+    ap.add_argument("--tiers1b", help="1 or 1,2: Phase 1b test runs on harness/data/phase1b/test")
     a = ap.parse_args()
     budget = a.budget_usd if a.budget_usd is not None else llm.p1cfg()["budget_usd"]
     llm.verify_models()
@@ -266,6 +329,10 @@ def main() -> None:
         do_tier(a.tier, budget)
     if a.tiers:
         do_tiers([int(x) for x in a.tiers.split(",")], budget)
+    if a.freeze1b:
+        freeze1b(a.freeze1b)
+    if a.tiers1b:
+        do_tiers1b(budget, [int(x) for x in a.tiers1b.split(",")])
     if a.report:
         from .report import write_all
         write_all()

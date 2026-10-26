@@ -1,0 +1,283 @@
+{
+ "id": "dp20",
+ "split": "test",
+ "source": "datapack",
+ "request": "give each player one diamond whenever it starts raining",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need a data pack that detects the transition to rain and gives each player a diamond. I'll check the current weather and how the gamerules look first.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute if predicate {condition:\"minecraft:weather_check\",raining:true}",
+       "time query gametime"
+      ]
+     },
+     "output": "> execute if predicate {condition:\"minecraft:weather_check\",raining:true} Failed to parse structure: No key type in MapLike[{condition:\"minecraft:weather_check\",raining:1b}]...ning:true}<--[HERE] > time query gametime The game time is 310530 tick(s)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The inline predicate syntax needs a different form, so I'll use a predicate file in the data pack instead. The tick function will track the previous rain state in a scoreboard.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "weather clear",
+       "weather rain"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"rain diamonds\",\"min_format\":[100,0],\"max_format\":[100,0],\"pack_format\":100}}",
+        "data/rd/predicate/raining.json": "{\"condition\":\"minecraft:weather_check\",\"raining\":true}",
+        "data/rd/function/load.mcfunction": "scoreboard objectives add rd_rain dummy\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+        "data/rd/function/tick.mcfunction": "execute if predicate rd:raining if score #rain rd_rain matches 0 run give @a minecraft:diamond 1\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"rd:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"rd:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if predicate rd:raining",
+       {
+        "cmd": "clear @s minecraft:diamond 0",
+        "expect": "1"
+       }
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:predicate: | >> Errors in element rd:raining: | java.lang.IllegalStateException: Failed to parse rd:raining from pack file/agent_try | Caused by: java.lang.IllegalStateException: No key type in MapLike[{\"condition\":\"minecraft:weather_check\",\"raining\":true}] | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > weather clear [parsed] Set the weather to clear > weather rain [parsed] Set the weather to rain (ran 40 ticks in 0.1s) check \"execute if predicate rd:raining\": FAIL (Can't find element 'rd:raining' in registry 'minecraft:predicate'...rd:raining<--[HERE]) check {\"cmd\": \"clear @s minecraft:diamond 0\", \"expect\": \"1\"}: FAIL () (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The key is now \"type\" rather than \"condition\".",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "weather clear",
+       "weather rain"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"rain diamonds\",\"min_format\":[100,0],\"max_format\":[100,0],\"pack_format\":100}}",
+        "data/rd/predicate/raining.json": "{\"type\":\"minecraft:weather_check\",\"raining\":true}",
+        "data/rd/function/load.mcfunction": "scoreboard objectives add rd_rain dummy\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+        "data/rd/function/tick.mcfunction": "execute if predicate rd:raining if score #rain rd_rain matches 0 run give @a minecraft:diamond 1\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"rd:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"rd:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if predicate rd:raining",
+       "execute if entity @s[nbt={Inventory:[{id:\"minecraft:diamond\",count:1}]}]"
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: loaded > weather clear [parsed] Set the weather to clear > weather rain [parsed] Set the weather to rain (ran 40 ticks in 0.1s) check \"execute if predicate rd:raining\": PASS (Test passed) check \"execute if entity @s[nbt={Inventory:[{id:\\\"minecraft:diamond\\\",count:1}]}]\": PASS (Test passed. Count: 1) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "It works. I'll submit it.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "weather clear",
+        "weather rain"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"rain diamonds\",\"min_format\":[100,0],\"max_format\":[100,0],\"pack_format\":100}}",
+         "data/rd/predicate/raining.json": "{\"type\":\"minecraft:weather_check\",\"raining\":true}",
+         "data/rd/function/load.mcfunction": "scoreboard objectives add rd_rain dummy\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+         "data/rd/function/tick.mcfunction": "execute if predicate rd:raining if score #rain rd_rain matches 0 run give @a minecraft:diamond 1\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+         "data/minecraft/tags/function/load.json": "{\"values\":[\"rd:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"rd:tick\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if predicate rd:raining",
+       "execute if entity @s[nbt={Inventory:[{id:\"minecraft:diamond\",count:1}]}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 1,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "weather clear",
+   "weather rain"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"rain diamonds\",\"min_format\":[100,0],\"max_format\":[100,0],\"pack_format\":100}}",
+    "data/rd/predicate/raining.json": "{\"type\":\"minecraft:weather_check\",\"raining\":true}",
+    "data/rd/function/load.mcfunction": "scoreboard objectives add rd_rain dummy\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+    "data/rd/function/tick.mcfunction": "execute if predicate rd:raining if score #rain rd_rain matches 0 run give @a minecraft:diamond 1\nexecute if predicate rd:raining run scoreboard players set #rain rd_rain 1\nexecute unless predicate rd:raining run scoreboard players set #rain rd_rain 0",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"rd:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"rd:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp20\"",
+    "output": "Pack 'file/agent_dp20' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "weather clear",
+    "output": "Set the weather to clear",
+    "status": "parsed"
+   },
+   {
+    "command": "weather rain",
+    "output": "Set the weather to rain",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 22.0,
+ "self_checks": [
+  {
+   "check": "execute if predicate rd:raining",
+   "passed": false,
+   "output": ""
+  },
+  {
+   "check": "execute if entity @s[nbt={Inventory:[{id:\"minecraft:diamond\",count:1}]}]",
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "weather rain",
+   "output": "Set the weather to rain",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "aa5521c66532b6823f47e0c17e0b71d51885437e5c6e89f53c794cd9a770818c",
+   "cost": 0.0018510999999999998,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 127,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "13ff8c3923d09dc2299dc5381e20973a8baf8a66bd2130144f381d02edcee9d9",
+   "cost": 0.0073193,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 642,
+    "cache_creation_input_tokens": 254,
+    "cache_read_input_tokens": 2563
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a365403c5db038d68d4d8017e76cb8ae3de82b9eb5a6eb1def7f9a7c13b03391",
+   "cost": 0.0090597,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 620,
+    "cache_creation_input_tokens": 1028,
+    "cache_read_input_tokens": 2817
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "99415e6f5b6f4435644cb977fc410756c7a4a9958cb578269ea703fd4f90cfc0",
+   "cost": 0.0081725,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 576,
+    "cache_creation_input_tokens": 808,
+    "cache_read_input_tokens": 3845
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.026403,
+ "cost_new": 0.026403
+}

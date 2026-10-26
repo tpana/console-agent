@@ -109,7 +109,8 @@ def safety_net_retry(agent: dict, budget: float, errors: list[tuple[str, str]]) 
         msgs.append({"role": "user", "content": note})
     tools = agent["tools_obj"]
     tools.submitted = None
-    r = llm.call(agent["arm"], agent["model_key"], agent["system"], msgs, tool_defs(agent["variant"], only_submit=True), budget=budget)
+    submit_only = agent.get("submit_tools") or tool_defs(agent["variant"], only_submit=True)
+    r = llm.call(agent["arm"], agent["model_key"], agent["system"], msgs, submit_only, budget=budget)
     agent["calls"].append({k: r[k] for k in ("hash", "cost", "cached", "usage", "stop_reason")} | {"safety_net": True})
     msgs.append({"role": "assistant", "content": r["content"]})
     step = {"turn": "retry", "text": cut(r["text"], 400), "tools": []}

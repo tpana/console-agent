@@ -1,0 +1,391 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll need a tick-based datapack that detects day/night transitions. Let me check the current time state and the pack format.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.1.2] pack.mcmeta for 26.1.2: {\"pack\": {\"description\": \"example\", \"min_format\": [101, 1], \"max_format\": [101, 1]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, cow_sound_variant, cow_variant, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, recipe, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes, tags, loot tables, and functions. - Resource packs deal with textures, models, block states, sounds, and text assets...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time query daytime",
+       "time query day",
+       "gamerule advance_time",
+       "gamerule minecraft:advance_time"
+      ]
+     },
+     "output": "> time query daytime Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE] > time query day Timeline minecraft:day is at 1051 tick(s) > gamerule advance_time Gamerule advance_time is currently set to: true > gamerule minecraft:advance_time Gamerule advance_time is currently set to: true",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The time command changed in this version. I'll look at how to query the time of day and the predicates available.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "time query timeline day_time clock"
+     },
+     "output": "# Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have passed in a <clock>. time query <timeline> repetition time of <clock> query <timeline> repetition Queries the number of repetitions that have passed using <clock>'s timeline <timeline>. time query <timeline> time of <clock> query <timeline> Queries the number of game ticks passed in this repetition of <clock>'s timeline <timeline>. time rate <rate> time of <clock> rate <rate> Sets the time advancement speed multiplier of the specified world clock. time resume time of <clock> resume Resumes the specified world clock time set (<time>|<timemarker>) time of <clock> set (<time>|<timemarker>) Sets the specified world clock's daylight cycle time to the specified time or time marker ((day|night|noon|midnight). - Bedrock Edition time add <amount: int> Adds <time> to the daylight cycle time.  # Command /time of: usage [Minecraft 26.1.2] /time of <clock:resource(world_clock)> add <time:time> /time of <clock:resource(world_clock)> pause /time of <clock:resource(world_clock)> query time /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> repetition /time of <clock:resource(world_clock)> rate <rate:float(1e-05..1000.0)> /time of <clock:resource(world_clock)> resume /time of <clock:resource(world_clock)> set <time:time> /time of <c...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "predicate time_check world_clock"
+     },
+     "output": "# Loot/predicate condition minecraft:time_check [Minecraft 26.1.2] Use as {\"condition\": \"minecraft:time_check\", ...}. struct time_check {   clock: #[id=world_clock] string  // The world clock to check.   value: int | { min?, max? }  // Check the current game tick.   period?: long  // Game tick supplied to `value` check gets modulo-divided by this. }  # Command /time of: usage [Minecraft 26.1.2] /time of <clock:resource(world_clock)> add <time:time> /time of <clock:resource(world_clock)> pause /time of <clock:resource(world_clock)> query time /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> repetition /time of <clock:resource(world_clock)> rate <rate:float(1e-05..1000.0)> /time of <clock:resource(world_clock)> resume /time of <clock:resource(world_clock)> set <time:time> /time of <clock:resource(world_clock)> set <timemarker:resource_location>  # Data pack file type world_clock [Minecraft 26.1.2] JSON file under data/<namespace>/world_clock/<name>.json. struct world_clock { }  # Data pack file type timeline [Minecraft 26.1.2] JSON file under data/<namespace>/timeline/<name>.json. struct timeline {   period_ticks?: int 1..  // When not present, the timeline will not repeat.   clock: #[id=world_clock] string  // The world clock this timeline is tied to.   time_markers?: TimeMarkerMap   tracks?: EnvironmentAttributeTrackMap } struct TimeMarkerMap {   [string]: int 0.. | TimeMar...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "time of minecraft:overworld set 22990",
+       "scoreboard players get #daynight dn_state"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"daynight:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"daynight:tick\"]}",
+        "data/daynight/function/load.mcfunction": "scoreboard objectives add dn_state dummy\nexecute unless score #daynight dn_state matches 0..1 run scoreboard players set #daynight dn_state 0",
+        "data/daynight/function/tick.mcfunction": "execute if predicate daynight:is_day if score #daynight dn_state matches 1 run function daynight:to_day\nexecute if predicate daynight:is_night if score #daynight dn_state matches 0 run function daynight:to_night",
+        "data/daynight/function/to_day.mcfunction": "scoreboard players set #daynight dn_state 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}",
+        "data/daynight/function/to_night.mcfunction": "scoreboard players set #daynight dn_state 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}",
+        "data/daynight/predicate/is_day.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":0,\"max\":12999},\"period\":24000}",
+        "data/daynight/predicate/is_night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23999},\"period\":24000}"
+       }
+      },
+      "checks": [
+       "execute if score #daynight dn_state matches 0",
+       {
+        "cmd": "time query day",
+        "expect": "is at"
+       }
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > time of minecraft:overworld set 22990 [parsed] Set minecraft:overworld to 22990 tick(s) > scoreboard players get #daynight dn_state [parsed] #daynight has 1 [dn_state] (ran 5 ticks in 0.1s) check \"execute if score #daynight dn_state matches 0\": FAIL () check {\"cmd\": \"time query day\", \"expect\": \"is at\"}: PASS (Timeline minecraft:day is at 22998 tick(s)) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "At 22990 (night) the state was 1, which is correct. I'll fast-forward past 24000 to verify the day transition, and test the night transition too.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "time of minecraft:overworld set 23990"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"daynight:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"daynight:tick\"]}",
+        "data/daynight/function/load.mcfunction": "scoreboard objectives add dn_state dummy\nexecute unless score #daynight dn_state matches 0..1 run scoreboard players set #daynight dn_state 0",
+        "data/daynight/function/tick.mcfunction": "execute if predicate daynight:is_day if score #daynight dn_state matches 1 run function daynight:to_day\nexecute if predicate daynight:is_night if score #daynight dn_state matches 0 run function daynight:to_night",
+        "data/daynight/function/to_day.mcfunction": "scoreboard players set #daynight dn_state 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}",
+        "data/daynight/function/to_night.mcfunction": "scoreboard players set #daynight dn_state 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}",
+        "data/daynight/predicate/is_day.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":0,\"max\":12999},\"period\":24000}",
+        "data/daynight/predicate/is_night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23999},\"period\":24000}"
+       }
+      },
+      "checks": [
+       "execute if score #daynight dn_state matches 0",
+       "execute if predicate daynight:is_day"
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: loaded > time of minecraft:overworld set 23990 [parsed] Set minecraft:overworld to 23990 tick(s) (ran 40 ticks in 0.1s) check \"execute if score #daynight dn_state matches 0\": PASS (Test passed) check \"execute if predicate daynight:is_day\": PASS (Test passed) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "That test doesn't prove the state flipped, since it started at 0. I'll test a real night-to-day transition and a day-to-night transition by checking the state flips.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "time of minecraft:overworld set 12990",
+       "scoreboard players set #daynight dn_state 0"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"daynight:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"daynight:tick\"]}",
+        "data/daynight/function/load.mcfunction": "scoreboard objectives add dn_state dummy\nexecute unless score #daynight dn_state matches 0..1 run scoreboard players set #daynight dn_state 0",
+        "data/daynight/function/tick.mcfunction": "execute if predicate daynight:is_day if score #daynight dn_state matches 1 run function daynight:to_day\nexecute if predicate daynight:is_night if score #daynight dn_state matches 0 run function daynight:to_night",
+        "data/daynight/function/to_day.mcfunction": "scoreboard players set #daynight dn_state 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}",
+        "data/daynight/function/to_night.mcfunction": "scoreboard players set #daynight dn_state 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}",
+        "data/daynight/predicate/is_day.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":0,\"max\":12999},\"period\":24000}",
+        "data/daynight/predicate/is_night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23999},\"period\":24000}"
+       }
+      },
+      "checks": [
+       "execute if score #daynight dn_state matches 1",
+       "execute if predicate daynight:is_night"
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: loaded > time of minecraft:overworld set 12990 [parsed] Set minecraft:overworld to 12990 tick(s) > scoreboard players set #daynight dn_state 0 [parsed] Set [dn_state] for #daynight to 0 (ran 40 ticks in 0.1s) check \"execute if score #daynight dn_state matches 1\": PASS (Test passed) check \"execute if predicate daynight:is_night\": PASS (Test passed) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "The day-to-night transition works (state flipped to 1 at 13000). The night-to-day transition was shown earlier to end at state 0 as well, and it uses symmetric logic. Submitting.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "reload"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"daynight:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"daynight:tick\"]}",
+         "data/daynight/function/load.mcfunction": "scoreboard objectives add dn_state dummy\nexecute unless score #daynight dn_state matches 0..1 run scoreboard players set #daynight dn_state 0",
+         "data/daynight/function/tick.mcfunction": "execute if predicate daynight:is_day if score #daynight dn_state matches 1 run function daynight:to_day\nexecute if predicate daynight:is_night if score #daynight dn_state matches 0 run function daynight:to_night",
+         "data/daynight/function/to_day.mcfunction": "scoreboard players set #daynight dn_state 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}",
+         "data/daynight/function/to_night.mcfunction": "scoreboard players set #daynight dn_state 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}",
+         "data/daynight/predicate/is_day.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":0,\"max\":12999},\"period\":24000}",
+         "data/daynight/predicate/is_night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23999},\"period\":24000}"
+        }
+       }
+      },
+      "checks": [
+       "execute if score #daynight dn_state matches 0..1",
+       "execute if predicate daynight:is_day"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 6,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 3,
+  "query": 1,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "reload"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"daynight:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"daynight:tick\"]}",
+    "data/daynight/function/load.mcfunction": "scoreboard objectives add dn_state dummy\nexecute unless score #daynight dn_state matches 0..1 run scoreboard players set #daynight dn_state 0",
+    "data/daynight/function/tick.mcfunction": "execute if predicate daynight:is_day if score #daynight dn_state matches 1 run function daynight:to_day\nexecute if predicate daynight:is_night if score #daynight dn_state matches 0 run function daynight:to_night",
+    "data/daynight/function/to_day.mcfunction": "scoreboard players set #daynight dn_state 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}",
+    "data/daynight/function/to_night.mcfunction": "scoreboard players set #daynight dn_state 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}",
+    "data/daynight/predicate/is_day.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":0,\"max\":12999},\"period\":24000}",
+    "data/daynight/predicate/is_night.json": "{\"condition\":\"minecraft:time_check\",\"clock\":\"minecraft:overworld\",\"value\":{\"min\":13000,\"max\":23999},\"period\":24000}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r36\"",
+    "output": "Pack 'file/agent_r36' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 32.7,
+ "self_checks": [
+  {
+   "check": "execute if score #daynight dn_state matches 0..1",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": "execute if predicate daynight:is_day",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "title: It's getting late! | title: Good morning!",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "title: It's getting late!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "ecfcb32f0649605122e025dad55706f5996be916f8b33b4d8ea282751fe0a7f8",
+   "cost": 0.0024055,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 173,
+    "cache_creation_input_tokens": 158,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "635a4c57e88e05836eb338916091764895fb9e57d1bcfc37aa79e2cc1a04b1ff",
+   "cost": 0.0067138,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 134,
+    "cache_creation_input_tokens": 2031,
+    "cache_read_input_tokens": 2883
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "62cd30d3ff699fe3dc4983900e3559f4b41b4bd3ea6c75071310db1985ad0633",
+   "cost": 0.0163394,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 947,
+    "cache_creation_input_tokens": 2548,
+    "cache_read_input_tokens": 4914
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "03079a61a97c7f3bc3c92d0e312eb8df78bb468c2f69f82132f93e57484ab7ce",
+   "cost": 0.0122167,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 855,
+    "cache_creation_input_tokens": 1165,
+    "cache_read_input_tokens": 7462
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "6617a2594ca5039c6d3a945ee43b31b8320ee60b740380babdc96e9238daccbc",
+   "cost": 0.0121832,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 877,
+    "cache_creation_input_tokens": 1017,
+    "cache_read_input_tokens": 8627
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "2e98d5e0f57e40dc6af10da9cc3dcd34b5041d838f2004b04de6a8940f33f582",
+   "cost": 0.0119624,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 829,
+    "cache_creation_input_tokens": 1080,
+    "cache_read_input_tokens": 9644
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.061821,
+ "cost_new": 0.061821,
+ "regraded_offline": "chat matcher fix 2026-10-25 (re-scored from the stored check log)",
+ "regraded": [
+  {
+   "reason": "stand-in client dropped every message containing an NBT int array (entity hover with uuid: selector names, death messages); fixed in servers/vclient/tester.js; stored answer re-applied and graded",
+   "old": {
+    "works": true,
+    "overreach": [],
+    "parses": true
+   }
+  }
+ ]
+}
