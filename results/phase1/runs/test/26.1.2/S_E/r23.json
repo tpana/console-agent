@@ -1,0 +1,325 @@
+{
+ "id": "r23",
+ "split": "test",
+ "source": "reddit",
+ "request": "spawn a primed tnt at -50 152 -192 every 5 seconds, and let me change its fuse with a scoreboard",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the TNT entity's fuse field and the pack format.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "primed tnt fuse entity NBT"
+     },
+     "output": "# Entity data (NBT) minecraft:tnt [Minecraft 26.1.2] Fields for /summon minecraft:tnt ~ ~ ~ {...} and /data on this entity. struct tnt {   fuse?: short  // Ticks until it explodes.   block_state?: { Name, Properties? }  // Defaults to tnt.   explosion_power?: float 0..128   owner?: int[]  // The entity that primed this TNT. } Inherited from EntityBase: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, data?, TicksFrozen?  # Change note: entity NBT fields changed since 1.20.4 (tnt_minecart...) [Minecraft 26.1.2] Applies to: tnt_minecart. Fields from 1.20.4 that no longer exist: CustomDisplayTile, FallDistance, TNTFuse. Fields in 26.1.2 that 1.20.4 didn't have: data, explosion_power, explosion_speed_factor, fall_distance, fuse.  # Entity data (NBT) minecraft:tnt_minecart [Minecraft 26.1.2] Fields for /summon minecraft:tnt_minecart ~ ~ ~ {...} and /data on this entity. struct tnt_minecart {   fuse?: int  // Ticks until it explodes.   explosion_power?: float 0..128   explosion_speed_factor?: float 0..128  // Controls the amount of added damage depending on the speed of the minecart. } Inherited from Minecart: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, data?, TicksFr...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack 26.1"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.1.2] pack.mcmeta for 26.1.2: {\"pack\": {\"description\": \"example\", \"min_format\": [101, 1], \"max_format\": [101, 1]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, cow_sound_variant, cow_variant, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, recipe, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes, tags, loot tables, and functions. - Resource packs deal with textures, models, block states, sounds, and text assets...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function tntspawn:load"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"TNT spawner\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"tntspawn:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"tntspawn:tick\"]}",
+        "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_fuse dummy \"TNT Fuse (ticks)\"\nscoreboard objectives add tnt_timer dummy\nexecute unless score #fuse tnt_fuse = #fuse tnt_fuse run scoreboard players set #fuse tnt_fuse 80\nexecute unless score #timer tnt_timer = #timer tnt_timer run scoreboard players set #timer tnt_timer 0\n",
+        "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_timer 1\nexecute if score #timer tnt_timer matches 100.. run function tntspawn:spawn\n",
+        "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_timer 0\nexecute store result storage tntspawn:data fuse int 1 run scoreboard players get #fuse tnt_fuse\nfunction tntspawn:summon with storage tntspawn:data\n",
+        "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+       }
+      },
+      "checks": [
+       "execute if score #fuse tnt_fuse matches 80",
+       "execute if score #timer tnt_timer matches 1..99",
+       "execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3]"
+      ],
+      "fast_forward_ticks": 110
+     },
+     "output": "data pack: loaded > function tntspawn:load [parsed] Running function tntspawn:load (ran 110 ticks in 0.1s) check \"execute if score #fuse tnt_fuse matches 80\": PASS (Test passed) check \"execute if score #timer tnt_timer matches 1..99\": PASS (Test passed) check \"execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3]\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "Next I'll check that changing the score changes the fuse of the spawned TNT.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function tntspawn:load",
+       "scoreboard players set #fuse tnt_fuse 200"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"TNT spawner\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"tntspawn:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"tntspawn:tick\"]}",
+        "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_fuse dummy \"TNT Fuse (ticks)\"\nscoreboard objectives add tnt_timer dummy\nexecute unless score #fuse tnt_fuse = #fuse tnt_fuse run scoreboard players set #fuse tnt_fuse 80\nexecute unless score #timer tnt_timer = #timer tnt_timer run scoreboard players set #timer tnt_timer 0\n",
+        "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_timer 1\nexecute if score #timer tnt_timer matches 100.. run function tntspawn:spawn\n",
+        "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_timer 0\nexecute store result storage tntspawn:data fuse int 1 run scoreboard players get #fuse tnt_fuse\nfunction tntspawn:summon with storage tntspawn:data\n",
+        "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3,nbt={fuse:101s}]"
+      ],
+      "fast_forward_ticks": 100
+     },
+     "output": "data pack: loaded > function tntspawn:load [parsed] Running function tntspawn:load > scoreboard players set #fuse tnt_fuse 200 [parsed] Set [TNT Fuse (ticks)] for #fuse to 200 (ran 100 ticks in 0.1s) check \"execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3,nbt={fuse:101s}]\": FAIL () (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "My guess of 101 for the remaining fuse may simply be off, so I'll check with a range instead.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function tntspawn:load",
+       "scoreboard players set #fuse tnt_fuse 200"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"TNT spawner\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"tntspawn:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"tntspawn:tick\"]}",
+        "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_fuse dummy \"TNT Fuse (ticks)\"\nscoreboard objectives add tnt_timer dummy\nexecute unless score #fuse tnt_fuse = #fuse tnt_fuse run scoreboard players set #fuse tnt_fuse 80\nexecute unless score #timer tnt_timer = #timer tnt_timer run scoreboard players set #timer tnt_timer 0\n",
+        "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_timer 1\nexecute if score #timer tnt_timer matches 100.. run function tntspawn:spawn\n",
+        "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_timer 0\nexecute store result storage tntspawn:data fuse int 1 run scoreboard players get #fuse tnt_fuse\nfunction tntspawn:summon with storage tntspawn:data\n",
+        "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3]",
+       {
+        "cmd": "data get entity @e[type=minecraft:tnt,limit=1] fuse",
+        "expect": "1\\d\\d|200"
+       }
+      ],
+      "fast_forward_ticks": 100
+     },
+     "output": "data pack: loaded > function tntspawn:load [parsed] Running function tntspawn:load > scoreboard players set #fuse tnt_fuse 200 [parsed] Set [TNT Fuse (ticks)] for #fuse to 200 (ran 100 ticks in 0.1s) check \"execute if entity @e[type=minecraft:tnt,x=-50,y=152,z=-192,distance=..3]\": PASS (Test passed. Count: 1) check {\"cmd\": \"data get entity @e[type=minecraft:tnt,limit=1] fuse\", \"expect\": \"1\\\\d\\\\d|200\"}: PASS (Primed TNT has the following entity data: 180s) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The result shows `180s`, so the fuse is applied correctly (200 minus the 20 ticks elapsed). I'll submit.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "function tntspawn:load"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"TNT spawner\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"tntspawn:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"tntspawn:tick\"]}",
+         "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_fuse dummy \"TNT Fuse (ticks)\"\nscoreboard objectives add tnt_timer dummy\nexecute unless score #fuse tnt_fuse = #fuse tnt_fuse run scoreboard players set #fuse tnt_fuse 80\nexecute unless score #timer tnt_timer = #timer tnt_timer run scoreboard players set #timer tnt_timer 0\n",
+         "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_timer 1\nexecute if score #timer tnt_timer matches 100.. run function tntspawn:spawn\n",
+         "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_timer 0\nexecute store result storage tntspawn:data fuse int 1 run scoreboard players get #fuse tnt_fuse\nfunction tntspawn:summon with storage tntspawn:data\n",
+         "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+        }
+       }
+      },
+      "checks": [
+       "execute if score #fuse tnt_fuse matches 80..",
+       "execute if score #timer tnt_timer matches 0..99"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function tntspawn:load"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"TNT spawner\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"tntspawn:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"tntspawn:tick\"]}",
+    "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_fuse dummy \"TNT Fuse (ticks)\"\nscoreboard objectives add tnt_timer dummy\nexecute unless score #fuse tnt_fuse = #fuse tnt_fuse run scoreboard players set #fuse tnt_fuse 80\nexecute unless score #timer tnt_timer = #timer tnt_timer run scoreboard players set #timer tnt_timer 0\n",
+    "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_timer 1\nexecute if score #timer tnt_timer matches 100.. run function tntspawn:spawn\n",
+    "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_timer 0\nexecute store result storage tntspawn:data fuse int 1 run scoreboard players get #fuse tnt_fuse\nfunction tntspawn:summon with storage tntspawn:data\n",
+    "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r23\"",
+    "output": "Pack 'file/agent_r23' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function tntspawn:load",
+    "output": "Running function tntspawn:load",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 29.1,
+ "self_checks": [
+  {
+   "check": "execute if score #fuse tnt_fuse matches 80..",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": "execute if score #timer tnt_timer matches 0..99",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "scoreboard objectives list",
+   "output": "There are 2 objective(s): [TNT Fuse (ticks)], [tnt_timer]",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test failed",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "67b4cc7ef587dced251cb6f035997218bcbf334a7baa630bcd5596527c1c7323",
+   "cost": 0.0020705,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 139,
+    "cache_creation_input_tokens": 160,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a8e86bd0cf91fc409d3f4388db62c3adcfb590f68c8234f882dc56bdb515cc9e",
+   "cost": 0.017499,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 959,
+    "cache_creation_input_tokens": 3045,
+    "cache_read_input_tokens": 2885
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "4b1d4de69098fad863dae614f5719f0c3077917a1ca47b863fcb81d375ee0cc9",
+   "cost": 0.011511,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 796,
+    "cache_creation_input_tokens": 1180,
+    "cache_read_input_tokens": 5930
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "eead9371ef3826bb62d5380774679d0b640d571b798b46963fd91ad1369fa85f",
+   "cost": 0.011619,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 840,
+    "cache_creation_input_tokens": 1000,
+    "cache_read_input_tokens": 7110
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "21bdaed6c106ada23eaab741f43d65154675a2c1c981c818f25071517333800c",
+   "cost": 0.0110265,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 742,
+    "cache_creation_input_tokens": 1115,
+    "cache_read_input_tokens": 8110
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.053726,
+ "cost_new": 0.053726
+}

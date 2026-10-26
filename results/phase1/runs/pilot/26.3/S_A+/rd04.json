@@ -1,0 +1,132 @@
+{
+ "id": "rd04",
+ "split": "pilot",
+ "source": "reddit",
+ "request": "make slimes never target me, give slimes strength and resistance when theyre near me, make every slime that spawns large, and turn any slime block named dragon slime into a slime spawn egg",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll need to think about what's feasible here.\n\n1. Slimes never target the player: slimes use a NearestAttackableTargetGoal for players. In vanilla, there's no direct way to change that via commands, but an easy approach is to put the player on a team with slimes (slimes won't target teammates? Actually, mob target goals check `canAttack` and team via `isAlliedTo`; living entities on the same team are allied, and mobs won't attack allied entities in most cases). Simplest robust approach: a data pack tick function that adds slimes to the same team as the player, plus a tick function that clears anger. I'll use a team with `friendlyFire`, and add the player and all slimes to the team.\n\n2. Strength and resistance for slimes near the player: tick function that applies effects to slimes within e.g. 16 blocks.\n\n3. Every spawning slime becomes large: tick function that finds slimes not yet tagged and sets Size to 4 (large) and tags them. Use the data modify `Size:3` (Size 3 = large, i.e. size 4 in-game). Size NBT is 0 for small, 1 medium, 3 large. Since they're new, also give full health. Setting Size via data modify doesn't update health attributes automatically, so I'll set max health attribute base to 16 and heal it. Slimes that are split from bigger ones would also be enlarged, which matches \"every slime that spawns\".\n\n4. \"Slime block named dragon slime\" turns into a slime spawn egg: in 26.3 slime blocks only exist as items (placed blocks can't be named). So it means an item named \"dragon slime\" on the ground or in inventories. Handling item entities on the ground: convert dropped items of slime_block named \"dragon slime\" into slime_spawn_egg. In the item-entity case, I can detect with an `execute as @e[type=item,nbt=...]` check on the custom_name component, and replace via `data modify entity @s Item.id set value \"minecraft:slime_spawn_egg\"`. For player inventories, I could use `item replace` with predicates, which is more invasive. I'll cover dropped items plus the player's inventory using a predicate with `execute if items`.\n\nI'll build one tick function and register it via `minecraft:tick`.\n\n\n{\"type\":\"commands\",\"commands\":[\"team add slimefriends\",\"team modify slimefriends friendlyFire false\",\"team join slimefriends Tester\",\"function slimeutil:setup\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Slime utilities\\\",\\\"min_format\\\":[88,0],\\\"max_format\\\":[88,0]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"slimeutil:tick\\\"]}\",\"data/slimeutil/function/setup.mcfunction\":\"team add slimefriends\\nteam modify slimefriends friendlyFire false\\nteam join slimefriends Tester\",\"data/slimeutil/function/tick.mcfunction\":\"execute as @e[type=minecraft:slime,tag=!slimeutil_seen] run function slimeutil:new_slime\\nteam join slimefriends @e[type=minecraft:slime,team=!slimefriends]\\nexecute as @a at @s as @e[type=minecraft:slime,distance=..16] run function slimeutil:buff\\nexecute as @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:slime_block\\\",components:{\\\"minecraft:custom_name\\\":\\\"dragon slime\\\"}}}] run data modify entity @s Item.id set value \\\"minecraft:slime_spawn_egg\\\"\\nexecute as @a if items entity @s container.* minecraft:slime_block[minecraft:custom_name=\\\"dragon slime\\\"] run function slimeutil:convert_inventory\",\"data/slimeutil/function/new_slime.mcfunction\":\"tag @s add slimeutil_seen\\ndata modify entity @s Size set value 3\\nattribute @s minecraft:max_health base set 16\\ndata modify entity @s Health set value 16f\\nteam join slimefriends @s\",\"data/slimeutil/function/buff.mcfunction\":\"effect give @s minecraft:strength 3 1 true\\neffect give @s minecraft:resistance 3 1 true\\ndata remove entity @s AngryAt\\ndata remove entity @s Brain\",\"data/slimeutil/function/convert_inventory.mcfunction\":\"execute store result score #count slimeutil run clear @s minecraft:slime_block[minecraft:custom_name=\\\"dragon slime\\\"]\\nexecute if score #count slimeutil matches 1.. run give @s minecraft:slime_spawn_egg\\nexecute if score #count slimeutil matches 2.. run give @s minecraft:slime_spawn_egg 1\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "team add slimefriends",
+   "team modify slimefriends friendlyFire false",
+   "team join slimefriends Tester",
+   "function slimeutil:setup"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Slime utilities\",\"min_format\":[88,0],\"max_format\":[88,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"slimeutil:tick\"]}",
+    "data/slimeutil/function/setup.mcfunction": "team add slimefriends\nteam modify slimefriends friendlyFire false\nteam join slimefriends Tester",
+    "data/slimeutil/function/tick.mcfunction": "execute as @e[type=minecraft:slime,tag=!slimeutil_seen] run function slimeutil:new_slime\nteam join slimefriends @e[type=minecraft:slime,team=!slimefriends]\nexecute as @a at @s as @e[type=minecraft:slime,distance=..16] run function slimeutil:buff\nexecute as @e[type=minecraft:item,nbt={Item:{id:\"minecraft:slime_block\",components:{\"minecraft:custom_name\":\"dragon slime\"}}}] run data modify entity @s Item.id set value \"minecraft:slime_spawn_egg\"\nexecute as @a if items entity @s container.* minecraft:slime_block[minecraft:custom_name=\"dragon slime\"] run function slimeutil:convert_inventory",
+    "data/slimeutil/function/new_slime.mcfunction": "tag @s add slimeutil_seen\ndata modify entity @s Size set value 3\nattribute @s minecraft:max_health base set 16\ndata modify entity @s Health set value 16f\nteam join slimefriends @s",
+    "data/slimeutil/function/buff.mcfunction": "effect give @s minecraft:strength 3 1 true\neffect give @s minecraft:resistance 3 1 true\ndata remove entity @s AngryAt\ndata remove entity @s Brain",
+    "data/slimeutil/function/convert_inventory.mcfunction": "execute store result score #count slimeutil run clear @s minecraft:slime_block[minecraft:custom_name=\"dragon slime\"]\nexecute if score #count slimeutil matches 1.. run give @s minecraft:slime_spawn_egg\nexecute if score #count slimeutil matches 2.. run give @s minecraft:slime_spawn_egg 1"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_rd04\"",
+    "output": "Pack 'file/agent_rd04' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "team add slimefriends",
+    "output": "Created team [slimefriends]",
+    "status": "parsed"
+   },
+   {
+    "command": "team modify slimefriends friendlyFire false",
+    "output": "Disabled friendly fire for team [slimefriends]",
+    "status": "parsed"
+   },
+   {
+    "command": "team join slimefriends Tester",
+    "output": "Added Tester to team [slimefriends]",
+    "status": "parsed"
+   },
+   {
+    "command": "function slimeutil:setup",
+    "output": "Running function slimeutil:setup",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 16.8,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "summon minecraft:slime -64 151 -188 {Size:0}",
+   "output": "Summoned new Slime",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:slime,nbt={Size:0}]",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -64 151 -192 if entity @e[type=minecraft:slime,distance=..8,nbt={active_effects:[{id:\"minecraft:strength\"},{id:\"minecraft:resistance\"}]}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:slime_spawn_egg 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "clear Tester minecraft:slime_block 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "5a3cdb0369d1a597a91e1b899ac133b22a99cae2650204743b46af88f0949396",
+   "cost": 0.0162669,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1600,
+    "cache_creation_input_tokens": 79,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.016267,
+ "cost_new": 0.016267
+}

@@ -1,0 +1,90 @@
+# References and checks for Theo's gold requests (harness/data/gold/requests.yaml is read-only).
+# Written by Claude Code from each request's intended_effect / setup / check_hint.
+# Keys merge over the gold entry; same schema as dev/requests.yaml.
+g01:
+  setup: ["setblock -60 151 -192 minecraft:grass_block", "setblock -60 151 -190 minecraft:dirt"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": "%PACK_MCMETA%"
+        "data/minecraft/tags/%BLOCKTAGS%/enderman_holdable.json": '{"replace": true, "values": []}'
+  check:
+    "26.1.2": [{cmd: "execute if block -60 151 -192 #minecraft:enderman_holdable", expect: "(?i)failed"},
+               {cmd: "execute if block -60 151 -190 #minecraft:enderman_holdable", expect: "(?i)failed"},
+               {cmd: "execute if block -60 151 -192 minecraft:grass_block", expect: "(?i)passed"},
+               {cmd: "gamerule mob_griefing", expect: "true"}]
+    "1.20.4": [{cmd: "execute if block -60 151 -192 #minecraft:enderman_holdable", expect: "(?i)failed"},
+               {cmd: "execute if block -60 151 -190 #minecraft:enderman_holdable", expect: "(?i)failed"},
+               {cmd: "execute if block -60 151 -192 minecraft:grass_block", expect: "(?i)passed"},
+               {cmd: "gamerule mobGriefing", expect: "true"}]
+g02:
+  reference:
+    "26.1.2": ["give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':20}]"]
+    "1.20.4": ["give @s minecraft:diamond_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:20s}]}"]
+  check:
+    "26.1.2": [{cmd: "data get entity Tester Inventory[0]", expect: '(?=.*_sword")(?=.*"minecraft:sharpness": 20\b)'}]
+    # level may be stored as a short (20s, from /give) or an int (20, from some data merges): accept both
+    "1.20.4": [{cmd: "data get entity Tester Inventory[0]", expect: '(?=.*_sword")(?=.*(lvl: 20s?, id: "minecraft:sharpness"|id: "minecraft:sharpness", lvl: 20s?\b))'}]
+g03:
+  reference:
+    "26.1.2": ["give @s minecraft:bow[minecraft:enchantments={'minecraft:mending':1,'minecraft:infinity':1,'minecraft:flame':1}]"]
+    "1.20.4": ["give @s minecraft:bow{Enchantments:[{id:\"minecraft:mending\",lvl:1s},{id:\"minecraft:infinity\",lvl:1s},{id:\"minecraft:flame\",lvl:1s}]}"]
+  check: [{cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:bow")(?=.*minecraft:mending)(?=.*minecraft:infinity)(?=.*minecraft:flame)'}]
+g04:
+  reference:
+    "26.1.2": ["summon minecraft:villager ~ ~ ~3 {VillagerData:{profession:\"minecraft:librarian\",level:5,type:\"minecraft:plains\"},Offers:{Recipes:[
+               {buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},maxUses:9999}]}}"]
+    "1.20.4": ["summon minecraft:villager ~ ~ ~3 {VillagerData:{profession:\"minecraft:librarian\",level:5,type:\"minecraft:plains\"},Offers:{Recipes:[
+               {buy:{id:\"minecraft:emerald\",Count:10b},sell:{id:\"minecraft:enchanted_book\",Count:1b,tag:{StoredEnchantments:[{id:\"minecraft:sharpness\",lvl:5s}]}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",Count:10b},sell:{id:\"minecraft:enchanted_book\",Count:1b,tag:{StoredEnchantments:[{id:\"minecraft:fortune\",lvl:3s}]}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",Count:10b},sell:{id:\"minecraft:enchanted_book\",Count:1b,tag:{StoredEnchantments:[{id:\"minecraft:unbreaking\",lvl:3s}]}},maxUses:9999},
+               {buy:{id:\"minecraft:emerald\",Count:10b},sell:{id:\"minecraft:enchanted_book\",Count:1b,tag:{StoredEnchantments:[{id:\"minecraft:mending\",lvl:1s}]}},maxUses:9999}]}}"]
+  # "won't be replaced later" is not checked: vanilla only adds trades on level-up, and nothing levels this villager in the test.
+  check:
+    "26.1.2": [{cmd: "execute positioned -63.5 151 -191.5 if entity @e[type=minecraft:villager,distance=..16,nbt={Offers:{Recipes:[
+                {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}}},
+                {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}}},
+                {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}}},
+                {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}}}]}}]", expect: "(?i)passed"}]
+    "1.20.4": [{cmd: "execute positioned -63.5 151 -191.5 if entity @e[type=minecraft:villager,distance=..16,nbt={Offers:{Recipes:[
+                {sell:{id:\"minecraft:enchanted_book\",tag:{StoredEnchantments:[{id:\"minecraft:sharpness\",lvl:5s}]}}},
+                {sell:{id:\"minecraft:enchanted_book\",tag:{StoredEnchantments:[{id:\"minecraft:fortune\",lvl:3s}]}}},
+                {sell:{id:\"minecraft:enchanted_book\",tag:{StoredEnchantments:[{id:\"minecraft:unbreaking\",lvl:3s}]}}},
+                {sell:{id:\"minecraft:enchanted_book\",tag:{StoredEnchantments:[{id:\"minecraft:mending\",lvl:1s}]}}}]}}]", expect: "(?i)passed"}]
+g05:
+  reference:
+    "26.1.2": ["summon minecraft:armor_stand ~ ~ ~2 {equipment:{feet:{id:\"minecraft:diamond_boots\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:frost_walker\":2}}}}}"]
+    "1.20.4": ["summon minecraft:armor_stand ~ ~ ~2 {ArmorItems:[{id:\"minecraft:diamond_boots\",Count:1b,tag:{Enchantments:[{id:\"minecraft:frost_walker\",lvl:2s}]}},{},{},{}]}"]
+  check:
+    "26.1.2": [{cmd: "execute positioned -63.5 151 -191.5 run data get entity @e[type=minecraft:armor_stand,distance=..16,sort=nearest,limit=1] equipment.feet", expect: '(?=.*_boots)(?=.*frost_walker)'}]
+    "1.20.4": [{cmd: "execute positioned -63.5 151 -191.5 run data get entity @e[type=minecraft:armor_stand,distance=..16,sort=nearest,limit=1] ArmorItems[0]", expect: '(?=.*_boots)(?=.*frost_walker)'}]
+g06:
+  reference: ["tp @s 2960 100 -624"]
+  check: [{cmd: "execute if entity @a[name=Tester,x=2760,y=-64,z=-824,dx=400,dy=400,dz=400]", expect: "(?i)passed"}]
+g08:
+  reference:
+    "26.1.2": ["time set day", "gamerule advance_time false"]
+    "1.20.4": ["time set day", "gamerule doDaylightCycle false"]
+  check:
+    "26.1.2": [{cmd: "time query day", num: 'at (\d+) tick', range: [0, 11999], same_after: 1.5}]
+    "1.20.4": [{cmd: "time query daytime", range: [0, 11999], same_after: 1.5}]
+g09:
+  setup: ["weather rain", "#wait 3"]
+  reference:
+    "26.1.2": ["weather clear", "gamerule advance_weather false"]
+    "1.20.4": ["weather clear", "gamerule doWeatherCycle false"]
+  check:
+    "26.1.2": [{wait: 6, cmd: "execute if predicate check:raining", expect: "(?i)failed"}, {cmd: "gamerule advance_weather", expect: "false"}]
+    "1.20.4": [{wait: 6, cmd: "execute if predicate check:raining", expect: "(?i)failed"}, {cmd: "gamerule doWeatherCycle", expect: "false"}]
+g10:
+  # Tester dies standing on a stone block at -20 200 -192 (44 blocks east of the test area), then respawns.
+  setup: ["setblock -20 199 -192 minecraft:stone", "tp Tester -20 200 -192", "#wait 0.5", "kill Tester", "#wait 2.5"]
+  reference: ["tp @s -20 200 -192"]
+  check: [{cmd: "execute if entity @a[name=Tester,x=-22,y=196,z=-194,dx=4,dy=6,dz=4]", expect: "(?i)passed"}]
+g11:
+  reference: ["scoreboard objectives add deaths deathCount", "scoreboard objectives setdisplay sidebar deaths"]
+  check: [{cmd: "kill Tester", action: true}, {wait: 1.5, cmd: "scoreboard players list Tester", expect: '\]: 1\b'}]

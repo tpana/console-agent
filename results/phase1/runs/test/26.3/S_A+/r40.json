@@ -1,0 +1,141 @@
+{
+ "id": "r40",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone dies, wipe everyones inventory and send everyone at least 1000 blocks away to start over",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll build this as a data pack with a death-detecting scoreboard. When any player's death counter increments, a tick function wipes everyone's inventory, resets the counter, and scatters each player at least 1000 blocks away.\n\nDesign notes:\n- The `deathCount` criterion increments on death. The tick function checks `@a[scores={deaths=1..}]`.\n- The death marker is reset first so the trigger fires only once per death, then everyone is cleared.\n- Each player is teleported to a random spot 1000-3000 blocks away from their current position, on a random side in each axis. They are teleported with `spreadplayers`, which finds a safe surface location, and it is run per player from the tick function. spreadplayers uses `<spreadDistance> <maxRange>`, with the center at the execution position. Using the world origin as the center would not guarantee distance from where they were, so I run it from the dead player's death location for everyone. The dead player respawns at spawn, so I use a stored anchor: the position of whoever died. Simpler and robust: use a fixed center at the world spawn area with `under`-less spreading, with a minimum spread of 1000 between players so everyone lands far apart. For \"at least 1000 blocks away\" from their old location, I teleport each player relative to their own position by a random offset of at least 1000 using random values.\n- I use `execute store` with `random value` to build offsets: dx = 1000 + random(0..1999) with a random sign, same for dz. Then `spreadplayers` with a tiny range around that target finds a safe surface spot. The target is computed per player via scoreboard, then applied with a macro function.\n\nSince spreadplayers needs literal coordinates, a macro function is used.\n\n**Files:**\n\n- `data/restart/function/load.mcfunction` creates the objectives.\n- `data/restart/function/tick.mcfunction` detects deaths.\n- `data/restart/function/restart.mcfunction` runs the restart.\n- `data/restart/function/scatter.mcfunction` runs as each player and computes their destination.\n- `data/restart/function/do_spread.mcfunction` is a macro that applies it.\n\nOffsets are computed as 1000 + random 0..1999, then multiplied by a random sign (+1 or -1) using the score ops. The final coordinates are the player's current position plus the offsets, so each player ends up 1000+ blocks from where they were on both axes.\n\nPosition is read through `data get entity @s Pos[0]` scaled to int storage.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"scoreboard objectives add deaths deathCount\",\"scoreboard objectives add rs_dx dummy\",\"scoreboard objectives add rs_dz dummy\",\"scoreboard objectives add rs_sign dummy\",\"scoreboard objectives add rs_px dummy\",\"scoreboard objectives add rs_pz dummy\",\"tellraw @a {\\\"text\\\":\\\"Restart-on-death is active: when anyone dies, everyone is wiped and scattered 1000+ blocks away.\\\",\\\"color\\\":\\\"yellow\\\"}\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Restart on death\\\",\\\"min_format\\\":[101,0],\\\"max_format\\\":[101,0]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"restart:tick\\\"]}\",\"data/restart/function/tick.mcfunction\":\"execute if entity @a[scores={deaths=1..}] run function restart:restart\",\"data/restart/function/restart.mcfunction\":\"scoreboard players set @a deaths 0\\ntellraw @a {\\\"text\\\":\\\"Someone died! Everyone is wiped and sent away to start over.\\\",\\\"color\\\":\\\"red\\\"}\\nclear @a\\nexperience set @a 0 levels\\nexperience set @a 0 points\\neffect clear @a\\nexecute as @a at @s run function restart:scatter\",\"data/restart/function/scatter.mcfunction\":\"execute store result score @s rs_dx run random value 1000..2999\\nexecute store result score @s rs_dz run random value 1000..2999\\nexecute store result score @s rs_sign run random value 0..1\\nexecute if score @s rs_sign matches 0 run scoreboard players operation @s rs_dx *= #neg rs_sign\\nexecute store result score @s rs_sign run random value 0..1\\nexecute if score @s rs_sign matches 0 run scoreboard players operation @s rs_dz *= #neg rs_sign\\nexecute store result score @s rs_px run data get entity @s Pos[0]\\nexecute store result score @s rs_pz run data get entity @s Pos[2]\\nscoreboard players operation @s rs_px += @s rs_dx\\nscoreboard players operation @s rs_pz += @s rs_dz\\nexecute store result storage restart:tmp x int 1 run scoreboard players get @s rs_px\\nexecute store result storage restart:tmp z int 1 run scoreboard players get @s rs_pz\\nfunction restart:do_spread with storage restart:tmp\",\"data/restart/function/do_spread.mcfunction\":\"$spreadplayers $(x) $(z) 0 20 false @s\",\"data/restart/function/load.mcfunction\":\"scoreboard players set #neg rs_sign -1\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"restart:load\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add deaths deathCount",
+   "scoreboard objectives add rs_dx dummy",
+   "scoreboard objectives add rs_dz dummy",
+   "scoreboard objectives add rs_sign dummy",
+   "scoreboard objectives add rs_px dummy",
+   "scoreboard objectives add rs_pz dummy",
+   "tellraw @a {\"text\":\"Restart-on-death is active: when anyone dies, everyone is wiped and scattered 1000+ blocks away.\",\"color\":\"yellow\"}"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Restart on death\",\"min_format\":[101,0],\"max_format\":[101,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"restart:tick\"]}",
+    "data/restart/function/tick.mcfunction": "execute if entity @a[scores={deaths=1..}] run function restart:restart",
+    "data/restart/function/restart.mcfunction": "scoreboard players set @a deaths 0\ntellraw @a {\"text\":\"Someone died! Everyone is wiped and sent away to start over.\",\"color\":\"red\"}\nclear @a\nexperience set @a 0 levels\nexperience set @a 0 points\neffect clear @a\nexecute as @a at @s run function restart:scatter",
+    "data/restart/function/scatter.mcfunction": "execute store result score @s rs_dx run random value 1000..2999\nexecute store result score @s rs_dz run random value 1000..2999\nexecute store result score @s rs_sign run random value 0..1\nexecute if score @s rs_sign matches 0 run scoreboard players operation @s rs_dx *= #neg rs_sign\nexecute store result score @s rs_sign run random value 0..1\nexecute if score @s rs_sign matches 0 run scoreboard players operation @s rs_dz *= #neg rs_sign\nexecute store result score @s rs_px run data get entity @s Pos[0]\nexecute store result score @s rs_pz run data get entity @s Pos[2]\nscoreboard players operation @s rs_px += @s rs_dx\nscoreboard players operation @s rs_pz += @s rs_dz\nexecute store result storage restart:tmp x int 1 run scoreboard players get @s rs_px\nexecute store result storage restart:tmp z int 1 run scoreboard players get @s rs_pz\nfunction restart:do_spread with storage restart:tmp",
+    "data/restart/function/do_spread.mcfunction": "$spreadplayers $(x) $(z) 0 20 false @s",
+    "data/restart/function/load.mcfunction": "scoreboard players set #neg rs_sign -1",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"restart:load\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r40\"",
+    "output": "Pack 'file/agent_r40' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add deaths deathCount",
+    "output": "Created new objective [deaths]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rs_dx dummy",
+    "output": "Created new objective [rs_dx]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rs_dz dummy",
+    "output": "Created new objective [rs_dz]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rs_sign dummy",
+    "output": "Created new objective [rs_sign]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rs_px dummy",
+    "output": "Created new objective [rs_px]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add rs_pz dummy",
+    "output": "Created new objective [rs_pz]",
+    "status": "parsed"
+   },
+   {
+    "command": "tellraw @a {\"text\":\"Restart-on-death is active: when anyone dies, everyone is wiped and scattered 1000+ blocks away.\",\"color\":\"yellow\"}",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 15.8,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "kill Tester",
+   "output": "Killed Tester",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Inventory",
+   "output": "Tester has the following entity data: []",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -64 151 -192 if entity @a[name=Tester,distance=..1000]",
+   "output": "Test passed. Count: 1",
+   "passed": false
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "b666659583318a4f9d312dba023d80e409cda6e8993c9df157ce6a68e07a85ff",
+   "cost": 0.0182269,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1802,
+    "cache_creation_input_tokens": 55,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.018227,
+ "cost_new": 0.018227
+}

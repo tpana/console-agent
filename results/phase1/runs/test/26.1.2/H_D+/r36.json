@@ -1,0 +1,204 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.1.2",
+ "arm": "D+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "scoreboard objectives add daynight dummy",
+    "function daynight:setup",
+    "schedule function daynight:tick 1t replace"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"Day/night title announcer\"}}",
+     "data/daynight/function/setup.mcfunction": "execute store result score #daytime daynight run time query day\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 1\nexecute unless score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 0",
+     "data/daynight/function/tick.mcfunction": "execute store result score #daytime daynight run time query day\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #now daynight 1\nexecute if score #daytime daynight matches 13000..23999 run scoreboard players set #now daynight 0\nexecute if score #now daynight matches 1 unless score #phase daynight matches 1 run function daynight:to_day\nexecute if score #now daynight matches 0 unless score #phase daynight matches 0 run function daynight:to_night\nscoreboard players operation #phase daynight = #now daynight\nschedule function daynight:tick 1t replace",
+     "data/daynight/function/to_day.mcfunction": "scoreboard players set #phase daynight 1\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+     "data/daynight/function/to_night.mcfunction": "scoreboard players set #phase daynight 0\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_purple\"}"
+    }
+   }
+  }
+ },
+ "raw": [
+  "This needs a repeating check on the time of day. Vanilla commands alone can't react to a day/night transition, so a data pack with a function scheduled every tick is the right tool. I'll keep a scoreboard of the previous phase and fire the title only when it changes.\n\nPlan:\n- A tick function reads the current time (`time query daytime` gives 0–23999).\n- Day is roughly 0–12999, night 13000–23999. Store the phase in a scoreboard and only broadcast on a change, so the title doesn't spam every tick.\n- A load function creates the objective and tracks an initial phase.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"scoreboard objectives add daynight dummy\",\n    \"function daynight:setup\",\n    \"schedule function daynight:tick 1t replace\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":61,\\\"description\\\":\\\"Day/night title announcer\\\"}}\",\n      \"data/daynight/function/setup.mcfunction\": \"execute store result score #daytime daynight run time query daytime\\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 1\\nexecute unless score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 0\",\n      \"data/daynight/function/tick.mcfunction\": \"execute store result score #daytime daynight run time query daytime\\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #now daynight 1\\nexecute if score #daytime daynight matches 13000..23999 run scoreboard players set #now daynight 0\\nexecute if score #now daynight matches 1 unless score #phase daynight matches 1 run function daynight:to_day\\nexecute if score #now daynight matches 0 unless score #phase daynight matches 0 run function daynight:to_night\\nscoreboard players operation #phase daynight = #now daynight\\nschedule function daynight:tick 1t replace\",\n      \"data/daynight/function/to_day.mcfunction\": \"scoreboard players set #phase daynight 1\\ntitle @a title {\\\"text\\\":\\\"Good morning!\\\",\\\"color\\\":\\\"yellow\\\"}\",\n      \"data/daynight/function/to_night.mcfunction\": \"scoreboard players set #phase daynight 0\\ntitle @a title {\\\"text\\\":\\\"It's getting late!\\\",\\\"color\\\":\\\"dark_purple\\\"}\"\n    }\n  }\n}\n```\n\nNotes:\n- `setup` runs once now so the first transition is detected correctly rather than firing immediately.\n- The `tick` function reschedules itself every tick with `replace`, so it stays a single loop.\n- If you ever remove the data pack, run `schedule clear daynight:tick` first to stop the loop.",
+  "The `time query daytime` syntax is wrong in 26.1. Timelines are registry elements, so the query needs the timeline id, and `daytime` isn't a valid one. The correct form is `time query day` (the built-in `minecraft:day` timeline, which wraps at 24000 ticks). I'm also switching the phase check to `time query day` for the same reason, and keeping the 0–12999 / 13000–23999 ranges, which match the day/night boundaries.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"scoreboard objectives add daynight dummy\",\n    \"function daynight:setup\",\n    \"schedule function daynight:tick 1t replace\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":61,\\\"description\\\":\\\"Day/night title announcer\\\"}}\",\n      \"data/daynight/function/setup.mcfunction\": \"execute store result score #daytime daynight run time query day\\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 1\\nexecute unless score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 0\",\n      \"data/daynight/function/tick.mcfunction\": \"execute store result score #daytime daynight run time query day\\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #now daynight 1\\nexecute if score #daytime daynight matches 13000..23999 run scoreboard players set #now daynight 0\\nexecute if score #now daynight matches 1 unless score #phase daynight matches 1 run function daynight:to_day\\nexecute if score #now daynight matches 0 unless score #phase daynight matches 0 run function daynight:to_night\\nscoreboard players operation #phase daynight = #now daynight\\nschedule function daynight:tick 1t replace\",\n      \"data/daynight/function/to_day.mcfunction\": \"scoreboard players set #phase daynight 1\\ntitle @a title {\\\"text\\\":\\\"Good morning!\\\",\\\"color\\\":\\\"yellow\\\"}\",\n      \"data/daynight/function/to_night.mcfunction\": \"scoreboard players set #phase daynight 0\\ntitle @a title {\\\"text\\\":\\\"It's getting late!\\\",\\\"color\\\":\\\"dark_purple\\\"}\"\n    }\n  }\n}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add daynight dummy",
+   "function daynight:setup",
+   "schedule function daynight:tick 1t replace"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"Day/night title announcer\"}}",
+    "data/daynight/function/setup.mcfunction": "execute store result score #daytime daynight run time query day\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 1\nexecute unless score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 0",
+    "data/daynight/function/tick.mcfunction": "execute store result score #daytime daynight run time query day\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #now daynight 1\nexecute if score #daytime daynight matches 13000..23999 run scoreboard players set #now daynight 0\nexecute if score #now daynight matches 1 unless score #phase daynight matches 1 run function daynight:to_day\nexecute if score #now daynight matches 0 unless score #phase daynight matches 0 run function daynight:to_night\nscoreboard players operation #phase daynight = #now daynight\nschedule function daynight:tick 1t replace",
+    "data/daynight/function/to_day.mcfunction": "scoreboard players set #phase daynight 1\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+    "data/daynight/function/to_night.mcfunction": "scoreboard players set #phase daynight 0\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_purple\"}"
+   }
+  }
+ },
+ "first_attempt": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "scoreboard objectives add daynight dummy",
+    "function daynight:setup",
+    "schedule function daynight:tick 1t replace"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"pack_format\":61,\"description\":\"Day/night title announcer\"}}",
+     "data/daynight/function/setup.mcfunction": "execute store result score #daytime daynight run time query daytime\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 1\nexecute unless score #daytime daynight matches 0..12999 run scoreboard players set #phase daynight 0",
+     "data/daynight/function/tick.mcfunction": "execute store result score #daytime daynight run time query daytime\nexecute if score #daytime daynight matches 0..12999 run scoreboard players set #now daynight 1\nexecute if score #daytime daynight matches 13000..23999 run scoreboard players set #now daynight 0\nexecute if score #now daynight matches 1 unless score #phase daynight matches 1 run function daynight:to_day\nexecute if score #now daynight matches 0 unless score #phase daynight matches 0 run function daynight:to_night\nscoreboard players operation #phase daynight = #now daynight\nschedule function daynight:tick 1t replace",
+     "data/daynight/function/to_day.mcfunction": "scoreboard players set #phase daynight 1\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+     "data/daynight/function/to_night.mcfunction": "scoreboard players set #phase daynight 0\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_purple\"}"
+    }
+   }
+  },
+  "applied": {
+   "results": [
+    {
+     "command": "reload",
+     "output": "Reloading!",
+     "status": "parsed"
+    },
+    {
+     "command": "datapack enable \"file/agent_r36\"",
+     "output": "Pack 'file/agent_r36' is already enabled!",
+     "status": "parsed"
+    },
+    {
+     "command": "scoreboard objectives add daynight dummy",
+     "output": "Created new objective [daynight]",
+     "status": "parsed"
+    },
+    {
+     "command": "function daynight:setup",
+     "output": "",
+     "status": "parsed"
+    },
+    {
+     "command": "schedule function daynight:tick 1t replace",
+     "output": "",
+     "status": "parsed"
+    }
+   ],
+   "all_parsed": false,
+   "blocked": false,
+   "datapack_error": "data pack errors: [21:16:11] [Server thread/ERROR]: Failed to load function daynight:setup | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 67: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 67: ...ry daytime<--[HERE] | [21:16:11] [Server thread/ERROR]: Failed to load function daynight:tick",
+   "datapack_log": [
+    "[21:16:11] [Server thread/ERROR]: Failed to load function daynight:setup",
+    "java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 67: ...ry daytime<--[HERE]",
+    "Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 67: ...ry daytime<--[HERE]",
+    "[21:16:11] [Server thread/ERROR]: Failed to load function daynight:tick"
+   ]
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r36\"",
+    "output": "Pack 'file/agent_r36' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add daynight dummy",
+    "output": "Created new objective [daynight]",
+    "status": "parsed"
+   },
+   {
+    "command": "function daynight:setup",
+    "output": "Running function daynight:setup",
+    "status": "parsed"
+   },
+   {
+    "command": "schedule function daynight:tick 1t replace",
+    "output": "Scheduled function 'daynight:tick' in 1 tick(s) at gametime 885860",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.4,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "title: dark_purpleIt's getting late! | title: yellowGood morning!",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "title: dark_purpleIt's getting late!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "ad12cedecf37b0a12973ea5420c11649ffa77528e7624d0e5aa1fce72c8d57e0",
+   "cost": 0.00059695,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 947,
+    "cache_creation_input_tokens": 60,
+    "cache_read_input_tokens": 11555
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "52aedaeb316742d0d8332c6ffd760cc4d44bdd34f3a96d82ce99bf1bb39aaa8b",
+   "cost": 0.0006566749999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 801,
+    "cache_creation_input_tokens": 1117,
+    "cache_read_input_tokens": 11615
+   },
+   "stop_reason": "end_turn",
+   "safety_net": true
+  }
+ ],
+ "cost": 0.001254,
+ "cost_new": 0.001254,
+ "regraded_offline": "chat matcher fix 2026-10-25 (re-scored from the stored check log)"
+}

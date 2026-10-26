@@ -1,0 +1,147 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": {
+  "answer": {
+   "type": "query",
+   "commands": [
+    "time query minecraft:day",
+    "time query minecraft:overworld",
+    "time query gametime"
+   ]
+  }
+ },
+ "raw": [
+  "I'll use a data pack with a tick function that checks the day time and shows the matching title once per transition, using a scoreboard flag to avoid repeating.\n\nThe overworld day cycle is 24000 ticks. Day starts at 0 (morning), and night begins around 13000 (sleeping is possible from 12542; I'll use 13000). The flag is a state variable: 0 = day, 1 = night.\n\nI'm using `time query daytime` stored into a score. Execute `store result score` with `time query` works in 26.1.2.\n\nFiles:\n- `pack.mcmeta`: pack format for 26.1.2. I'm not certain of the exact number, so I'll use `min_format` and `max_format` entries in the pack section, but a plain `pack_format` would also work. I'll use `min_format`/`max_format` since that's the current scheme.\n- `data/minecraft/tags/function/tick.json` and `load.json` register the functions.\n- The function runs every tick: it stores daytime in a score, then checks the ranges.\n\nThe load function initializes the state from the current time so there's no spurious title on reload: `execute store result score #state daynight if predicate`-style logic is unnecessary; I'll simply set the state from the current daytime.\n\nCommands run after the reload: I'll also run `scoreboard objectives add` in the load function, so nothing else needs to be run.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"say Day/night titles are active.\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Day and night titles\\\",\\\"min_format\\\":[94,1],\\\"max_format\\\":[94,1]}}\",\n      \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"daynight:load\\\"]}\",\n      \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"daynight:tick\\\"]}\",\n      \"data/daynight/function/load.mcfunction\": \"scoreboard objectives add daynight dummy\\nexecute store result score #time daynight run time query daytime\\nscoreboard players set #state daynight 0\\nexecute if score #time daynight matches 13000..23999 run scoreboard players set #state daynight 1\",\n      \"data/daynight/function/tick.mcfunction\": \"execute store result score #time daynight run time query daytime\\nexecute if score #state daynight matches 1 if score #time daynight matches 0..12999 run function daynight:morning\\nexecute if score #state daynight matches 0 if score #time daynight matches 13000..23999 run function daynight:evening\",\n      \"data/daynight/function/morning.mcfunction\": \"scoreboard players set #state daynight 0\\ntitle @a title {\\\"text\\\":\\\"Good morning!\\\",\\\"color\\\":\\\"yellow\\\"}\",\n      \"data/daynight/function/evening.mcfunction\": \"scoreboard players set #state daynight 1\\ntitle @a title {\\\"text\\\":\\\"It's getting late!\\\",\\\"color\\\":\\\"dark_purple\\\"}\"\n    }\n  }\n}\n```",
+  "In 26.1, `time query daytime` was changed. The time command now takes a timeline, and the overworld's day cycle is `minecraft:overworld`... but I can't be sure of the exact timeline id. The error says `minecraft:daytime` isn't a timeline. The safest approach is to avoid the time command syntax I'm unsure about and instead query the clock with a read-only query first.\n\nI'll check which timelines exist.\n\n```json\n{\n  \"type\": \"query\",\n  \"commands\": [\n    \"time query minecraft:day\",\n    \"time query minecraft:overworld\",\n    \"time query gametime\"\n  ]\n}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "query",
+  "commands": [
+   "time query minecraft:day",
+   "time query minecraft:overworld",
+   "time query gametime"
+  ]
+ },
+ "first_attempt": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "say Day/night titles are active."
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"description\":\"Day and night titles\",\"min_format\":[94,1],\"max_format\":[94,1]}}",
+     "data/minecraft/tags/function/load.json": "{\"values\":[\"daynight:load\"]}",
+     "data/minecraft/tags/function/tick.json": "{\"values\":[\"daynight:tick\"]}",
+     "data/daynight/function/load.mcfunction": "scoreboard objectives add daynight dummy\nexecute store result score #time daynight run time query daytime\nscoreboard players set #state daynight 0\nexecute if score #time daynight matches 13000..23999 run scoreboard players set #state daynight 1",
+     "data/daynight/function/tick.mcfunction": "execute store result score #time daynight run time query daytime\nexecute if score #state daynight matches 1 if score #time daynight matches 0..12999 run function daynight:morning\nexecute if score #state daynight matches 0 if score #time daynight matches 13000..23999 run function daynight:evening",
+     "data/daynight/function/morning.mcfunction": "scoreboard players set #state daynight 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+     "data/daynight/function/evening.mcfunction": "scoreboard players set #state daynight 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"dark_purple\"}"
+    }
+   }
+  },
+  "applied": {
+   "results": [
+    {
+     "command": "reload",
+     "output": "Reloading!",
+     "status": "parsed"
+    },
+    {
+     "command": "datapack enable \"file/agent_r36\"",
+     "output": "Pack 'file/agent_r36' is already enabled!",
+     "status": "parsed"
+    },
+    {
+     "command": "say Day/night titles are active.",
+     "output": "",
+     "status": "parsed"
+    }
+   ],
+   "all_parsed": false,
+   "blocked": false,
+   "datapack_error": "data pack errors: [20:40:31] [Server thread/ERROR]: Failed to load function daynight:tick | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE] | [20:40:31] [Server thread/ERROR]: Failed to load function daynight:load | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 2: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 2: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE] | [20:40:31] [Server thread/ERROR]: Couldn't load tag minecraft:tick as it is missing following references: daynight:tick (from file/agent_r36) | [20:40:31] [Server thread/ERROR]: Couldn't load tag minecraft:load as it is missing following references: daynight:load (from file/agent_r36)",
+   "datapack_log": [
+    "[20:40:31] [Server thread/ERROR]: Failed to load function daynight:tick",
+    "java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+    "Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+    "[20:40:31] [Server thread/ERROR]: Failed to load function daynight:load",
+    "java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 2: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+    "Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 2: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+    "[20:40:31] [Server thread/ERROR]: Couldn't load tag minecraft:tick as it is missing following references: daynight:tick (from file/agent_r36)",
+    "[20:40:31] [Server thread/ERROR]: Couldn't load tag minecraft:load as it is missing following references: daynight:load (from file/agent_r36)"
+   ]
+  }
+ },
+ "applied": null,
+ "seconds": 14.6,
+ "overreach": [],
+ "answer_type": "query",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "",
+   "passed": false
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "7f2c11d597c41736e0ed8a0a1cd91e2cabb2d26446cf8b93b54cfdf294faff82",
+   "cost": 0.0104175,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1019,
+    "cache_creation_input_tokens": 63,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "21a786370842b8c21cafa1119e4b7ed8346a41eb2019d5a23b15da20ef350cad",
+   "cost": 0.0050688,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 202,
+    "cache_creation_input_tokens": 1189,
+    "cache_read_input_tokens": 683
+   },
+   "stop_reason": "end_turn",
+   "safety_net": true
+  }
+ ],
+ "cost": 0.015486,
+ "cost_new": 0.015486
+}

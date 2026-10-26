@@ -1,0 +1,130 @@
+{
+ "id": "dp14",
+ "split": "test",
+ "source": "datapack",
+ "request": "give every player a diamond for every 5 minutes they play",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a tick function that tracks each player's play time via the `minecraft.custom:minecraft.play_time` statistic. A scoreboard objective with that criterion counts ticks of play, so every 6000 ticks (5 minutes) a player earns a diamond.\n\nThe design:\n- `play_time` is the objective tied to the built-in stat.\n- `diamond_paid` records how many 5-minute blocks each player has already been paid for.\n- Each tick, I compute `earned = play_time / 6000` and compare it with `diamond_paid`, paying the difference. This also catches players who already had play time when the pack was installed (they'd get back-pay on first run), so the first run initialises `diamond_paid` to the current value for anyone not yet tracked.\n\nThe tracking logic is below. `diamond_init` marks players as initialised, so existing play time isn't paid retroactively.\n\n```\ntick.mcfunction:\nexecute as @a unless score @s diamond_init matches 1 run function diamondtimer:init\nexecute as @a run function diamondtimer:check\n```\n\n`check` calculates `earned` and pays the difference, giving one diamond per full 5-minute block:\n\n```\nscoreboard players operation @s diamond_earned = @s play_time\nscoreboard players operation @s diamond_earned /= #6000 diamond_const\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\n```\n\n`pay` gives one diamond and increments `diamond_paid`, then re-checks (recursion) in case several blocks are owed:\n\n```\ngive @s minecraft:diamond 1\nscoreboard players add @s diamond_paid 1\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\n```\n\nThe load function creates the objectives and the constant.\n\n\n{\"type\":\"commands\",\"commands\":[\"scoreboard objectives add play_time minecraft.custom:minecraft.play_time\",\"scoreboard objectives add diamond_paid dummy\",\"scoreboard objectives add diamond_earned dummy\",\"scoreboard objectives add diamond_init dummy\",\"scoreboard objectives add diamond_const dummy\",\"scoreboard players set #6000 diamond_const 6000\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Diamond every 5 minutes of play time\\\",\\\"min_format\\\":[101,1],\\\"max_format\\\":[101,1]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"diamondtimer:tick\\\"]}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"diamondtimer:load\\\"]}\",\"data/diamondtimer/function/load.mcfunction\":\"scoreboard objectives add play_time minecraft.custom:minecraft.play_time\\nscoreboard objectives add diamond_paid dummy\\nscoreboard objectives add diamond_earned dummy\\nscoreboard objectives add diamond_init dummy\\nscoreboard objectives add diamond_const dummy\\nscoreboard players set #6000 diamond_const 6000\\n\",\"data/diamondtimer/function/tick.mcfunction\":\"execute as @a unless score @s diamond_init matches 1 run function diamondtimer:init\\nexecute as @a run function diamondtimer:check\\n\",\"data/diamondtimer/function/init.mcfunction\":\"scoreboard players operation @s diamond_paid = @s play_time\\nscoreboard players operation @s diamond_paid /= #6000 diamond_const\\nscoreboard players set @s diamond_init 1\\n\",\"data/diamondtimer/function/check.mcfunction\":\"scoreboard players operation @s diamond_earned = @s play_time\\nscoreboard players operation @s diamond_earned /= #6000 diamond_const\\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\\n\",\"data/diamondtimer/function/pay.mcfunction\":\"give @s minecraft:diamond 1\\nscoreboard players add @s diamond_paid 1\\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\\n\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add play_time minecraft.custom:minecraft.play_time",
+   "scoreboard objectives add diamond_paid dummy",
+   "scoreboard objectives add diamond_earned dummy",
+   "scoreboard objectives add diamond_init dummy",
+   "scoreboard objectives add diamond_const dummy",
+   "scoreboard players set #6000 diamond_const 6000"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Diamond every 5 minutes of play time\",\"min_format\":[101,1],\"max_format\":[101,1]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"diamondtimer:tick\"]}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"diamondtimer:load\"]}",
+    "data/diamondtimer/function/load.mcfunction": "scoreboard objectives add play_time minecraft.custom:minecraft.play_time\nscoreboard objectives add diamond_paid dummy\nscoreboard objectives add diamond_earned dummy\nscoreboard objectives add diamond_init dummy\nscoreboard objectives add diamond_const dummy\nscoreboard players set #6000 diamond_const 6000\n",
+    "data/diamondtimer/function/tick.mcfunction": "execute as @a unless score @s diamond_init matches 1 run function diamondtimer:init\nexecute as @a run function diamondtimer:check\n",
+    "data/diamondtimer/function/init.mcfunction": "scoreboard players operation @s diamond_paid = @s play_time\nscoreboard players operation @s diamond_paid /= #6000 diamond_const\nscoreboard players set @s diamond_init 1\n",
+    "data/diamondtimer/function/check.mcfunction": "scoreboard players operation @s diamond_earned = @s play_time\nscoreboard players operation @s diamond_earned /= #6000 diamond_const\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\n",
+    "data/diamondtimer/function/pay.mcfunction": "give @s minecraft:diamond 1\nscoreboard players add @s diamond_paid 1\nexecute if score @s diamond_earned > @s diamond_paid run function diamondtimer:pay\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp14\"",
+    "output": "Pack 'file/agent_dp14' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add play_time minecraft.custom:minecraft.play_time",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add diamond_paid dummy",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add diamond_earned dummy",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add diamond_init dummy",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add diamond_const dummy",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set #6000 diamond_const 6000",
+    "output": "Set [diamond_const] for #6000 to 6000",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 11.4,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "5e47e24e5d236d667c7475448d1f244a7f2ce7613256ec2f7f345dd4b13d49c8",
+   "cost": 0.0143225,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1415,
+    "cache_creation_input_tokens": 41,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.014323,
+ "cost_new": 0.014323
+}

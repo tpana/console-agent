@@ -1,0 +1,359 @@
+{
+ "id": "r42",
+ "split": "test",
+ "source": "reddit",
+ "request": "make a data pack so chests never have enchanted books or enchanted gear in their loot",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll start by looking at how loot tables and the relevant pack formats look in this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "global loot modifier"
+     },
+     "output": "# Data pack file type item_modifier [Minecraft 26.3] JSON file under data/<namespace>/item_modifier/<name>.json. item_modifier = LootFunction struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> }  # Loot/item modifier function minecraft:sequence [Minecraft 26.3] Use as {\"type\": \"minecraft:sequence\", ...}. struct sequence {   functions: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // List of functions to apply to this item.   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Loot/item modifier function minecraft:modify_contents [Minecraft 26.3] Use as {\"type\": \"minecraft:modify_contents\", ...}. struct modify_contents {   component: \"container\" | \"bundle_contents\" | \"charged_projectiles\"  // Describes target component's items to modify.   modifier: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // Applied to every item inside container.   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Loot/item modifier function minecraft:filtered [Minecraft 26.3] Use as {\"type\": \"minecraft:filtered\", ...}. struct filtered {   item_filter: { items?, count?, components?, predicates? }  // Item predicate to select it...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Global loot modifiers were removed, so I'll check whether they still exist in this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "global loot modifiers replace loot tables chest loot"
+     },
+     "output": "# Loot/item modifier function minecraft:set_attributes [Minecraft 26.3] Use as {\"type\": \"minecraft:set_attributes\", ...}. struct set_attributes {   modifiers: [AttributeModifier]  // List of attribute modifiers to apply to this item.   replace?: boolean  // Whether to replace existing attributes (otherwise append to existing). Defaults to `true`.   condition?: Predicate | #[id=predicate] string } struct AttributeModifier {   attribute: #[id=attribute] string  // Attribute type to modify.   id: #[id=attribute_modifier] string  // The unique identifier of this attribute modifier.   amount: FloatRef   operation: \"add_value\" | \"add_multiplied_base\" | \"add_multiplied_total\"  // The operation used for this modifier.   slot: \"mainhand\" | \"offhand\" | \"head\" | \"chest\" | \"legs\" | \"feet\" | \"hand\" | \"armor\" | \"any\" | \"body\" | \"saddle\" | [\"mainhand\" | \"offhand\" | \"head\" | \"chest\" | \"legs\" | \"feet\" | \"hand\" | \"armor\" | \"any\" | \"body\" | \"saddle\"]  // If a list, one of the listed slots will be chosen randomly. } Predicate = LootCondition  # Vanilla loot_table minecraft:chests/village/village_weaponsmith (data/minecraft/loot_table/chests/village/village_weaponsmith.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 1/3) {\"type\":\"minecraft:chest\", \"pools\":[{\"entries\":[{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:set_count\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":3, \"min\":1}}, \"name\":\"minecraft:diamond\", \"weight\":3},{\"type\":\"minecraft:item...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "loot_table chests simple_dungeon"
+     },
+     "output": "# Vanilla loot_table minecraft:chests/simple_dungeon (data/minecraft/loot_table/chests/simple_dungeon.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 5/5)   \"count\":{\"type\":\"minecraft:uniform\", \"max\":8, \"min\":1}}, \"name\":\"minecraft:string\", \"weight\":10}], \"rolls\":3}], \"random_sequence\":\"minecraft:chests/simple_dungeon\"}  # Vanilla loot_table minecraft:chests/simple_dungeon (data/minecraft/loot_table/chests/simple_dungeon.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 2/5)   \"name\":\"minecraft:iron_horse_armor\", \"weight\":15},{\"type\":\"minecraft:item\", \"name\":\"minecraft:diamond_horse_armor\", \"weight\":5},{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:enchant_randomly\", \"options\":\"#minecraft:on_random_loot\"}, \"name\":\"minecraft:book\", \"weight\":10}], \"rolls\":{\"type\":\"minecraft:uniform\", \"max\":3, \"min\":1}},{\"entries\":[{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:set_count\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":4, \"min\":1}}, \"name\":\"minecraft:iron_ingot\", \"weight\":10},{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:set_count\", \"count\":{\"type\":\"minecraft:uniform\", \"max\":4, \"min\":1}}, \"name\":\"minecraft:gold_ingot\", \"weight\":5},{\"type\":\"minecraft:item\", \"name\":\"minecraft:bread\", \"weight\":20},{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:set_count\",  # Vanilla loot_table minecraft:blocks/chest (data/minecraft/loot_table/blocks/chest.json) [Minecraft 26.3] (real ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "There are no global loot modifiers, so the fix has to be done per loot table. I'll check which tables exist and how they're enchanted.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "execute if loot_table minecraft:chests/simple_dungeon",
+       "datapack list"
+      ]
+     },
+     "output": "> execute if loot_table minecraft:chests/simple_dungeon Incorrect argument for command...xecute if loot_table minecraft:chests/simple_dungeon<--[HERE] > datapack list There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]There are no more data packs available",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "enchant_with_levels enchant_randomly function"
+     },
+     "output": "# Loot/item modifier function minecraft:enchant_randomly [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_randomly\", ...}. struct enchant_randomly {   options?: string | [#[id=enchantment] string]  // The allowed enchantments. If omitted, all enchantments applicable to the item are possible   only_compatible?: boolean  // Whether to only enchant with item-compatible enchantments. Defaults to `true`.   include_additional_cost_component?: boolean  // Whether to add `additional_trade_cost` component to the enchanted item.   condition?: Predicate | #[id=predicate] string } Predicate = LootCondition  # Loot/item modifier function minecraft:enchant_with_levels [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_with_levels\", ...}. struct enchant_with_levels {   levels: IntRef  // The levels to enchant this item with.   options?: string | [#[id=enchantment] string]  // The allowed enchantments. If omitted, all enchantments applicable to the item are possible   include_additional_cost_component?: boolean  // Whether to add `additional_trade_cost` component to the enchanted item.   condition?: Predicate | #[id=predicate] string } IntRef = #[id=context_int_provider] string | int | { type, ... } Predicate = LootCondition  # Vanilla loot_table minecraft:gameplay/fishing/treasure (data/minecraft/loot_table/gameplay/fishing/treasure.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 1/2) {\"type\":\"minecraft:fishing\", \"pools\":[{\"entries\":[{\"type\":\"...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "item predicate enchantments component predicate stored_enchantments"
+     },
+     "output": "# Item component minecraft:stored_enchantments [Minecraft 26.3] Use in /give and item stacks as stored_enchantments=<value>, e.g. item[minecraft:stored_enchantments=...]; remove with !stored_enchantments. stored_enchantments = EnchantmentLevels struct EnchantmentLevels {   [#[id=enchantment] string]: int 1..255 }  # Change note: item NBT became data components (since 1.20.5) [Minecraft 26.3] (part 1/2) 1.20.4 items carried NBT in {tag:{...}} / give @s item{...}. Since 1.20.5 they use components: give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name='Excalibur']. In entity/block data an item is {id:'minecraft:x',count:1,components:{'minecraft:enchantments':{...}}} (count, not Count). Old NBT -> component: - Enchantments -> enchantments (a flat map {'minecraft:sharpness':5}, no `levels` wrapper on 26.x) - StoredEnchantments -> stored_enchantments (flat map, as enchantments) - display.Name -> custom_name (a text component, e.g. custom_name='Excalibur' or {text:'Excalibur',color:'gold'}) - display.Lore -> lore (a list of text components) - display.color -> dyed_color (an int RGB on 26.x) - Unbreakable -> unbreakable={} - Damage -> damage - CustomModelData -> custom_model_data - AttributeModifiers -> attribute_modifiers (a list of {type,amount,operation,id,slot})  # Loot/item modifier function minecraft:enchant_randomly [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_randomly\", ...}. struct enchant_randomly {   options?: stri...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement trigger player_generates_container_loot"
+     },
+     "output": "# Advancement trigger minecraft:player_generates_container_loot [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_generates_container_loot\", ...}. player_generates_container_loot = template  # Registry: criteria_trigger ids (58) [Minecraft 26.3] (part 2/2)   minecraft:player_generates_container_loot, minecraft:player_hurt_entity, minecraft:player_interacted_with_entity, minecraft:player_killed_entity, minecraft:player_sheared_equipment, minecraft:recipe_crafted, minecraft:recipe_unlocked, minecraft:ride_entity_in_lava, minecraft:shot_crossbow, minecraft:slept_in_bed, minecraft:slide_down_block, minecraft:spear_mobs, minecraft:started_riding, minecraft:summoned_entity, minecraft:tame_animal, minecraft:target_hit, minecraft:thrown_item_picked_up_by_entity, minecraft:thrown_item_picked_up_by_player, minecraft:tick, minecraft:used_ender_eye, minecraft:used_totem, minecraft:using_item, minecraft:villager_trade, minecraft:voluntary_exile  # Advancement trigger minecraft:player_sheared_equipment [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_sheared_equipment\", ...}. player_sheared_equipment = template  # Advancement trigger minecraft:player_killed_entity [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_killed_entity\", ...}. player_killed_entity = template  # Advancement trigger minecraft:player_interacted_with_entity [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_interacted_with_entity\", ...}. player_interacted_with_entity = template",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "setblock ~ ~1 ~3 minecraft:chest{LootTable:\"minecraft:chests/simple_dungeon\"}",
+       "setblock ~ ~1 ~5 minecraft:chest",
+       "item replace block ~ ~1 ~5 container.0 with minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5}]",
+       "item replace block ~ ~1 ~5 container.1 with minecraft:enchanted_book[minecraft:stored_enchantments={'minecraft:mending':1}]",
+       "item replace block ~ ~1 ~5 container.2 with minecraft:bread",
+       "function nochantloot:clean"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"No enchanted chest loot\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/nochantloot/item_modifier/strip.json": "{\"type\":\"minecraft:sequence\",\"functions\":[{\"type\":\"minecraft:filtered\",\"item_filter\":{\"predicates\":{\"minecraft:enchantments\":[{}]}},\"on_pass\":{\"type\":\"minecraft:discard\"}},{\"type\":\"minecraft:filtered\",\"item_filter\":{\"predicates\":{\"minecraft:stored_enchantments\":[{}]}},\"on_pass\":{\"type\":\"minecraft:discard\"}}]}",
+        "data/nochantloot/function/clean.mcfunction": "execute positioned ~-8 ~-8 ~-8 run function nochantloot:scan_x\n",
+        "data/nochantloot/function/scan_x.mcfunction": "say scan"
+       }
+      },
+      "checks": [
+       "execute if items block ~ ~1 ~5 container.2 minecraft:bread"
+      ]
+     },
+     "output": "data pack: loaded > setblock ~ ~1 ~3 minecraft:chest{LootTable:\"minecraft:chests/simple_dungeon\"} [parsed] Changed the block at -64, 152, -189 > setblock ~ ~1 ~5 minecraft:chest [parsed] Changed the block at -64, 152, -187 > item replace block ~ ~1 ~5 container.0 with minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5}] [parsed] Replaced 1 slot(s) at -64, 152, -187 with [Diamond Sword] > item replace block ~ ~1 ~5 container.1 with minecraft:enchanted_book[minecraft:stored_enchantments={'minecraft:mending': [parsed] Replaced 1 slot(s) at -64, 152, -187 with [Enchanted Book] > item replace block ~ ~1 ~5 container.2 with minecraft:bread [parsed] Replaced 1 slot(s) at -64, 152, -187 with [Bread] > function nochantloot:clean [parsed] Running function nochantloot:clean check \"execute if items block ~ ~1 ~5 container.2 minecraft:bread\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "setblock ~ ~ ~3 minecraft:chest{items:[{Slot:0b,id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:sharpness\":5}}},{Slot:1b,id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},{Slot:2b,id:\"minecraft:bread\",count:1}]}",
+       "advancement grant @s only nochantloot:root"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"No enchanted chest loot\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/nochantloot/item_modifier/strip.json": "{\"type\":\"minecraft:sequence\",\"functions\":[{\"type\":\"minecraft:filtered\",\"item_filter\":{\"predicates\":{\"minecraft:enchantments\":[{}]}},\"on_pass\":{\"type\":\"minecraft:discard\"}},{\"type\":\"minecraft:filtered\",\"item_filter\":{\"predicates\":{\"minecraft:stored_enchantments\":[{}]}},\"on_pass\":{\"type\":\"minecraft:discard\"}}]}",
+        "data/nochantloot/advancement/root.json": "{\"criteria\":{\"loot\":{\"trigger\":\"minecraft:player_generates_container_loot\"}},\"rewards\":{\"function\":\"nochantloot:on_loot\"}}",
+        "data/nochantloot/function/on_loot.mcfunction": "advancement revoke @s only nochantloot:root\nexecute anchored eyes positioned ^ ^ ^ run function nochantloot:ray\n",
+        "data/nochantloot/function/ray.mcfunction": "execute if block ~ ~ ~ #minecraft:air positioned ^ ^ ^0.1 if entity @s[distance=..8] run function nochantloot:ray\nexecute unless block ~ ~ ~ #minecraft:air if block ~ ~ ~ minecraft:chest run function nochantloot:strip\n",
+        "data/nochantloot/function/strip.mcfunction": "item modify block ~ ~ ~ container.* nochantloot:strip\n"
+       }
+      },
+      "checks": [
+       "execute if items block ~ ~ ~3 container.2 minecraft:bread"
+      ]
+     },
+     "output": "data pack: LOAD ERRORS: > Errors in registry minecraft:advancement: | >> Errors in element nochantloot:root: | java.lang.IllegalStateException: Failed to parse nochantloot:root from pack file/agent_try | Caused by: java.lang.IllegalStateException: No key loot_tables in MapLike[{}] missed input: {\"loot\":{\"trigger\":\"minecraft:player_generates_container_loot\"}}; Advancement criteria cannot be empty | Caused by: net.minecraft.ReportedException: Registry Loading | Caused by: java.lang.IllegalStateException: Failed to load registries due to errors > setblock ~ ~ ~3 minecraft:chest{items:[{Slot:0b,id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:enchantments [parsed] Changed the block at -64, 151, -189 > advancement grant @s only nochantloot:root [parsed]  check \"execute if items block ~ ~ ~3 container.2 minecraft:bread\": FAIL () (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "The trigger requires a `conditions.loot_tables` field, so I'll look at its schema.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "player_generates_container_loot loot_table conditions"
+     },
+     "output": "# Advancement trigger minecraft:player_generates_container_loot [Minecraft 26.3] Use as {\"trigger\": \"minecraft:player_generates_container_loot\", ...}. player_generates_container_loot = template  # Loot/item modifier function minecraft:set_loot_table [Minecraft 26.3] Use as {\"type\": \"minecraft:set_loot_table\", ...}. struct set_loot_table {   loot_table_id: #[id=loot_table] string  // The loot table to set to the container block item.   seed?: long  // The container seed to use. Defaults to a random seed.   condition?: Predicate | #[id=predicate] string } Predicate = LootCondition  # Wiki: Loot table (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) For barrel, chest, trapped chest, hopper, minecart with chest, boat with chest, minecart with hopper, dispenser, dropper, shulker box, dyed shulker box, and decorated pot: - [NBT Compound / JSON Object] The root object. - [String] LootTable: Optional. Name of the loot table to use. If this is used in a chest-like container, the loot table generates its content when it is opened. Generating the items in the container removes both loot table tags ([String] LootTable and [Long] LootTableSeed). Represents the loot_table field of the minecraft:container_loot component.  # Item component minecraft:container_loot [Minecraft 26.3] Use in /give and item stacks as container_loot=<value>, e.g. item[minecraft:container_loot=...]; remove with !container_loot. struct container_loot {   loot_table...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "forced_submit": true,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": "[\"setblock ~ ~ ~3 minecraft:chest{items:[{Slot:0b,id:\\\"minecraft:diamond_sword\\\",count:1,components:{\\\"minecraft:enchantments\\\":{\\\"minecraft:sharpness\\\":5}}},{Slot:1b,id:\\\"minecraft:enchanted_book\\\",count:1,components:{\\\"minecraft:stored_enchantments\\\":{\\\"minecraft:mending\\\":1}}},{Slot:2b,id:\\\"minecraft:bread\\\",count:1}]}\", \"function nochantloot:on_loot\"]",
+      "datapack": "{\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"No enchanted chest loot\\\",\\\"min_format\\\":[121,0],\\\"max_format\\\":[121,0]}}\", \"data/nochantloot/item_modifier/strip.json\": \"{\\\"type\\\":\\\"minecraft:sequence\\\",\\\"functions\\\":[{\\\"type\\\":\\\"minecraft:filtered\\\",\\\"item_filter\\\":{\\\"predicates\\\":{\\\"minecraft:enchantments\\\":[{}]}},\\\"on_pass\\\":{\\\"type\\\":\\\"minecraft:discard\\\"}},{\\\"type\\\":\\\"minecraft:filtered\\\",\\\"item_filter\\\":{\\\"predicates\\\":{\\\"minecraft:stored_enchantments\\\":[{}]}},\\\"on_pass\\\":{\\\"type\\\":\\\"minecraft:discard\\\"}}]}\", \"data/nochantloot/advancement/root.json\": \"{\\\"criteria\\\":{\\\"loot\\\":{\\\"trigger\\\":\\\"minecraft:player_generates_container_loot\\\",\\\"conditions\\\":{\\\"loot_table\\\":\\\"minecraft:chests/simple_dungeon\\\"}}},\\\"rewards\\\":{\\\"function\\\":\\\"nochantloot:on_loot\\\"}}\", \"data/nochantloot/function/on_loot.mcfunction\": \"advancement revoke @s only nochantloot:root\\nexecute anchored eyes positioned ^ ^ ^ run function nochantloot:ray\\n\", \"data/nochantloot/function/ray.mcfunction\": \"execute if block ~ ~ ~ #minecraft:air positioned ^ ^ ^0.1 if entity @s[distance=..8] run function nochantloot:ray\\nexecute unless block ~ ~ ~ #minecraft:air if block ~ ~ ~ minecraft:chest run function nochantloot:strip\\n\", \"data/nochantloot/function/strip.mcfunction\": \"item modify block ~ ~ ~ container.* nochantloot:strip\\n\"}}",
+      "checks": "[\"execute if items block ~ ~ ~3 container.2 minecraft:bread\"]"
+     },
+     "output": "Only submit is available now.",
+     "error": true
+    }
+   ]
+  }
+ ],
+ "turns": 8,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 8,
+  "query": 1,
+  "try": 2,
+  "submit": 0
+ },
+ "tries": 2,
+ "answer": null,
+ "applied": null,
+ "seconds": 37.3,
+ "overreach": [],
+ "answer_type": "invalid",
+ "check_log": [
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/simple_dungeon (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/stronghold_library (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/end_city_treasure (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/desert_pyramid (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{components:{\"minecraft:stored_enchantments\":{}}}}]",
+   "output": "Test passed. Count: 45",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{components:{\"minecraft:enchantments\":{}}}}]",
+   "output": "Test passed. Count: 58",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item]",
+   "output": "Test passed. Count: 670",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "29b20d9b6ad74d42f66e2ef62bbfff94a1898ea81d807c29b4faa5fe5c3d532a",
+   "cost": 0.0019472,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 131,
+    "cache_creation_input_tokens": 143,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "4e7bba6410cf620723a6026b06e6f3c2d871a9c8e42a1b696182010baa9d89e3",
+   "cost": 0.008074,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 143,
+    "cache_creation_input_tokens": 2540,
+    "cache_read_input_tokens": 2860
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3987868f281f69c19579620bb70b818f00445e3be1173856d2fe031ed5678be3",
+   "cost": 0.011943,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 175,
+    "cache_creation_input_tokens": 3858,
+    "cache_read_input_tokens": 5400
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8faee8c0ee24f6ee72c37f10e84a3584959fe787f2e1c0f90c72d97a058474d2",
+   "cost": 0.0088863,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 294,
+    "cache_creation_input_tokens": 2005,
+    "cache_read_input_tokens": 9258
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9692babe43aaf6dd295bb7f1ce3085f54f9776f0a41701af83261063346b304b",
+   "cost": 0.0154793,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 882,
+    "cache_creation_input_tokens": 2210,
+    "cache_read_input_tokens": 11263
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "21e5e16a9f2583290d0d1a4ff094e1fcd60e0307b8e55e2dc539359e4efc9537",
+   "cost": 0.015742799999999998,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1097,
+    "cache_creation_input_tokens": 1367,
+    "cache_read_input_tokens": 13473
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "960bc18c46c316a2af7953694032a7f1f6dc7f9828a4745ac98cba7f64269e24",
+   "cost": 0.0061595,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 91,
+    "cache_creation_input_tokens": 1503,
+    "cache_read_input_tokens": 14840
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "65391010399629df6d42e8ce72a202cacb3e1e2d261336d66b788b446356e43b",
+   "cost": 0.0473896,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1058,
+    "cache_creation_input_tokens": 14642,
+    "cache_read_input_tokens": 1966
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.115622,
+ "cost_new": 0.115622
+}

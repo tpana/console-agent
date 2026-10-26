@@ -1,0 +1,211 @@
+{
+ "id": "dp05",
+ "split": "test",
+ "source": "datapack",
+ "request": "every 10 seconds, heal every player by 2 hearts",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll build a small data pack: a repeating function every 200 ticks that heals every player by 4 health points (2 hearts). The simplest vanilla approach is `effect give @a minecraft:instant_health 1 0` (instant_health level 0 heals 4 HP), but that's an instant effect that also works on players in creative. I'll use a tick function with a timer.  Let me check the effect and function tag shapes fi...",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "instant_health effect amplifier heal"
+     },
+     "output": "# Wiki: Commands/effect (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In Java Edition, must be an existing registered resource location in minecraft:mob_effect registry. In Bedrock Edition, must be an ID of a status effect (without namespace) JE: <seconds>: integer BE: seconds: int: int Specifies the effect's duration in seconds (or in gameticks for instant_damage, instant_health, and saturation). If not specified, defaults to 30 seconds (or 1 gameticks for instant_damage, instant_health, and saturation). Must be a [Int]32-bit integer number (from -2147483648 (-2) to 2147483647 (2-1) ). In Java Edition, it must be between 0 and 1000000 (inclusive). In Bedrock Edition, it must be between 0 and 2147483647 (inclusive), and values higher than 1000000 are treated as 1000000. JE: <amplifier>: integer BE: amplifier: int: int  # Wiki: Parched (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In Bedrock Edition, like normal skeletons, strays and bogged, parched also do not retaliate against attacks from breezes, despite them not spawning at the trial chambers. Breezes also don't retaliate against attacks from parched. In Bedrock Edition, the eyes of parched are emissive when Vibrant Visuals is enabled. Being an undead mob, they are:  - Damaged by the status effect Instant Health and healed by the status effect Instant Damage. - Unaffected by the status effects Regeneration and Poison...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "function tag minecraft:tick json"
+     },
+     "output": "# Data pack file type function (.mcfunction) [Minecraft 26.1.2] Text file data/<namespace>/function/<path>.mcfunction: one command per line, no leading slash, # comments. Run with /function <namespace>:<path>. Macro lines start with $ and use $(key), called with /function ns:f {key:value} or `with storage ns:id`. Every-tick / on-load functions: list them in data/minecraft/tags/function/tick.json or load.json: {\"values\": [\"ns:f\"]}.  # Data pack format, pack.mcmeta and folders [Minecraft 26.1.2] (part 2/2) Tag folders: data/<namespace>/tags/<banner_pattern|block|damage_type|dialog|enchantment|entity_type|fluid|game_event|instrument|item|painting_variant|point_of_interest_type|potion|timeline|villager_trade|worldgen>/ Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Wiki: Function (Java Edition) (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) As mentioned above, functions can be grouped together using function tags. Functions in a tag get executed in the defined order, but only the first occurrence of the same function if it occurs multiple times. In addition, there are two function tags within the minecraft namespace that have special behavior: - Functions listed in the #minecraft:load tag run when the world is loaded, or when the server is started. Listed functions also run whenever the data pack is reloaded. - These functions run before th...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: a tick function keeps a counter; every 200 ticks it gives every player `instant_health` at level 0 (4 HP = 2 hearts). Players at full health are unaffected, and the instant effect is harmless.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function healer:setup"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":80,\"description\":\"Heal players 2 hearts every 10 seconds\"}}",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"healer:tick\"]}",
+        "data/healer/function/setup.mcfunction": "scoreboard objectives add heal_timer dummy\nscoreboard players set #heal heal_timer 0",
+        "data/healer/function/tick.mcfunction": "scoreboard players add #heal heal_timer 1\nexecute if score #heal heal_timer matches 200.. run function healer:heal\n",
+        "data/healer/function/heal.mcfunction": "scoreboard players set #heal heal_timer 0\neffect give @a minecraft:instant_health 1 0 true"
+       }
+      },
+      "checks": [
+       "execute if score #heal heal_timer matches 0..199",
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "heal_timer"
+       }
+      ],
+      "fast_forward_ticks": 210
+     },
+     "output": "data pack: loaded > function healer:setup [parsed] Running function healer:setup (ran 210 ticks in 0.1s) check \"execute if score #heal heal_timer matches 0..199\": PASS (Test passed) check {\"cmd\": \"scoreboard objectives list\", \"expect\": \"heal_timer\"}: PASS (There are 1 objective(s): [heal_timer]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The sandbox test passed: the pack loaded, the timer objective exists, and the counter stays below 200 during the first ticks. I'll submit it. The setup function has to run once, so I'm including it as a command, and the tick tag keeps the timer going after that.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"function healer:setup\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":80,\\\"description\\\":\\\"Heal players 2 hearts every 10 seconds\\\"}}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"healer:tick\\\"]}\", \"data/healer/function/setup.mcfunction\": \"scoreboard objectives add heal_timer dummy\\nscoreboard players set #heal heal_timer 0\", \"data/healer/function/tick.mcfunction\": \"scoreboard players add #heal heal_timer 1\\nexecute if score #heal heal_timer matches 200.. run function healer:heal\\n\", \"data/healer/function/heal.mcfunction\": \"scoreboard players set #heal heal_timer 0\\neffect give @a minecraft:instant_health 1 0 true\"}}}}",
+      "checks": [
+       "execute if score #heal heal_timer matches 0..199",
+       {
+        "cmd": "scoreboard objectives list",
+        "expect": "heal_timer"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function healer:setup"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":80,\"description\":\"Heal players 2 hearts every 10 seconds\"}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"healer:tick\"]}",
+    "data/healer/function/setup.mcfunction": "scoreboard objectives add heal_timer dummy\nscoreboard players set #heal heal_timer 0",
+    "data/healer/function/tick.mcfunction": "scoreboard players add #heal heal_timer 1\nexecute if score #heal heal_timer matches 200.. run function healer:heal\n",
+    "data/healer/function/heal.mcfunction": "scoreboard players set #heal heal_timer 0\neffect give @a minecraft:instant_health 1 0 true"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp05\"",
+    "output": "Pack 'file/agent_dp05' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function healer:setup",
+    "output": "Running function healer:setup",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 9.5,
+ "self_checks": [
+  {
+   "check": "execute if score #heal heal_timer matches 0..199",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard objectives list",
+    "expect": "heal_timer"
+   },
+   "passed": true,
+   "output": "There are 1 objective(s): [heal_timer]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [
+  "objectives"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 18.0f",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "450ac4e4b194eb12da6230d8fbaa2b1f320c7e0c093db7ecb9c03c5483a0bb40",
+   "cost": 0.00016690000000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 244,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "91d75222e746a55b673fe8e3435528f736fef0bed56fc5efde3a01aead1e14c7",
+   "cost": 0.00067303,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 527,
+    "cache_creation_input_tokens": 3044,
+    "cache_read_input_tokens": 2863
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "7c05568e9e5bd6589558cdd3567edd0d5acbd3aabf4ac9de0c6b0a51139497fb",
+   "cost": 0.000403345,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 512,
+    "cache_creation_input_tokens": 703,
+    "cache_read_input_tokens": 5907
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001243,
+ "cost_new": 0.001243
+}

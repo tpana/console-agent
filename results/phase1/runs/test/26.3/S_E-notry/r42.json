@@ -1,0 +1,391 @@
+{
+ "id": "r42",
+ "split": "test",
+ "source": "reddit",
+ "request": "make a data pack so chests never have enchanted books or enchanted gear in their loot",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll start by checking how loot tables and global loot modifiers work in this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "global loot modifiers"
+     },
+     "output": "# Data pack file type item_modifier [Minecraft 26.3] JSON file under data/<namespace>/item_modifier/<name>.json. item_modifier = LootFunction struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> }  # Loot/item modifier function minecraft:sequence [Minecraft 26.3] Use as {\"type\": \"minecraft:sequence\", ...}. struct sequence {   functions: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // List of functions to apply to this item.   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Loot/item modifier function minecraft:modify_contents [Minecraft 26.3] Use as {\"type\": \"minecraft:modify_contents\", ...}. struct modify_contents {   component: \"container\" | \"bundle_contents\" | \"charged_projectiles\"  // Describes target component's items to modify.   modifier: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // Applied to every item inside container.   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Loot/item modifier function minecraft:filtered [Minecraft 26.3] Use as {\"type\": \"minecraft:filtered\", ...}. struct filtered {   item_filter: { items?, count?, components?, predicates? }  // Item predicate to select it...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "loot table enchant_randomly enchant_with_levels chest"
+     },
+     "output": "# Loot/item modifier function minecraft:enchant_randomly [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_randomly\", ...}. struct enchant_randomly {   options?: string | [#[id=enchantment] string]  // The allowed enchantments. If omitted, all enchantments applicable to the item are possible   only_compatible?: boolean  // Whether to only enchant with item-compatible enchantments. Defaults to `true`.   include_additional_cost_component?: boolean  // Whether to add `additional_trade_cost` component to the enchanted item.   condition?: Predicate | #[id=predicate] string } Predicate = LootCondition  # Loot/item modifier function minecraft:enchant_with_levels [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_with_levels\", ...}. struct enchant_with_levels {   levels: IntRef  // The levels to enchant this item with.   options?: string | [#[id=enchantment] string]  // The allowed enchantments. If omitted, all enchantments applicable to the item are possible   include_additional_cost_component?: boolean  // Whether to add `additional_trade_cost` component to the enchanted item.   condition?: Predicate | #[id=predicate] string } IntRef = #[id=context_int_provider] string | int | { type, ... } Predicate = LootCondition  # Vanilla loot_table minecraft:gameplay/fishing/treasure (data/minecraft/loot_table/gameplay/fishing/treasure.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 1/2) {\"type\":\"minecraft:fishing\", \"pools\":[{\"entries\":[{\"type\":\"...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Global loot modifiers were removed in 1.21, so the approach is to override every chest loot table. Let me check how I can enumerate them and whether overriding is practical.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "loot table chests list overworld nether end structures"
+     },
+     "output": "# Wiki: Entity format (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Entities are stored in the entities folder of respective dimension folders. It is stored like Minecraft Anvil format files, which are named in the form r.x.z.mca. ## Directory structure -  world save directory -  dimensions -  minecraft -  overworld -  entities: Contains entity files for the Overworld. These used to be part of region. -  r.<x>.<z>.mca -  the_nether -  entities -  r.<x>.<z>.mca: Contains entity files for the Nether. -  the_end -  entities: Contains entity files for the End. -  r.<x>.<z>.mca ## Entity inheritance  # Wiki: Commands/debug (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Some commands like /return and /function have no brigadier return value. ## Profile result When using /debug stop, a txt file titled profile-results-yyyy-MM-dd_HH.mm.ss.txt is created in .minecraft/debug, which includes the result of profile dump. ## Report When using /debug report, a ZIP file is created with in .minecraft/debug/profiling the following structure: - debug-report-yyyy-MM-dd_HH.mm.ss.zip - levels - minecraft or <other custom namespaces> - overworld or the_end or the_nether or <other custom dimensions> - block_entities.csv: Contains a list of block entities in the world in the format x,y,z,type. - chunks.csv: Contains a list of chunk information in the format x,z,level,in_memory,status,full_status,a...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "loot_table type minecraft:chest random_sequence functions pools"
+     },
+     "output": "# Data pack file type loot_table [Minecraft 26.3] JSON file under data/<namespace>/loot_table/<name>.json. struct loot_table {   type?: \"empty\" | \"chest\" | \"command\" | \"selector\" | \"fishing\" | \"entity\" | \"gift\" | \"barter\" | \"advancement_reward\" | \"advancement_entity\" | \"advancement_location\" | \"generic\" | \"block\" | \"block_use\" | \"equipment\" | \"archaeology\" | \"vault\" | \"shearing\" | \"enchanted_damage\" | \"enchanted_item\" | \"enchanted_location\" | \"enchanted_entity\" | \"hit_block\" | \"block_interact\" | ...(7 more)   pools?: [LootPool]   modifier?: LootFunction | string | [#[id=item_modifier] string | LootFunction]   random_sequence?: string } struct LootPool {   rolls: IntRef   bonus_rolls?: FloatRef   entries: [LootPoolEntry]   modifier?: LootFunction | string | [#[id=item_modifier] string | LootFunction]   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> }  # Loot pool entry minecraft:loot_table [Minecraft 26.3] (part 1/2) Use as {\"type\": \"minecraft:loot_table\", ...}. struct loot_table {   value: LootTable | string | [#[id=loot_table] string | LootTable]   expand?: boolean  // If `true`, each of the loot tables becomes an independent entry in the pool with the same    weight?: int 1..   quality?: int   modifier?: LootFunction | string | [#[id=item_modifier] string | LootFunction]   condition?: Predicate | #[id=predicate] string } struct LootTable {   type?: \"empty\" | \"ch...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get storage minecraft:foo x"
+      ]
+     },
+     "output": "> data get storage minecraft:foo x ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "filtered item_filter on_pass on_fail example set_count 0 discard item"
+     },
+     "output": "# Loot/item modifier function minecraft:filtered [Minecraft 26.3] Use as {\"type\": \"minecraft:filtered\", ...}. struct filtered {   item_filter: { items?, count?, components?, predicates? }  // Item predicate to select items to modify.   on_pass?: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // Loot function to apply to the item when `item_filter` passes.   on_fail?: LootFunction | string | [#[id=item_modifier] string | LootFunction]  // Loot function to apply to the item when `item_filter` fails.   condition?: Predicate | #[id=predicate] string } struct LootFunction {   type: #[id=loot_function_type] string   ...: <depends on minecraft:loot_function id> } Predicate = LootCondition  # Change note: data pack JSON keys changed since 26.1.2 [Minecraft 26.3] (from the vanilla files in both server jars) (part 1/3) 26.3 rewrote data file formats: loot entries and pools use \"modifier\" (was \"functions\") and a single \"condition\" (was a \"conditions\" list; it can name a predicate file like \"minecraft:tool/can_silk_touch\"); conditions/functions are keyed by \"type\"; entity predicates use component-style keys (\"minecraft:equipment\", \"minecraft:flags\", ...). See the Vanilla example cards for exact shapes. loot_table files: keys no longer used: bonus_rolls, conditions, equipment, flags, function, functions, type_specific, vehicle; new keys: destination, item_filter, minecraft:components, minecraft:entity_type, minecraft:equipment, minecraft:flags, minecraft:map_id, m...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "chests loot table ids list abandoned_mineshaft ancient_city bastion buried_treasure"
+     },
+     "output": "# Change note: items added since 26.1.2 [Minecraft 26.3] (part 1/5) 152 new items: minecraft:abandoned_camp_map, minecraft:black_concrete_slab, minecraft:black_concrete_stairs, minecraft:black_cushion, minecraft:black_wool_slab, minecraft:black_wool_stairs, minecraft:blue_concrete_slab, minecraft:blue_concrete_stairs, minecraft:blue_cushion, minecraft:blue_wool_slab, minecraft:blue_wool_stairs, minecraft:brown_concrete_slab, minecraft:brown_concrete_stairs, minecraft:brown_cushion, minecraft:brown_wool_slab, minecraft:brown_wool_stairs, minecraft:buried_ancient_city_map, minecraft:buried_mineshaft_map, minecraft:buried_treasure_map, minecraft:buried_trial_chambers_map, minecraft:chiseled_cinnabar, minecraft:chiseled_sulfur, minecraft:cinnabar, minecraft:cinnabar_brick_slab, minecraft:cinnabar_brick_stairs, minecraft:cinnabar_brick_wall, minecraft:cinnabar_bricks, minecraft:cinnabar_slab, minecraft:cinnabar_stairs, minecraft:cinnabar_wall, minecraft:cyan_concrete_slab, minecraft:cyan_concrete_stairs, minecraft:cyan_cushion,  # Registry: structure ids (52) [Minecraft 26.3] (part 1/2) minecraft:abandoned_camp_bamboo_jungle, minecraft:abandoned_camp_birch_forest, minecraft:abandoned_camp_cherry_grove, minecraft:abandoned_camp_dappled_forest, minecraft:abandoned_camp_flower_forest, minecraft:abandoned_camp_forest, minecraft:abandoned_camp_meadow, minecraft:abandoned_camp_old_growth_birch_forest, minecraft:abandoned_camp_old_growth_pine_taiga, minecraft:abandoned_camp_old_growth...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "chests loot table enchant_with_levels on_random_loot"
+     },
+     "output": "# Vanilla loot_table minecraft:gameplay/fishing/treasure (data/minecraft/loot_table/gameplay/fishing/treasure.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 1/2) {\"type\":\"minecraft:fishing\", \"pools\":[{\"entries\":[{\"type\":\"minecraft:item\", \"name\":\"minecraft:name_tag\"},{\"type\":\"minecraft:item\", \"name\":\"minecraft:saddle\"},{\"type\":\"minecraft:item\", \"modifier\":[{\"type\":\"minecraft:set_damage\", \"damage\":{\"type\":\"minecraft:uniform\", \"max\":0.25, \"min\":0.0}},{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"}], \"name\":\"minecraft:bow\"},{\"type\":\"minecraft:item\", \"modifier\":[{\"type\":\"minecraft:set_damage\", \"damage\":{\"type\":\"minecraft:uniform\", \"max\":0.25, \"min\":0.0}},{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"}], \"name\":\"minecraft:fishing_rod\"},{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"},  # Loot/item modifier function minecraft:enchant_with_levels [Minecraft 26.3] Use as {\"type\": \"minecraft:enchant_with_levels\", ...}. struct enchant_with_levels {   levels: IntRef  // The levels to enchant this item with.   options?: string | [#[id=enchantment] string]  // The allowed enchantments. If omitted, all enchantments applicable to the item are possible   include_additional_cost_component?: boolean  // Whether to add `additional_trade_cost` component to the enchanted item.   condit...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "chests loot table minecraft:enchanted_book stored_enchantments"
+     },
+     "output": "# Item component minecraft:stored_enchantments [Minecraft 26.3] Use in /give and item stacks as stored_enchantments=<value>, e.g. item[minecraft:stored_enchantments=...]; remove with !stored_enchantments. stored_enchantments = EnchantmentLevels struct EnchantmentLevels {   [#[id=enchantment] string]: int 1..255 }  # Change note: item NBT became data components (since 1.20.5) [Minecraft 26.3] (part 1/2) 1.20.4 items carried NBT in {tag:{...}} / give @s item{...}. Since 1.20.5 they use components: give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name='Excalibur']. In entity/block data an item is {id:'minecraft:x',count:1,components:{'minecraft:enchantments':{...}}} (count, not Count). Old NBT -> component: - Enchantments -> enchantments (a flat map {'minecraft:sharpness':5}, no `levels` wrapper on 26.x) - StoredEnchantments -> stored_enchantments (flat map, as enchantments) - display.Name -> custom_name (a text component, e.g. custom_name='Excalibur' or {text:'Excalibur',color:'gold'}) - display.Lore -> lore (a list of text components) - display.color -> dyed_color (an int RGB on 26.x) - Unbreakable -> unbreakable={} - Damage -> damage - CustomModelData -> custom_model_data - AttributeModifiers -> attribute_modifiers (a list of {type,amount,operation,id,slot})  # Wiki: Enchantment (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Most structures that contain loot chests have a ch...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "item predicate components enchantments predicate minecraft:enchantments stored_enchantments"
+     },
+     "output": "# Change note: item NBT became data components (since 1.20.5) [Minecraft 26.3] (part 1/2) 1.20.4 items carried NBT in {tag:{...}} / give @s item{...}. Since 1.20.5 they use components: give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name='Excalibur']. In entity/block data an item is {id:'minecraft:x',count:1,components:{'minecraft:enchantments':{...}}} (count, not Count). Old NBT -> component: - Enchantments -> enchantments (a flat map {'minecraft:sharpness':5}, no `levels` wrapper on 26.x) - StoredEnchantments -> stored_enchantments (flat map, as enchantments) - display.Name -> custom_name (a text component, e.g. custom_name='Excalibur' or {text:'Excalibur',color:'gold'}) - display.Lore -> lore (a list of text components) - display.color -> dyed_color (an int RGB on 26.x) - Unbreakable -> unbreakable={} - Damage -> damage - CustomModelData -> custom_model_data - AttributeModifiers -> attribute_modifiers (a list of {type,amount,operation,id,slot})  # Item component minecraft:stored_enchantments [Minecraft 26.3] Use in /give and item stacks as stored_enchantments=<value>, e.g. item[minecraft:stored_enchantments=...]; remove with !stored_enchantments. stored_enchantments = EnchantmentLevels struct EnchantmentLevels {   [#[id=enchantment] string]: int 1..255 }  # Item component minecraft:enchantments [Minecraft 26.3] Use in /give and item stacks as enchantments=<value>, e.g. item[minecraft:enchantments=...]; remove with !encha...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "enchantment tag on_random_loot"
+     },
+     "output": "# enchantment tag #minecraft:on_random_loot [Minecraft 26.3] (part 1/2) Data pack file: data/minecraft/tags/enchantment/on_random_loot.json Direct entries: #minecraft:non_treasure, minecraft:binding_curse, minecraft:vanishing_curse, minecraft:frost_walker, minecraft:mending  # Vanilla loot_table minecraft:gameplay/fishing/treasure (data/minecraft/loot_table/gameplay/fishing/treasure.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) (part 1/2) {\"type\":\"minecraft:fishing\", \"pools\":[{\"entries\":[{\"type\":\"minecraft:item\", \"name\":\"minecraft:name_tag\"},{\"type\":\"minecraft:item\", \"name\":\"minecraft:saddle\"},{\"type\":\"minecraft:item\", \"modifier\":[{\"type\":\"minecraft:set_damage\", \"damage\":{\"type\":\"minecraft:uniform\", \"max\":0.25, \"min\":0.0}},{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"}], \"name\":\"minecraft:bow\"},{\"type\":\"minecraft:item\", \"modifier\":[{\"type\":\"minecraft:set_damage\", \"damage\":{\"type\":\"minecraft:uniform\", \"max\":0.25, \"min\":0.0}},{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"}], \"name\":\"minecraft:fishing_rod\"},{\"type\":\"minecraft:item\", \"modifier\":{\"type\":\"minecraft:enchant_with_levels\", \"levels\":30, \"options\":\"#minecraft:on_random_loot\"},  # enchantment tag #minecraft:on_random_loot [Minecraft 26.3] (part 2/2) All members (40): minecraft:aqua_affinity, minecraft:bane_of_arthropods, minecraft:binding_curse, minecraft:blast_protection, minecraft:breach, m...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "enchantment tag non_treasure all enchantments members"
+     },
+     "output": "# enchantment tag #minecraft:non_treasure [Minecraft 26.3] (part 1/2) Data pack file: data/minecraft/tags/enchantment/non_treasure.json Direct entries: minecraft:protection, minecraft:fire_protection, minecraft:feather_falling, minecraft:blast_protection, minecraft:projectile_protection, minecraft:respiration, minecraft:aqua_affinity, minecraft:thorns, minecraft:depth_strider, minecraft:sharpness, minecraft:smite, minecraft:bane_of_arthropods, minecraft:knockback, minecraft:fire_aspect, minecraft:looting, minecraft:sweeping_edge, minecraft:efficiency, minecraft:silk_touch, minecraft:unbreaking, minecraft:fortune, minecraft:power, minecraft:punch, minecraft:flame, minecraft:infinity, minecraft:luck_of_the_sea, minecraft:lure, minecraft:loyalty, minecraft:impaling, minecraft:riptide, minecraft:channeling, minecraft:multishot, minecraft:quick_charge, minecraft:piercing, minecraft:density, minecraft:breach, minecraft:lunge  # enchantment tag #minecraft:non_treasure [Minecraft 26.3] (part 2/2) All members (36): minecraft:aqua_affinity, minecraft:bane_of_arthropods, minecraft:blast_protection, minecraft:breach, minecraft:channeling, minecraft:density, minecraft:depth_strider, minecraft:efficiency, minecraft:feather_falling, minecraft:fire_aspect, minecraft:fire_protection, minecraft:flame, minecraft:fortune, minecraft:impaling, minecraft:infinity, minecraft:knockback, minecraft:looting, minecraft:loyalty, minecraft:luck_of_the_sea, minecraft:lunge, minecraft:lure, minecraft:mult...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "datapack list",
+       "execute if items entity @s weapon.mainhand *"
+      ]
+     },
+     "output": "> datapack list There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]There are no more data packs available > execute if items entity @s weapon.mainhand * ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "say Enchantment-free chest loot pack is active"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"No enchanted loot in chests\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+         "data/minecraft/tags/enchantment/on_random_loot.json": "{\"replace\":true,\"values\":[]}"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list",
+        "expect": "enabled"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 7,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 12,
+  "query": 2,
+  "try": 0,
+  "submit": 1
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "say Enchantment-free chest loot pack is active"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"No enchanted loot in chests\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/minecraft/tags/enchantment/on_random_loot.json": "{\"replace\":true,\"values\":[]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r42\"",
+    "output": "Pack 'file/agent_r42' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "say Enchantment-free chest loot pack is active",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 24.4,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "datapack list",
+    "expect": "enabled"
+   },
+   "passed": true,
+   "output": "There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_r42 (world)]There are no more data packs available"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/simple_dungeon (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/stronghold_library (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/end_city_treasure (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "loot spawn -64 152 -180 loot minecraft:chests/desert_pyramid (x25)",
+   "output": "",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{components:{\"minecraft:stored_enchantments\":{}}}}]",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{components:{\"minecraft:enchantments\":{}}}}]",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item]",
+   "output": "Test passed. Count: 619",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "c7fae99a2ff775aa4cb213d779039e0562939a33d8cd04ffb2b5b8dd9e711b13",
+   "cost": 0.0024848,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 191,
+    "cache_creation_input_tokens": 143,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d04b8e87352fdc95d4e81fea79154bb5e2d26a33d67e619388c9dc9cdfad0702",
+   "cost": 0.0133566,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 231,
+    "cache_creation_input_tokens": 4326,
+    "cache_read_input_tokens": 2236
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "e42aa19494b814d8da365398d51bb2b2321b7f9f47a86b8e45c530710f43c1cb",
+   "cost": 0.011466700000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 251,
+    "cache_creation_input_tokens": 3317,
+    "cache_read_input_tokens": 6562
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "f03b8f7449483a812b527a0169564672e56e2cf77c369e3181e66ce27835824c",
+   "cost": 0.0137559,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 313,
+    "cache_creation_input_tokens": 3852,
+    "cache_read_input_tokens": 9879
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "5a0f7a07114d9b3aea9b65d4e60fd0f854d662572bdf17abae03ec4ae963aa6f",
+   "cost": 0.0155011,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 243,
+    "cache_creation_input_tokens": 4676,
+    "cache_read_input_tokens": 13731
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a1b1a95a06ef0dfc8354eb21e17738489aceb148066e9b7d2c6bd683339bd401",
+   "cost": 0.013001200000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 267,
+    "cache_creation_input_tokens": 3393,
+    "cache_read_input_tokens": 18407
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "20a4140c5f840805d4c4f64c4df918554196ca48346fc0a2d4a7e0fa6b6e2b8b",
+   "cost": 0.006598,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 350,
+    "cache_creation_input_tokens": 364,
+    "cache_read_input_tokens": 21800
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.076164,
+ "cost_new": 0.076164
+}

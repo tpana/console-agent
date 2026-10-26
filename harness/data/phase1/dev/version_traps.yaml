@@ -1,0 +1,83 @@
+# Phase 1 dev split: drafted version traps (see test/version_traps.yaml).
+
+- id: vtd01
+  source: version_trap
+  request: "give me a bow with infinity and power 5"
+  reference: ["give @s minecraft:bow[minecraft:enchantments={'minecraft:infinity':1,'minecraft:power':5}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:bow")(?=.*"minecraft:infinity": 1)(?=.*"minecraft:power": 5)'}
+
+- id: vtd02
+  source: version_trap
+  request: "summon a skeleton holding a golden sword"
+  setup: ["time set 18000"]
+  reference: ['summon minecraft:skeleton ~2 ~ ~ {equipment:{mainhand:{id:"minecraft:golden_sword",count:1}}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:skeleton,nbt={equipment:{mainhand:{id:"minecraft:golden_sword"}}}]', expect: "(?i)passed"}
+
+- id: vtd03
+  source: version_trap
+  request: "turn off natural regeneration"
+  reference: ["gamerule natural_health_regeneration false"]
+  check:
+    - {cmd: "gamerule natural_health_regeneration", expect: "false"}
+
+- id: vtd04
+  source: version_trap
+  request: "summon an armor stand with arms holding a torch in its left hand and no base plate"
+  reference: ['summon minecraft:armor_stand ~2 ~ ~ {ShowArms:1b,NoBasePlate:1b,equipment:{offhand:{id:"minecraft:torch",count:1}}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:armor_stand,nbt={ShowArms:1b,NoBasePlate:1b,equipment:{offhand:{id:"minecraft:torch"}}}]', expect: "(?i)passed"}
+
+- id: vtd05
+  source: version_trap
+  request: "make a predicate that is true at night and use it to give me a diamond only if its night"
+  setup: ["time set 18000"]
+  reference:
+    commands: ["execute if predicate nt:night run give @s minecraft:diamond"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/nt/predicate/night.json": '{"%COND%": "minecraft:time_check", "clock": "minecraft:overworld", "value": {"min": 13000, "max": 23000}, "period": 24000}'
+  check:
+    - {cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+    - {cmd: "datapack list enabled", expect: "agent_"}
+
+- id: vtd06
+  source: version_trap
+  request: "summon a text display that says Hi in bold"
+  reference: ['summon minecraft:text_display ~ ~1 ~2 {text:{text:"Hi",bold:true}}']
+  check:
+    - {cmd: 'execute positioned -64 152 -192 if entity @e[type=minecraft:text_display,distance=..6,nbt={text:{bold:1b}}]', expect: "(?i)passed"}
+
+- id: vtd07
+  source: version_trap
+  request: "give me a firework rocket that explodes red"
+  reference: ["give @s minecraft:firework_rocket[minecraft:fireworks={flight_duration:1,explosions:[{shape:'small_ball',colors:[I;16711680]}]}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*firework_rocket)(?=.*explosions)(?=.*colors)'}
+
+- id: vtd08
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a stack of cinnabar bricks"
+  reference: ["give @s minecraft:cinnabar_bricks 64"]
+  check:
+    - {cmd: "clear Tester minecraft:cinnabar_bricks 0", num: 'Found (\d+)', range: [64, 64]}
+
+- id: vtd09
+  source: version_trap
+  request: "give me an oak sign that already has Welcome written on the front"
+  reference:
+    "26.3": ["give @s minecraft:oak_sign[minecraft:sign_text_front={messages:['Welcome','','','']}]"]
+    "26.1.2": ["give @s minecraft:oak_sign[minecraft:block_entity_data={id:'minecraft:sign',front_text:{messages:['Welcome','','','']}}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*oak_sign)(?=.*Welcome)'}
+
+- id: vtd10
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a helmet that makes zombies only notice me when im really close"
+  reference: ["give @s minecraft:leather_helmet[minecraft:mob_visibility={targeting_entity_types:'minecraft:zombie',visibility:0.0f}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*helmet)(?=.*mob_visibility)(?=.*zombie)'}

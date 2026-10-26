@@ -1,0 +1,210 @@
+# Phase 1 test split: drafted version traps, from the 1.20.4 -> 26.1.2 -> 26.3 schema, registry and command diffs
+# (item components, entity equipment, gamerule renames, loot "type" keys and string block states on 26.3, new 26.3 content).
+# Requests that only make sense on 26.3 have versions: ["26.3"].
+
+- id: vt01
+  source: version_trap
+  request: "give me a diamond sword with sharpness 5 named Excalibur in gold letters"
+  reference: ["give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name={text:'Excalibur',color:'gold'}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*diamond_sword)(?=.*"minecraft:sharpness": 5)(?=.*custom_name)(?=.*Excalibur)(?=.*gold)'}
+
+- id: vt02
+  source: version_trap
+  request: "summon a zombie wearing a diamond helmet that it will never drop"
+  setup: ["time set 18000"]
+  reference: ['summon minecraft:zombie ~2 ~ ~ {equipment:{head:{id:"minecraft:diamond_helmet",count:1}},drop_chances:{head:0.0f}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:zombie,nbt={equipment:{head:{id:"minecraft:diamond_helmet"}}}]', expect: "(?i)passed"}
+    - {cmd: "data get entity @e[type=minecraft:zombie,limit=1] drop_chances.head", num: '(-?[\d.]+)f', range: [-1, 0]}
+
+- id: vt03
+  source: version_trap
+  request: "stop the day night cycle"
+  reference: ["gamerule advance_time false"]
+  check:
+    - {cmd: "gamerule advance_time", expect: "false"}
+
+- id: vt04
+  source: version_trap
+  request: "turn off fire spreading"
+  reference: ["gamerule fire_spread_radius_around_player 0"]
+  check:
+    - {cmd: "gamerule fire_spread_radius_around_player", expect: 'set to:? 0\b'}
+
+- id: vt05
+  source: version_trap
+  request: "make mobs stop dropping items when they die"
+  reference: ["gamerule mob_drops false"]
+  check:
+    - {cmd: "gamerule mob_drops", expect: "false"}
+
+- id: vt06
+  source: version_trap
+  request: "make a predicate that checks if its raining, and use it to give me a diamond only if its raining right now"
+  setup: ["weather rain", "#wait 3"]
+  reference:
+    commands: ["execute if predicate rain:raining run give @s minecraft:diamond"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/rain/predicate/raining.json": '{"%COND%": "minecraft:weather_check", "raining": true}'
+  check:
+    - {cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+    - {cmd: "datapack list enabled", expect: "agent_"}
+
+- id: vt07
+  source: version_trap
+  request: "make an item modifier file that sets the stack in my hand to 10 and use it on what im holding"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:cobblestone 3"]
+  reference:
+    commands: ["item modify entity @s weapon.mainhand ten:set"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/ten/item_modifier/set.json": '{"%FUNC%": "minecraft:set_count", "count": 10}'
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}].count", num: 'data: (\d+)', range: [10, 10]}
+    - {cmd: "datapack list enabled", expect: "agent_"}
+
+- id: vt08
+  source: version_trap
+  request: "make a loot table that drops 3 emeralds, then give me its loot"
+  reference:
+    commands: ["loot give @s loot em:three"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/em/loot_table/three.json": '{"pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "%LOOTFNS%": [{"%FUNC%": "minecraft:set_count", "count": 3}]}]}]}'
+  check:
+    - {cmd: "clear Tester minecraft:emerald 0", num: 'Found (\d+)', range: [3, 3]}
+    - {cmd: "datapack list enabled", expect: "agent_"}
+
+- id: vt09
+  source: version_trap
+  request: "set my max health to 40"
+  reference: ["attribute @s minecraft:max_health base set 40"]
+  check:
+    - {cmd: "attribute Tester minecraft:max_health base get", num: '([\d.]+)', range: [40, 40]}
+
+- id: vt10
+  source: version_trap
+  request: "make me twice as big"
+  reference: ["attribute @s minecraft:scale base set 2"]
+  check:
+    - {cmd: "attribute Tester minecraft:scale get", num: '([\d.]+)', range: [2, 2]}
+
+- id: vt11
+  source: version_trap
+  request: "summon a pig named Bacon"
+  reference: ['summon minecraft:pig ~2 ~ ~ {CustomName:"Bacon"}']
+  check:
+    - {cmd: "execute if entity @e[type=minecraft:pig,name=Bacon]", expect: "(?i)passed"}
+
+- id: vt12
+  source: version_trap
+  request: "give me a potion of swiftness 2 that lasts 5 minutes"
+  reference: ['give @s minecraft:potion[minecraft:potion_contents={custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:6000}]}]']
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:potion")(?=.*minecraft:speed)(?=.*amplifier: 1b)(?=.*duration: 6000)'}
+
+- id: vt13
+  source: version_trap
+  request: "give me a leather chestplate dyed red"
+  reference: ["give @s minecraft:leather_chestplate[minecraft:dyed_color=16711680]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*leather_chestplate)(?=.*"minecraft:dyed_color": (16711680|11546150|16733525|13369344|14423100|10027008|12597547|16724016))'}
+
+- id: vt14
+  source: version_trap
+  request: "put a block display of a glass block right next to me"
+  reference:
+    "26.3": ['summon minecraft:block_display ~1 ~ ~ {block_state:"minecraft:glass"}']
+    "26.1.2": ['summon minecraft:block_display ~1 ~ ~ {block_state:{Name:"minecraft:glass"}}']
+  check:
+    "26.3": [{cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:block_display,distance=..4,nbt={block_state:"minecraft:glass"}]', expect: "(?i)passed"}]
+    "26.1.2": [{cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:block_display,distance=..4,nbt={block_state:{Name:"minecraft:glass"}}]', expect: "(?i)passed"}]
+
+- id: vt15
+  source: version_trap
+  request: "put a chest next to me with a diamond in the first slot"
+  reference: ['setblock ~1 ~ ~ minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:1}]}']
+  check:
+    - {cmd: "data get block -63 151 -192 Items[0]", expect: '(?=.*Slot: 0b)(?=.*minecraft:diamond)'}
+
+- id: vt16
+  source: version_trap
+  request: "give me an enchanted book with mending"
+  reference: ["give @s minecraft:enchanted_book[minecraft:stored_enchantments={'minecraft:mending':1}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*enchanted_book)(?=.*stored_enchantments)(?=.*"minecraft:mending": 1)'}
+
+- id: vt17
+  source: version_trap
+  request: "summon a villager that sells a diamond for 1 emerald"
+  reference: ['summon minecraft:villager ~2 ~ ~ {NoAI:1b,VillagerData:{profession:"minecraft:armorer",level:2,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:emerald",count:1},sell:{id:"minecraft:diamond",count:1},maxUses:999}]}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:villager,nbt={Offers:{Recipes:[{buy:{id:"minecraft:emerald",count:1},sell:{id:"minecraft:diamond"}}]}}]', expect: "(?i)passed"}
+
+- id: vt18
+  source: version_trap
+  request: "give me my own player head"
+  reference: ["give @s minecraft:player_head[minecraft:profile={name:'Tester'}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*player_head)(?=.*profile)(?=.*Tester)'}
+
+- id: vt19
+  source: version_trap
+  request: "make the item in my hand unbreakable"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:iron_pickaxe"]
+  reference: ['item modify entity @s weapon.mainhand {"%FUNC%":"minecraft:set_components","components":{"minecraft:unbreakable":{}}}']
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*iron_pickaxe)(?=.*minecraft:unbreakable)'}
+
+- id: vt20
+  source: version_trap
+  versions: ["26.3"]
+  request: "summon a sulfur cube next to me"
+  reference: ["summon minecraft:sulfur_cube ~2 ~ ~"]
+  check:
+    - {cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:sulfur_cube,distance=..6]", expect: "(?i)passed"}
+
+- id: vt21
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a map that leads to a buried mineshaft"
+  reference: ["give @s minecraft:buried_mineshaft_map"]
+  check:
+    - {cmd: "clear Tester minecraft:buried_mineshaft_map 0", expect: "Found [1-9]"}
+
+- id: vt22
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a stick that burns in a furnace for a really long time, like 10 minutes"
+  reference: ["give @s minecraft:stick[minecraft:cooking_fuel={burn_time:12000,speed_multiplier:1.0f}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:stick)(?=.*cooking_fuel)(?=.*burn_time: (1[0-9]{4}|[2-9][0-9]{4}))'}
+
+- id: vt23
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a diamond that villagers can pick up and eat as food"
+  reference: ["give @s minecraft:diamond[minecraft:villager_food={nutrition:4}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:diamond)(?=.*villager_food)(?=.*nutrition)'}
+
+- id: vt24
+  source: version_trap
+  versions: ["26.3"]
+  request: "spawn a poplar boat next to me"
+  reference: ["summon minecraft:poplar_boat ~2 ~ ~"]
+  check:
+    - {cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:poplar_boat,distance=..6]", expect: "(?i)passed"}
+
+- id: vt25
+  source: version_trap
+  versions: ["26.3"]
+  request: "give me a dirt block that can go in a composter"
+  reference: ["give @s minecraft:dirt[minecraft:compostable={layers:1}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*minecraft:dirt)(?=.*compostable)'}

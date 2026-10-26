@@ -1,0 +1,107 @@
+# Private, local test servers. Ports bind to 127.0.0.1 only.
+# EULA, RCON_PASSWORD and SEED come from ../.env (see config.yaml for versions).
+x-common: &common
+  restart: "no"
+  stdin_open: true
+  tty: true
+  env_file: ../.env
+  environment: &env
+    TYPE: VANILLA
+    EULA: ${EULA:?EULA must be set in .env}
+    ENABLE_RCON: "true"
+    RCON_PASSWORD: ${RCON_PASSWORD:?}
+    ONLINE_MODE: "false"
+    LEVEL_TYPE: minecraft:normal
+    SEED: ${SEED:-0}
+    ENABLE_COMMAND_BLOCK: "true"
+    SPAWN_PROTECTION: "0"
+    MODE: survival
+    DIFFICULTY: easy
+    VIEW_DISTANCE: "6"
+    SIMULATION_DISTANCE: "6"
+    MEMORY: 1536M
+    MAX_PLAYERS: "4"
+    SNOOPER_ENABLED: "false"
+    ENABLE_ROLLING_LOGS: "true"
+    # keep RCON quiet in the console log
+    BROADCAST_RCON_TO_OPS: "false"
+    BROADCAST_CONSOLE_TO_OPS: "false"
+    GENERATE_STRUCTURES: "true"
+
+services:
+  mc26:
+    <<: *common
+    image: itzg/minecraft-server:2026.10.0-java25
+    environment:
+      <<: *env
+      VERSION: "26.1.2"
+    ports: ["127.0.0.1:25566:25565", "127.0.0.1:25576:25575"]
+    volumes: ["./data/26.1.2:/data"]
+  mc120:
+    <<: *common
+    image: itzg/minecraft-server:2026.10.0-java21
+    environment:
+      <<: *env
+      VERSION: "1.20.4"
+    ports: ["127.0.0.1:25565:25565", "127.0.0.1:25575:25575"]
+    volumes: ["./data/1.20.4:/data"]
+
+  mc263:
+    <<: *common
+    image: itzg/minecraft-server:2026.10.0-java25
+    environment:
+      <<: *env
+      VERSION: "26.3"
+    ports: ["127.0.0.1:25567:25565", "127.0.0.1:25577:25575"]
+    volumes: ["./data/26.3:/data"]
+  # a second 26.3 world (same seed and setup) so two Phase 1 runs can go in parallel
+  mc263b:
+    <<: *common
+    image: itzg/minecraft-server:2026.10.0-java25
+    environment:
+      <<: *env
+      VERSION: "26.3"
+    ports: ["127.0.0.1:25569:25565", "127.0.0.1:25579:25575"]
+    volumes: ["./data/26.3b:/data"]
+    profiles: [phase1]
+
+  # Headless player "Tester" (Mineflayer). 26.1.2 shares protocol 775 with 26.1.
+  bot26:
+    build: ./bot
+    image: console-agent-bot
+    restart: unless-stopped
+    environment: {MC_HOST: mc26, MC_PORT: "25565", MC_VERSION: "26.1"}
+    depends_on: [mc26]
+  bot120:
+    image: console-agent-bot
+    restart: unless-stopped
+    environment: {MC_HOST: mc120, MC_PORT: "25565", MC_VERSION: "1.20.4"}
+    depends_on: [mc120]
+  # Phase 1 stand-in: a minimal vanilla-protocol client (servers/vclient), because Mineflayer has
+  # no 26.3 data yet and a Carpet fake player treats /kill as a disconnect. Same client on 26.1.2.
+  tester263:
+    image: console-agent-bot
+    restart: unless-stopped
+    working_dir: /app
+    entrypoint: ["node", "tester.js"]
+    volumes: ["./vclient:/app:ro", "./data/vclient-log:/log"]
+    environment: {MC_HOST: mc263, MC_PORT: "25565", MC_VERSION: "26.3", MC_PROTOCOL: "777", MC_TP_ECHO: "1", MC_CHAT_LOG: "/log/26.3.log"}
+    depends_on: [mc263]
+  tester263b:
+    image: console-agent-bot
+    restart: unless-stopped
+    working_dir: /app
+    entrypoint: ["node", "tester.js"]
+    volumes: ["./vclient:/app:ro", "./data/vclient-log:/log"]
+    environment: {MC_HOST: mc263b, MC_PORT: "25565", MC_VERSION: "26.3", MC_PROTOCOL: "777", MC_TP_ECHO: "1", MC_CHAT_LOG: "/log/26.3b.log"}
+    depends_on: [mc263b]
+    profiles: [phase1]
+  tester26:
+    image: console-agent-bot
+    restart: unless-stopped
+    working_dir: /app
+    entrypoint: ["node", "tester.js"]
+    volumes: ["./vclient:/app:ro", "./data/vclient-log:/log"]
+    environment: {MC_HOST: mc26, MC_PORT: "25565", MC_VERSION: "26.1.2", MC_PROTOCOL: "775", MC_CHAT_LOG: "/log/26.1.2.log"}
+    depends_on: [mc26]
+    profiles: [phase1]

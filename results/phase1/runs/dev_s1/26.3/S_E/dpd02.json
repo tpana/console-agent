@@ -1,0 +1,241 @@
+{
+ "id": "dpd02",
+ "split": "dev_s1",
+ "source": "datapack",
+ "request": "make a blast furnace recipe that turns cobblestone into stone bricks",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the recipe format for this version.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "blasting recipe json"
+     },
+     "output": "# Recipe type minecraft:blasting [Minecraft 26.3] Use as {\"type\": \"minecraft:blasting\", ...}. struct blasting {   show_notification?: boolean  // Determines if a notification is shown when unlocking this recipe.   group?: string  // Identifier to group multiple recipes in the recipe book.   category?: \"food\" | \"blocks\" | \"misc\"  // Identifier for the category this goes in the recipe book.   ingredient: [string] len 1.. | string   result: ItemStack | string   experience?: float   cookingtime: int  // Hint: The \"Normal\" value for this is `200`. } ItemStack = template  # Block entity data (NBT) minecraft:blast_furnace [Minecraft 26.3] (part 2/6)   speed_multiplier?: float  // Used to speed up or slow down the next cooking process. Defaults to `1`.   RecipesUsed?: { [#[id=recipe] string]: int }  // Recipes that have been used since the last time a result item was removed from the GUI. Us } struct DataComponentPatch {   [PersistentDataComponent]: <depends on minecraft:data_component id>   [string]: {  } }  # Data pack file type recipe [Minecraft 26.3] JSON file under data/<namespace>/recipe/<name>.json. struct recipe {   type: #[id=recipe_serializer] string   ...: <depends on minecraft:recipe_serializer id> }  # Change note: data pack JSON keys changed since 26.1.2 [Minecraft 26.3] (from the vanilla files in both server jars) (part 2/3) advancement files: keys no longer used: condition, equipment, flags, loot_table, passenger, properties, recipe, recipe_id, stepping_on, type_sp...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll test this with a recipe in a data pack.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "recipe give @s custom:stone_bricks_from_blasting_cobblestone"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"blast cobble\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/custom/recipe/stone_bricks_from_blasting_cobblestone.json": "{\"type\": \"minecraft:blasting\", \"category\": \"blocks\", \"ingredient\": \"minecraft:cobblestone\", \"result\": {\"id\": \"minecraft:stone_bricks\"}, \"experience\": 0.1, \"cookingtime\": 100}"
+       }
+      },
+      "checks": [
+       "execute if items entity @s container.0 *"
+      ]
+     },
+     "output": "data pack: loaded > recipe give @s custom:stone_bricks_from_blasting_cobblestone [parsed] Unlocked 1 recipe(s) for Tester check \"execute if items entity @s container.0 *\": FAIL () (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The recipe loaded and unlocked. I'll verify that it works functionally in a real blast furnace.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "setblock ~ ~ ~2 minecraft:blast_furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal\",count:1}]}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"blast cobble\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/custom/recipe/stone_bricks_from_blasting_cobblestone.json": "{\"type\": \"minecraft:blasting\", \"category\": \"blocks\", \"ingredient\": \"minecraft:cobblestone\", \"result\": {\"id\": \"minecraft:stone_bricks\"}, \"experience\": 0.1, \"cookingtime\": 100}"
+       }
+      },
+      "fast_forward_ticks": 300,
+      "checks": [
+       "execute if items block ~ ~ ~2 container.2 minecraft:stone_bricks"
+      ]
+     },
+     "output": "data pack: loaded > setblock ~ ~ ~2 minecraft:blast_furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},{Slot:1b,id:\"minecraft:coal\" [parsed] Changed the block at -64, 151, -190 (ran 300 ticks in 0.1s) check \"execute if items block ~ ~ ~2 container.2 minecraft:stone_bricks\": PASS (Test passed. Count: 1) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "recipe give @s custom:stone_bricks_from_blasting_cobblestone"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"blast cobble\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+         "data/custom/recipe/stone_bricks_from_blasting_cobblestone.json": "{\"type\": \"minecraft:blasting\", \"category\": \"blocks\", \"ingredient\": \"minecraft:cobblestone\", \"result\": {\"id\": \"minecraft:stone_bricks\"}, \"experience\": 0.1, \"cookingtime\": 100}"
+        }
+       }
+      },
+      "checks": [
+       "execute if items entity @s container.0 *"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "recipe give @s custom:stone_bricks_from_blasting_cobblestone"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"blast cobble\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/custom/recipe/stone_bricks_from_blasting_cobblestone.json": "{\"type\": \"minecraft:blasting\", \"category\": \"blocks\", \"ingredient\": \"minecraft:cobblestone\", \"result\": {\"id\": \"minecraft:stone_bricks\"}, \"experience\": 0.1, \"cookingtime\": 100}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dpd02\"",
+    "output": "Pack 'file/agent_dpd02' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "recipe give @s custom:stone_bricks_from_blasting_cobblestone",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 16.2,
+ "self_checks": [
+  {
+   "check": "execute if items entity @s container.0 *",
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "item replace block -60 151 -192 container.0 with minecraft:cobblestone",
+   "output": "Replaced 1 slot(s) at -60, 151, -192 with [Cobblestone]",
+   "passed": true
+  },
+  {
+   "cmd": "data get block -60 151 -192 Items",
+   "output": "-60, 151, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:stone_bricks\"}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "4939f130a1d4242db423f3e69feea497b5af4bc31c98b19ee47d939e800d5162",
+   "cost": 0.0018422,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 121,
+    "cache_creation_input_tokens": 141,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "0c5ba866823db13f030560dcbb03618d21b1c5cc8be154c0bd56435ddaeb2931",
+   "cost": 0.0111238,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 356,
+    "cache_creation_input_tokens": 2908,
+    "cache_read_input_tokens": 2858
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "59f3d63302d70f7ddffcc75e0952b72fb0ef2c750d442748f1d4b6adffbb9115",
+   "cost": 0.0065446,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 476,
+    "cache_creation_input_tokens": 480,
+    "cache_read_input_tokens": 5766
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "6d295f4b6b46fbf5a2789593ae10c08433cc38b7ccf4ee90b427af185a2caeed",
+   "cost": 0.005717600000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 337,
+    "cache_creation_input_tokens": 686,
+    "cache_read_input_tokens": 6246
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.025228,
+ "cost_new": 0.025228
+}

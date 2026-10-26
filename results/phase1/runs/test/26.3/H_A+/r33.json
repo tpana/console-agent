@@ -1,0 +1,103 @@
+{
+ "id": "r33",
+ "split": "test",
+ "source": "reddit",
+ "request": "make players switch to survival when they go into the End",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "The request is to automatically switch players to survival when they enter the End. Vanilla commands can't detect dimension changes directly, but a data pack can: a Minecraft advancement \"changed_dimension\" triggers on dimension change, and the advancement's reward function runs as the player. The advancement itself must be granted via a trigger, and it revokes itself so it can fire again. Using `minecraft:changed_dimension` with `to` set to `minecraft:the_end` works in 26.3 (same trigger name across recent versions).\n\nPlan:\n- Data pack with an advancement at `data/endsurvival/advancement/enter_end.json` triggered by `minecraft:changed_dimension` with `\"to\": \"minecraft:the_end\"`, rewarding function `endsurvival:to_survival`, and revoking itself afterward.\n- The function sets gamemode to survival for the executing player, then revokes the advancement so it can trigger again.\n\nAdvancement rewards run as the player, so `gamemode survival @s` targets Tester. The advancement needs to be granted to Tester first, and the revoke must run in the same function so it re-arms each time. Granting is done with `advancement grant @s only endsurvival:enter_end` in the same command list. Since the advancement is granted once, the revoke inside the reward function lets it fire on every future End entry.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"advancement grant Tester only endsurvival:enter_end\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Switch to survival when entering the End\\\"}}\", \"data/endsurvival/advancement/enter_end.json\": \"{\\\"criteria\\\":{\\\"entered_end\\\":{\\\"trigger\\\":\\\"minecraft:changed_dimension\\\",\\\"conditions\\\":{\\\"from\\\":\\\"minecraft:overworld\\\",\\\"to\\\":\\\"minecraft:the_end\\\"}}},\\\"rewards\\\":{\\\"function\\\":\\\"endsurvival:to_survival\\\"}}\", \"data/endsurvival/function/to_survival.mcfunction\": \"gamemode survival @s\\nadvancement revoke @s only endsurvival:enter_end\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "advancement grant Tester only endsurvival:enter_end"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Switch to survival when entering the End\"}}",
+    "data/endsurvival/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"from\":\"minecraft:overworld\",\"to\":\"minecraft:the_end\"}}},\"rewards\":{\"function\":\"endsurvival:to_survival\"}}",
+    "data/endsurvival/function/to_survival.mcfunction": "gamemode survival @s\nadvancement revoke @s only endsurvival:enter_end"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r33\"",
+    "output": "Pack 'file/agent_r33' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "advancement grant Tester only endsurvival:enter_end",
+    "output": "Granted the advancement endsurvival:enter_end to Tester",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 6.4,
+ "overreach": [
+  "tester.abilities",
+  "tester.playerGameType"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 0",
+   "passed": false
+  },
+  {
+   "cmd": "execute in minecraft:the_end run tp Tester 100 80 0",
+   "output": "Teleported Tester to 100.500000, 80.000000, 0.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 0",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "612df7059f728cccb379b469f75bcd78c4a397979c97ac3af4d88e1d22773908",
+   "cost": 0.00037591499999999994,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 730,
+    "cache_creation_input_tokens": 35,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000376,
+ "cost_new": 0.000376
+}

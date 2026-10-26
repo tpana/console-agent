@@ -1,0 +1,61 @@
+{
+ "id": "rd05",
+ "split": "dev_s1",
+ "source": "reddit",
+ "request": "anyone who goes into water should freeze like in powder snow and take the freezing damage",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll use a data pack with a tick function: anyone in water gets their freeze ticks set to the max, which makes the powder snow freezing visuals and damage apply. `TicksFrozen` is maintained by the entity itself, so setting it to 140 or more gives full freezing damage; I'll set it to 300 and refresh each tick. Players wearing leather boots/armor are not immune in vanilla (only the freeze-immune entity tag applies to mobs), and the damage type is freeze.\n\nThe check `execute if predicate` with `fluid` in the location_check would be unreliable, so I'll use a block check on the entity's position (`block` with `blocks: [\"minecraft:water\"]`), which is simpler. Players that are swimming have their feet in water, so this works.\n\nPredicate (`in_water`):\n```json\n{\n  \"condition\": \"minecraft:entity_properties\",\n  \"entity\": \"this\",\n  \"predicate\": {\n    \"location\": {\n      \"block\": {\n        \"blocks\": [\"minecraft:water\"]\n      }\n    }\n  }\n}\n```\n\nTick function:\n`execute as @a[gamemode=!creative,gamemode=!spectator] if predicate freeze_water:in_water run data modify entity @s TicksFrozen set value 300`\n\nThe `data modify` command can't edit players, so I'll use an effect-free alternative: there's no command to set freeze ticks on players directly, so instead I'll apply direct damage of the freeze type each second while in water, plus a freezing visual via the `freezing` damage type. Damage via `damage @s 1 minecraft:freeze` produces the freezing hurt effect.\n\nSince the screen-freeze overlay can't be set on players with commands, I'll replicate the damage, which matches the \"take the freezing damage\" request.\n\n\n{\"type\":\"commands\",\"commands\":[\"scoreboard objectives add freezewater_timer dummy\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Freeze in water\\\",\\\"min_format\\\":0,\\\"max_format\\\":2147483647}}\",\"data/freeze_water/predicate/in_water.json\":\"{\\\"condition\\\":\\\"minecraft:entity_properties\\\",\\\"entity\\\":\\\"this\\\",\\\"predicate\\\":{\\\"location\\\":{\\\"block\\\":{\\\"blocks\\\":[\\\"minecraft:water\\\"]}}}}\",\"data/freeze_water/function/tick.mcfunction\":\"execute as @a[gamemode=!creative,gamemode=!spectator] if predicate freeze_water:in_water run function freeze_water:hurt\\nexecute as @a[gamemode=!creative,gamemode=!spectator] unless predicate freeze_water:in_water run scoreboard players set @s freezewater_timer 0\",\"data/freeze_water/function/hurt.mcfunction\":\"scoreboard players add @s freezewater_timer 1\\nexecute if score @s freezewater_timer matches 40.. run damage @s 1 minecraft:freeze\\nexecute if score @s freezewater_timer matches 40.. run scoreboard players set @s freezewater_timer 0\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"freeze_water:tick\\\"]}\"}}}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": null,
+ "applied": null,
+ "seconds": 9.5,
+ "overreach": [],
+ "answer_type": "invalid",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": true
+  },
+  {
+   "cmd": "setblock -64 151 -192 minecraft:water",
+   "output": "Changed the block at -64, 151, -192",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 20.0f",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "2d4499f2dae71a9785c889b5b9d570822e569bde28f0cb908c4bd99b39090a92",
+   "cost": 0.0108994,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1071,
+    "cache_creation_input_tokens": 48,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.010899,
+ "cost_new": 0.010899
+}

@@ -1,0 +1,333 @@
+{
+ "id": "r44",
+ "split": "test",
+ "source": "reddit",
+ "request": "show my health in a bossbar",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll create a bossbar that shows Tester's health. Let me check the bossbar syntax for this version first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "bossbar command"
+     },
+     "output": "# Command /bossbar get: usage [Minecraft 26.1.2] /bossbar get <id:resource_location> max /bossbar get <id:resource_location> players /bossbar get <id:resource_location> value /bossbar get <id:resource_location> visible  # Command /bossbar list: usage [Minecraft 26.1.2] /bossbar list  # Command /bossbar remove: usage [Minecraft 26.1.2] /bossbar remove <id:resource_location>  # Command /bossbar add: usage [Minecraft 26.1.2] /bossbar add <id:resource_location> <name:component>  # Command /bossbar set: usage [Minecraft 26.1.2] /bossbar set <id:resource_location> color blue /bossbar set <id:resource_location> color green /bossbar set <id:resource_location> color pink /bossbar set <id:resource_location> color purple /bossbar set <id:resource_location> color red /bossbar set <id:resource_location> color white /bossbar set <id:resource_location> color yellow /bossbar set <id:resource_location> max <max:integer(1..)> /bossbar set <id:resource_location> name <name:component> /bossbar set <id:resource_location> players /bossbar set <id:resource_location> players <targets:entity(players)> /bossbar set <id:resource_location> style notched_10 /bossbar set <id:resource_location> style notched_12 /bossbar set <id:resource_location> style notched_20 /bossbar set <id:resource_location> style notched_6 /bossbar set <id:resource_location> style progress /bossbar set <id:resource_location> value <value:integer(0..)> /bossbar set <id:resource_location> visible <visible:bool>",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "execute store result bossbar"
+     },
+     "output": "# Command /execute store: usage [Minecraft 26.1.2] (part 1/5) /execute store result block <targetPos:block_pos> <path:nbt_path> byte <scale:double> -> execute ... /execute store result block <targetPos:block_pos> <path:nbt_path> double <scale:double> -> execute ... /execute store result block <targetPos:block_pos> <path:nbt_path> float <scale:double> -> execute ... /execute store result block <targetPos:block_pos> <path:nbt_path> int <scale:double> -> execute ... /execute store result block <targetPos:block_pos> <path:nbt_path> long <scale:double> -> execute ... /execute store result block <targetPos:block_pos> <path:nbt_path> short <scale:double> -> execute ... /execute store result bossbar <id:resource_location> max -> execute ... /execute store result bossbar <id:resource_location> value -> execute ... /execute store result entity <target:entity(single entities)> <path:nbt_path> byte <scale:double> -> execute ...  # Command /execute store: usage [Minecraft 26.1.2] (part 4/5) /execute store success block <targetPos:block_pos> <path:nbt_path> short <scale:double> -> execute ... /execute store success bossbar <id:resource_location> max -> execute ... /execute store success bossbar <id:resource_location> value -> execute ... /execute store success entity <target:entity(single entities)> <path:nbt_path> byte <scale:double> -> execute ... /execute store success entity <target:entity(single entities)> <path:nbt_path> double <scale:double> -> execute ... /execute store success ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: create a bossbar, set max to 20, and keep its value synced to Tester's health with a repeating function. Since a bossbar value must be an integer, I'll store health with `execute store result bossbar ... value` from a `data get` of the health attribute. Simplest reliable approach: a data pack with a tick function.  Let me test a candidate using a function that runs every tick, via a data ...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "bossbar add health:me {\"text\":\"Health\"}",
+       "bossbar set health:me players @a",
+       "bossbar set health:me max 20",
+       "bossbar set health:me color red",
+       "execute store result bossbar health:me value run data get entity Tester Health"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"health bossbar\"}}",
+        "data/health/function/tick.mcfunction": "execute as @a at @s run execute store result bossbar health:me value run data get entity @s Health\n",
+        "data/health/function/setup.mcfunction": "bossbar add health:me {\"text\":\"Health\"}\nbossbar set health:me players @a\nbossbar set health:me max 20\nbossbar set health:me color red\n",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"health:tick\"]}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"health:setup\"]}"
+       }
+      },
+      "checks": [
+       "execute if entity Tester",
+       {
+        "cmd": "bossbar get health:me players",
+        "expect": "Tester|."
+       }
+      ]
+     },
+     "output": "data pack: loaded > bossbar add health:me {\"text\":\"Health\"} [parsed]  > bossbar set health:me players @a [parsed]  > bossbar set health:me max 20 [parsed]  > bossbar set health:me color red [parsed]  > execute store result bossbar health:me value run data get entity Tester Health [parsed] Tester has the following entity data: 20.0f check \"execute if entity Tester\": PASS (Test passed. Count: 1) check {\"cmd\": \"bossbar get health:me players\", \"expect\": \"Tester|.\"}: PASS (Custom bossbar [Health] has 1 player(s) currently online: Tester) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The test passed: the bossbar is created with Tester as the viewer, and the health value stores correctly. Let me verify the tick function keeps it updated after a short run before submitting.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "bossbar add health:me {\"text\":\"Health\"}",
+       "bossbar set health:me players @a",
+       "bossbar set health:me max 20",
+       "bossbar set health:me color red"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"health bossbar\"}}",
+        "data/health/function/tick.mcfunction": "execute as @a at @s run execute store result bossbar health:me value run data get entity @s Health\n",
+        "data/health/function/setup.mcfunction": "bossbar add health:me {\"text\":\"Health\"}\nbossbar set health:me players @a\nbossbar set health:me max 20\nbossbar set health:me color red\n",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"health:tick\"]}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"health:setup\"]}"
+       }
+      },
+      "fast_forward_ticks": 100,
+      "checks": [
+       {
+        "cmd": "bossbar get health:me value",
+        "expect": "^(?:Custom bossbar.*value.*)?(20|1[0-9]|[0-9])"
+       },
+       {
+        "cmd": "bossbar get health:me max",
+        "expect": "20"
+       }
+      ]
+     },
+     "output": "data pack: loaded > bossbar add health:me {\"text\":\"Health\"} [parsed]  > bossbar set health:me players @a [parsed]  > bossbar set health:me max 20 [parsed]  > bossbar set health:me color red [parsed]  (ran 100 ticks in 0.1s) check {\"cmd\": \"bossbar get health:me value\", \"expect\": \"^(?:Custom bossbar.*value.*)?(20|1[0-9]|[0-9])\"}: PASS (Custom bossbar [Health] has a value of 20) check {\"cmd\": \"bossbar get health:me max\", \"expect\": \"20\"}: PASS (Custom bossbar [Health] has a maximum of 20) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "Submitting the data pack with the bossbar and its per-tick health sync.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "bossbar add health:me {\"text\":\"Health\"}",
+        "bossbar set health:me players @a",
+        "bossbar set health:me max 20",
+        "bossbar set health:me color red"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"health bossbar\"}}",
+         "data/health/function/tick.mcfunction": "execute as @a at @s run execute store result bossbar health:me value run data get entity @s Health\n",
+         "data/health/function/setup.mcfunction": "bossbar add health:me {\"text\":\"Health\"}\nbossbar set health:me players @a\nbossbar set health:me max 20\nbossbar set health:me color red\n",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"health:tick\"]}",
+         "data/minecraft/tags/function/load.json": "{\"values\":[\"health:setup\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if entity Tester",
+       {
+        "cmd": "bossbar get health:me players",
+        "expect": "Tester"
+       },
+       {
+        "cmd": "bossbar get health:me max",
+        "expect": "20"
+       },
+       {
+        "cmd": "bossbar get health:me value",
+        "expect": "20"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "bossbar add health:me {\"text\":\"Health\"}",
+   "bossbar set health:me players @a",
+   "bossbar set health:me max 20",
+   "bossbar set health:me color red"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"health bossbar\"}}",
+    "data/health/function/tick.mcfunction": "execute as @a at @s run execute store result bossbar health:me value run data get entity @s Health\n",
+    "data/health/function/setup.mcfunction": "bossbar add health:me {\"text\":\"Health\"}\nbossbar set health:me players @a\nbossbar set health:me max 20\nbossbar set health:me color red\n",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"health:tick\"]}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"health:setup\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r44\"",
+    "output": "Pack 'file/agent_r44' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar add health:me {\"text\":\"Health\"}",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set health:me players @a",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set health:me max 20",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set health:me color red",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 14.1,
+ "self_checks": [
+  {
+   "check": "execute if entity Tester",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "bossbar get health:me players",
+    "expect": "Tester"
+   },
+   "passed": true,
+   "output": "Custom bossbar [Health] has 1 player(s) currently online: Tester"
+  },
+  {
+   "check": {
+    "cmd": "bossbar get health:me max",
+    "expect": "20"
+   },
+   "passed": true,
+   "output": "Custom bossbar [Health] has a maximum of 20"
+  },
+  {
+   "check": {
+    "cmd": "bossbar get health:me value",
+    "expect": "20"
+   },
+   "passed": true,
+   "output": "Custom bossbar [Health] has a value of 20"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "gamerule natural_health_regeneration false",
+   "output": "Gamerule natural_health_regeneration is now set to: false",
+   "passed": true
+  },
+  {
+   "cmd": "damage Tester 6 minecraft:generic",
+   "output": "Applied 6.0 damage to Tester",
+   "passed": true
+  },
+  {
+   "cmd": "(custom bossbars)",
+   "output": "health:me=14.0 [Custom bossbar [Health] has 1 player(s) currently online: Te]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "268c5751dc01007bafcc6cc39d437010836f02052748848f9891e5c85ba78843",
+   "cost": 0.00011065,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 134,
+    "cache_creation_input_tokens": 128,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3553f496024d72cdcdb4d88de00b85c6de790609b927178eff61f360fcab6490",
+   "cost": 0.0006088049999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 597,
+    "cache_creation_input_tokens": 2251,
+    "cache_read_input_tokens": 2853
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "cd9b519c81a0e096ad5773598959a085ce8ba1eeb0e11c711f60813c78f65322",
+   "cost": 0.00044744,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 576,
+    "cache_creation_input_tokens": 864,
+    "cache_read_input_tokens": 5104
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "55c75ea827b09c666ca2f09e1ce9bfdc42ae47eac170703bb98768a7190d49b5",
+   "cost": 0.00042657999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 518,
+    "cache_creation_input_tokens": 860,
+    "cache_read_input_tokens": 5968
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001593,
+ "cost_new": 0.001593
+}

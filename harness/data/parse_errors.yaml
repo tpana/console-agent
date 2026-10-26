@@ -1,0 +1,26 @@
+# Server replies that mean "the command text was rejected", collected empirically by
+# sending ~30 known-bad commands to each version (see tests/test_game.py::BAD).
+# Anything else (including runtime failures like "No player was found") is `parsed`.
+patterns:
+  - '<--\[HERE\]'                         # brigadier cursor marker, both versions
+  - '^Unknown or incomplete command'      # 26.1: "Unknown or incomplete command. See below"; 1.20.4: ", see below"
+  - '^Incorrect argument for command'
+  - "^Can't find element '"               # unknown registry id (1.20.4 omits the HERE marker)
+  - "^Unknown criterion '"                # 1.20.4 omits the HERE marker
+  - '^There is no structure with type'
+  - '^There is no biome with type'
+  - '^Unknown (item|block type|function|predicate|loot table|attribute|effect|enchantment|entity)\b'
+  - '^Invalid or unknown '
+  - '^Expected '
+  - '^Time marker .* does not exist'      # 26.1: `time set <marker>` with an unknown marker
+examples:
+  "26.1.2":
+    "foobar": "Unknown or incomplete command. See below for errorfoobar<--[HERE]"
+    "give Tester diamond_sword{Unbreakable:1b}": "Expected whitespace to end one argument, but found trailing data...mond_sword{Unbreakable:1b}<--[HERE]"
+    "gamerule doMobSpawning false": "Incorrect argument for commandgamerule doMobSpawning false<--[HERE]"
+    "time query daytime": "Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE]"
+  "1.20.4":
+    "give Tester diamond_sword[unbreakable={}]": "Expected whitespace to end one argument, but found trailing data...mond_sword[unbreakable={}]<--[HERE]"
+    "effect give Tester minecraft:speedy 10": "Can't find element 'minecraft:speedy' of type 'minecraft:mob_effect'"
+    "scoreboard objectives add x dummyy": "Unknown criterion 'dummyy'"
+    "time set noon2": "Expected floattime set noon2<--[HERE]"

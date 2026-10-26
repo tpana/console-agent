@@ -1,0 +1,263 @@
+{
+ "id": "vt22",
+ "split": "test",
+ "source": "version_trap",
+ "request": "give me a stick that burns in a furnace for a really long time, like 10 minutes",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "In recent versions, a `minecraft:fuel` item component may not exist, so I'll check what the item components look like.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get entity @s Inventory"
+      ]
+     },
+     "output": "> data get entity @s Inventory Tester has the following entity data: []",
+     "error": false
+    },
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give @s minecraft:stick[minecraft:fuel={burn_time:12000}] 1"
+      ],
+      "checks": [
+       "execute if items entity @s container.* minecraft:stick[minecraft:fuel]"
+      ]
+     },
+     "output": "> give @s minecraft:stick[minecraft:fuel={burn_time:12000}] 1 [parse_error] Unknown item component 'minecraft:fuel'...aft:stick[minecraft:fuel={burn_time:12000}] 1<--[HERE] check \"execute if items entity @s container.* minecraft:stick[minecraft:fuel]\": FAIL (Unknown item component 'minecraft:fuel'...craft:fuel]<--[HERE]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give @s minecraft:stick[minecraft:burn_time=12000] 1",
+       "give @s minecraft:stick[minecraft:fuel_time=12000] 1"
+      ],
+      "checks": [
+       "execute if items entity @s container.* minecraft:stick"
+      ]
+     },
+     "output": "> give @s minecraft:stick[minecraft:burn_time=12000] 1 [parse_error] Unknown item component 'minecraft:burn_time'...aft:stick[minecraft:burn_time=12000] 1<--[HERE] > give @s minecraft:stick[minecraft:fuel_time=12000] 1 [parse_error] Unknown item component 'minecraft:fuel_time'...aft:stick[minecraft:fuel_time=12000] 1<--[HERE] check \"execute if items entity @s container.* minecraft:stick\": FAIL () (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "No per-item component exists. I'll try the data pack route, with a data map that makes every stick burn for 10 minutes (12000 ticks).",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "give @s minecraft:stick 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Long burning sticks\",\"min_format\":[99,0],\"max_format\":[99,0],\"pack_format\":99}}",
+        "data/minecraft/data_maps/item/furnace_fuel.json": "{\"values\":{\"minecraft:stick\":{\"burn_time\":12000}}}"
+       }
+      },
+      "checks": [
+       "execute if items entity @s container.* minecraft:stick"
+      ]
+     },
+     "output": "data pack: loaded > give @s minecraft:stick 1 [parsed] Gave 1 [Stick] to Tester check \"execute if items entity @s container.* minecraft:stick\": PASS (Test passed. Count: 1) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The pack loads, but I haven't confirmed the data map changes the burn time. I'll test by placing a furnace with a stick in it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "setblock ~ ~ ~3 minecraft:furnace",
+       "item replace block ~ ~ ~3 container.0 with minecraft:cobblestone 1",
+       "item replace block ~ ~ ~3 container.1 with minecraft:stick 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Long burning sticks\",\"min_format\":[99,0],\"max_format\":[99,0],\"pack_format\":99}}",
+        "data/minecraft/data_maps/item/furnace_fuel.json": "{\"values\":{\"minecraft:stick\":{\"burn_time\":12000}}}"
+       }
+      },
+      "fast_forward_ticks": 20,
+      "checks": [
+       {
+        "cmd": "data get block ~ ~ ~3 lit_total_time",
+        "expect": "12000"
+       }
+      ]
+     },
+     "output": "data pack: loaded > setblock ~ ~ ~3 minecraft:furnace [parsed] Changed the block at -64, 151, -189 > item replace block ~ ~ ~3 container.0 with minecraft:cobblestone 1 [parsed] Replaced 1 slot(s) at -64, 151, -189 with [Cobblestone] > item replace block ~ ~ ~3 container.1 with minecraft:stick 1 [parsed] Replaced 1 slot(s) at -64, 151, -189 with [Stick] (ran 20 ticks in 0.1s) check {\"cmd\": \"data get block ~ ~ ~3 lit_total_time\", \"expect\": \"12000\"}: FAIL (-64, 151, -189 has the following block data: 100) (sandbox reset; 0 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get block ~ ~ ~3 lit_total_time",
+       "datapack list"
+      ]
+     },
+     "output": "> data get block ~ ~ ~3 lit_total_time  > datapack list There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]There are no more data packs available",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "not_supported",
+       "reason": "Vanilla 26.3 has no way to change how long an item burns in a furnace. There is no fuel/burn-time item component (I tested minecraft:fuel, burn_time and fuel_time, and all are unknown), and a data map for furnace fuel had no effect (the stick still burned for the vanilla 100 ticks). Fuel burn times are hard-coded, so a 10-minute stick isn't possible with commands or a data pack."
+      },
+      "checks": []
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 6,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 2,
+  "try": 4,
+  "submit": 1
+ },
+ "tries": 4,
+ "answer": {
+  "type": "not_supported",
+  "text": "Vanilla 26.3 has no way to change how long an item burns in a furnace. There is no fuel/burn-time item component (I tested minecraft:fuel, burn_time and fuel_time, and all are unknown), and a data map for furnace fuel had no effect (the stick still burned for the vanilla 100 ticks). Fuel burn times are hard-coded, so a 10-minute stick isn't possible with commands or a data pack."
+ },
+ "applied": null,
+ "seconds": 23.9,
+ "overreach": [],
+ "answer_type": "not_supported",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Inventory[0]",
+   "output": "Found no elements matching Inventory[0]",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": false,
+ "type_ok": false,
+ "calls": [
+  {
+   "hash": "b1b664bcd91cba713c56515d085d9dcd8e1b868ebae9e40e973557ce5004f15f",
+   "cost": 0.0028385999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 223,
+    "cache_creation_input_tokens": 143,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "036253274a6bdd53a0d19ee54a9df9bdcc7ece6b475053bd4d16acd89797af3c",
+   "cost": 0.0041779,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 268,
+    "cache_creation_input_tokens": 493,
+    "cache_read_input_tokens": 2574
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ae80a3d1f145c32c84466f6b48c53eb521b611f2c7a0604103378d2abe539ab9",
+   "cost": 0.0046422,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 307,
+    "cache_creation_input_tokens": 503,
+    "cache_read_input_tokens": 3067
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "adf876a8c7c5f3b2de9fbb17e756c031bebd69d2332738f26d7a1f906146d684",
+   "cost": 0.0056625,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 423,
+    "cache_creation_input_tokens": 427,
+    "cache_read_input_tokens": 3570
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3288c32106c5e3b8bf592da49865647a117538dfd37508b4a12aafc281dfc722",
+   "cost": 0.0036852,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 146,
+    "cache_creation_input_tokens": 727,
+    "cache_read_input_tokens": 3997
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1ba6869f7bef1f7a89c8dd748e8468dfb008da222069a11164c66f6e357333ef",
+   "cost": 0.004430399999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 334,
+    "cache_creation_input_tokens": 244,
+    "cache_read_input_tokens": 4724
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.025437,
+ "cost_new": 0.025437
+}

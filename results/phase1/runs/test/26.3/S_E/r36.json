@@ -1,0 +1,439 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I need a data pack with a tick function that detects the day/night transitions. Let me check the version's pack format and the time details.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format min_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) If this number does not match the game's supported format, Minecraft displays a warning in the pack list. Since 25w31a, the pack format has been changed to work with min_format and max_format fields instead of the previous pack_format field. Both data packs and resource packs have this change. Here is the recommended pack.mcmeta con...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time query daytime",
+       "time query gametime",
+       "gamerule advance_time",
+       "gamerule doDaylightCycle"
+      ]
+     },
+     "output": "> time query daytime Can't find element 'minecraft:daytime' of type 'minecraft:timeline'...ry daytime<--[HERE] > time query gametime The game time is 165896 tick(s) > gamerule advance_time Game rule advance_time is currently set to true > gamerule doDaylightCycle Incorrect argument for command... gamerule doDaylightCycle<--[HERE]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Time handling has changed (timelines and world clocks), so I'll check how to query it.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "time query timeline world_clock day_time"
+     },
+     "output": "# Command /time of: usage [Minecraft 26.3] /time of <clock:resource(world_clock)> add <time:time> /time of <clock:resource(world_clock)> pause /time of <clock:resource(world_clock)> query time /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> /time of <clock:resource(world_clock)> query <timeline:resource(timeline)> repetition /time of <clock:resource(world_clock)> rate <rate:float(1e-05..1000.0)> /time of <clock:resource(world_clock)> resume /time of <clock:resource(world_clock)> set <time:time> /time of <clock:resource(world_clock)> set <timemarker:resource_location>  # Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have passed in a <clock>. time query <timeline> repetition time of <clock> query <timeline> repetition Queries the number of repetitions that have passed using <clock>'s timeline <timeline>. time query <timeline> time of <clock> query <timeline> Queries the number of game ticks passed in this repetition of <clock>'s timeline <timeline>. time rate <rate> time of <clock> rate <rate> Sets the time advancement speed multiplier of the specified world clock. time resume time of <clock> resume Resumes the specified world clock time set (<time>|<timemarker>) time of <clock> set (<time>|<timemarker>) Sets the specified world clock's daylight cycle time to the specified time or time marker ((day|night|noon|midnight). - Bedrock Edition ti...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time query",
+       "time query day_time",
+       "time query minecraft:day",
+       "execute if predicate minecraft:is_day"
+      ]
+     },
+     "output": "> time query Unknown or incomplete command. See below for error...time query<--[HERE] > time query day_time Can't find element 'minecraft:day_time' of type 'minecraft:timeline'...y day_time<--[HERE] > time query minecraft:day Timeline minecraft:day is at 1093 tick(s) > execute if predicate minecraft:is_day Can't find element 'minecraft:is_day' in registry 'minecraft:predicate'...aft:is_day<--[HERE]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The `minecraft:day` timeline currently reads 1093. I'll check how the day timeline defines its time markers.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "timeline day.json time_markers minecraft:day"
+     },
+     "output": "# Data pack file type timeline [Minecraft 26.3] JSON file under data/<namespace>/timeline/<name>.json. struct timeline {   period_ticks?: int 1..  // When not present, the timeline will not repeat.   clock: #[id=world_clock] string  // The world clock this timeline is tied to.   time_markers?: TimeMarkerMap   tracks?: EnvironmentAttributeTrackMap } struct TimeMarkerMap {   [string]: int 0.. | TimeMarker  // Time marker ID must be unique within the world clock. } struct EnvironmentAttributeTrackMap {   [#[id=environment_attribute] string]: indexed }  # Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have passed in a <clock>. time query <timeline> repetition time of <clock> query <timeline> repetition Queries the number of repetitions that have passed using <clock>'s timeline <timeline>. time query <timeline> time of <clock> query <timeline> Queries the number of game ticks passed in this repetition of <clock>'s timeline <timeline>. time rate <rate> time of <clock> rate <rate> Sets the time advancement speed multiplier of the specified world clock. time resume time of <clock> resume Resumes the specified world clock time set (<time>|<timemarker>) time of <clock> set (<time>|<timemarker>) Sets the specified world clock's daylight cycle time to the specified time or time marker ((day|night|noon|midnight). - Bedrock Edition time add <amount: int> Adds <time> to the daylig...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time of minecraft:overworld query time",
+       "execute store result score #t tmp run time query minecraft:day",
+       "time query minecraft:day repetition"
+      ]
+     },
+     "output": "> time of minecraft:overworld query time Clock minecraft:overworld is at 1141 tick(s) > execute store result score #t tmp run time query minecraft:day (not run: not a read-only command) > time query minecraft:day repetition Timeline minecraft:day has passed 0 repetition(s)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The `minecraft:day` timeline has a 24000-tick period, so the day-time is the query result. Day starts at 0 and night begins around 13000. I'll look for the vanilla timeline's markers.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "vanilla timeline day.json period_ticks 24000 time_markers"
+     },
+     "output": "# Data pack file type timeline [Minecraft 26.3] JSON file under data/<namespace>/timeline/<name>.json. struct timeline {   period_ticks?: int 1..  // When not present, the timeline will not repeat.   clock: #[id=world_clock] string  // The world clock this timeline is tied to.   time_markers?: TimeMarkerMap   tracks?: EnvironmentAttributeTrackMap } struct TimeMarkerMap {   [string]: int 0.. | TimeMarker  // Time marker ID must be unique within the world clock. } struct EnvironmentAttributeTrackMap {   [#[id=environment_attribute] string]: indexed }  # Wiki: Commands/time (7) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Must be a namespaced identifier. Upon execution, the command either attempts to retrieve an unregistered item based on this identifier, or send it to the client for processing. JE: <timeline>: resource Specifies the timeline to query. Must be a namespaced identifier of a registry registered in the minecraft:timeline registry. ## Result ## Output ## Examples - To set the daylight cycle time to 1,000: time set 1000 - To add one day to the daylight cycle time: time add 24000 - To change/reset in-game day count to desired number: time set <desired day number*24000+time of day in ticks>; to change day count to day 472 at noon (6000): time set 11334000  # Wiki: Commands/time (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Queries the number of game ticks that have pa...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "time set 11990",
+       "scoreboard players set #prev dn_t 0"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"dn:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"dn:tick\"]}",
+        "data/dn/function/load.mcfunction": "scoreboard objectives add dn_t dummy\nexecute store result score #prev dn_t run time query minecraft:day",
+        "data/dn/function/tick.mcfunction": "execute store result score #now dn_t run time query minecraft:day\nexecute if score #prev dn_t matches 12000.. if score #now dn_t matches ..11999 run title @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}\nexecute if score #prev dn_t matches ..12999 if score #now dn_t matches 13000.. run title @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}\nscoreboard players operation #prev dn_t = #now dn_t"
+       }
+      },
+      "checks": [
+       "execute if score #prev dn_t matches 0..",
+       {
+        "cmd": "time query minecraft:day",
+        "expect": "tick"
+       }
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > time set 11990 [parsed] Set minecraft:overworld to 11990 tick(s) > scoreboard players set #prev dn_t 0 [parsed] Set [dn_t] for 0 entities to 0 (ran 20 ticks in 0.1s) check \"execute if score #prev dn_t matches 0..\": PASS (Test passed) check {\"cmd\": \"time query minecraft:day\", \"expect\": \"tick\"}: PASS (Timeline minecraft:day is at 12012 tick(s)) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "time of minecraft:overworld set day",
+       "time query minecraft:day",
+       "time of minecraft:overworld set night",
+       "time query minecraft:day",
+       "time of minecraft:overworld set noon"
+      ]
+     },
+     "output": "> time of minecraft:overworld set day (not run: not a read-only command) > time query minecraft:day Timeline minecraft:day is at 1082 tick(s) > time of minecraft:overworld set night (not run: not a read-only command) > time query minecraft:day Timeline minecraft:day is at 1083 tick(s) > time of minecraft:overworld set noon (not run: not a read-only command)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 7,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "time set day",
+       "scoreboard players set #prev dn_t 0",
+       "time set night"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"dn:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"dn:tick\"]}",
+        "data/dn/function/load.mcfunction": "scoreboard objectives add dn_t dummy\nexecute store result score #prev dn_t run time query minecraft:day",
+        "data/dn/function/tick.mcfunction": "execute store result score #now dn_t run time query minecraft:day\nexecute if score #now dn_t < #prev dn_t run title @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}\nexecute if score #prev dn_t matches ..12999 if score #now dn_t matches 13000.. run title @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}\nscoreboard players operation #prev dn_t = #now dn_t"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "time query minecraft:day",
+        "expect": "tick"
+       },
+       {
+        "cmd": "scoreboard players get #now dn_t",
+        "expect": "has"
+       },
+       {
+        "cmd": "time of minecraft:overworld query time",
+        "expect": "tick"
+       }
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > time set day [parsed] Set minecraft:overworld to time marker minecraft:day > scoreboard players set #prev dn_t 0 [parsed] Set [dn_t] for 0 entities to 0 > time set night [parsed] Set minecraft:overworld to time marker minecraft:night (ran 5 ticks in 0.1s) check {\"cmd\": \"time query minecraft:day\", \"expect\": \"tick\"}: PASS (Timeline minecraft:day is at 13008 tick(s)) check {\"cmd\": \"scoreboard players get #now dn_t\", \"expect\": \"has\"}: PASS (#now has 13007 [dn_t]) check {\"cmd\": \"time of minecraft:overworld query time\", \"expect\": \"tick\"}: PASS (Clock minecraft:overworld is at 37008 tick(s)) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "forced_submit": true,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "reload"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"dn:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"dn:tick\"]}",
+         "data/dn/function/load.mcfunction": "scoreboard objectives add dn_t dummy\nexecute store result score #prev dn_t run time query minecraft:day",
+         "data/dn/function/tick.mcfunction": "execute store result score #now dn_t run time query minecraft:day\nexecute if score #now dn_t < #prev dn_t run title @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}\nexecute if score #prev dn_t matches ..12999 if score #now dn_t matches 13000.. run title @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}\nscoreboard players operation #prev dn_t = #now dn_t"
+        }
+       }
+      },
+      "checks": [
+       "execute if score #now dn_t matches 0..",
+       {
+        "cmd": "time query minecraft:day",
+        "expect": "tick"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 8,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 4,
+  "query": 4,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "reload"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"day night titles\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"dn:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"dn:tick\"]}",
+    "data/dn/function/load.mcfunction": "scoreboard objectives add dn_t dummy\nexecute store result score #prev dn_t run time query minecraft:day",
+    "data/dn/function/tick.mcfunction": "execute store result score #now dn_t run time query minecraft:day\nexecute if score #now dn_t < #prev dn_t run title @a title {\"text\":\"Good morning!\",\"color\":\"gold\"}\nexecute if score #prev dn_t matches ..12999 if score #now dn_t matches 13000.. run title @a title {\"text\":\"It's getting late!\",\"color\":\"dark_blue\"}\nscoreboard players operation #prev dn_t = #now dn_t"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r36\"",
+    "output": "Pack 'file/agent_r36' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 34.7,
+ "self_checks": [
+  {
+   "check": "execute if score #now dn_t matches 0..",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "time query minecraft:day",
+    "expect": "tick"
+   },
+   "passed": true,
+   "output": "Timeline minecraft:day is at 1034 tick(s)"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "title: dark_blueIt's getting late! | title: goldGood morning!",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "title: dark_blueIt's getting late!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "219250a1e259d6bc7830c4d96e32bfcded203bf2e7ed3af8a577726232fb9e65",
+   "cost": 0.0024497,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 178,
+    "cache_creation_input_tokens": 156,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "6a6fe13c777d646dc6a39f52a55b2014b542a4d67910625522553526d887239a",
+   "cost": 0.0063353,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 164,
+    "cache_creation_input_tokens": 1760,
+    "cache_read_input_tokens": 2873
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a6979d251e2873cfd8c5f410fdd83389cd64af9f0a929e4ab76bb5118a634be6",
+   "cost": 0.0065888000000000006,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 189,
+    "cache_creation_input_tokens": 1691,
+    "cache_read_input_tokens": 4633
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3f979704e3eb316d29de6d9203124bd290da67822bd1a5d8adb6b02a44cb9ccd",
+   "cost": 0.0057228999999999995,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 134,
+    "cache_creation_input_tokens": 1497,
+    "cache_read_input_tokens": 6324
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c807c4ea516db360b8d3241aad82853ac40b8a5d6ddf8be8b85dc292d86fe882",
+   "cost": 0.011330100000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 710,
+    "cache_creation_input_tokens": 1376,
+    "cache_read_input_tokens": 7821
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3f1e2487d08cb0240ef9e2c8e8871ed2a9e96e987c3c10751104367535cfd5f1",
+   "cost": 0.0053352,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 208,
+    "cache_creation_input_tokens": 931,
+    "cache_read_input_tokens": 9197
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a8deaca8f10f4b988d87bc49a6606660908ca1513ac7fd37f7ae6db97ceadfa1",
+   "cost": 0.009178299999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 722,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 10128
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "1d96423ac0bc66647dfd202e13f9ad35d1c9dae1817709ccf34465adfd78119e",
+   "cost": 0.033553,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 652,
+    "cache_creation_input_tokens": 10810,
+    "cache_read_input_tokens": 0
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.080493,
+ "cost_new": 0.080493,
+ "regraded_offline": "chat matcher fix 2026-10-25 (re-scored from the stored check log)"
+}

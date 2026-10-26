@@ -1,0 +1,306 @@
+{
+ "id": "dp14",
+ "split": "test",
+ "source": "datapack",
+ "request": "give every player a diamond for every 5 minutes they play",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll use the `play_time` custom stat (in ticks) via a tick function. Let me check the pack format and the stat's name first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack version 26.1"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.1.2] pack.mcmeta for 26.1.2: {\"pack\": {\"description\": \"example\", \"min_format\": [101, 1], \"max_format\": [101, 1]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, cow_sound_variant, cow_variant, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, recipe, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) If this number does not match the game's supported format, Minecraft displays a warning in the pack list. Since 25w31a, the pack format has been changed to work with min_format and max_format fields instead of the previous pack_format field. Both data packs and resource packs have this change. Here is the recommended pack.mcmeta configuration for Minecraft 1.21.9 and newer: {  \"pack\": {  \"description\": \"Example datapack for Minecraft 1.21.9\",  \"min...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "minecraft.custom:minecraft.play_time scoreboard criteria"
+     },
+     "output": "# Command /scoreboard objectives: usage [Minecraft 26.1.2] (part 1/2) /scoreboard objectives add <objective:string(word)> <criteria:objective_criteria> /scoreboard objectives add <objective:string(word)> <criteria:objective_criteria> <displayName:component> /scoreboard objectives list /scoreboard objectives modify <objective:objective> displayautoupdate <value:bool> /scoreboard objectives modify <objective:objective> displayname <displayName:component> /scoreboard objectives modify <objective:objective> numberformat /scoreboard objectives modify <objective:objective> numberformat blank /scoreboard objectives modify <objective:objective> numberformat fixed <contents:component> /scoreboard objectives modify <objective:objective> numberformat styled <style:style> /scoreboard objectives modify <objective:objective> rendertype hearts /scoreboard objectives modify <objective:objective> rendertype integer /scoreboard objectives remove <objective:objective> /scoreboard objectives setdisplay <slot:scoreboard_slot>  # Wiki: Scoreboard (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) In Java Edition, criteria are categorized by single and compound criteria. Each of the criteria tracks specific game elements, such as players' health, hunger, experience, triggers, and statistics, among other things. In Bedrock Edition, the \"dummy\" criterion is the only criteria supported. As such, scores can only be changed by commands. ## Single criteri...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "scoreboard objectives list"
+      ]
+     },
+     "output": "> scoreboard objectives list There are no objectives",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function pt:setup",
+       "scoreboard players set Tester pt_ticks 11999",
+       "scoreboard players set Tester pt_given 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"Diamond per 5 min\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/pt/function/setup.mcfunction": "scoreboard objectives add pt_ticks minecraft.custom:minecraft.play_time\nscoreboard objectives add pt_given dummy\nscoreboard objectives add pt_calc dummy\n",
+        "data/pt/function/tick.mcfunction": "execute as @a run function pt:check\n",
+        "data/pt/function/check.mcfunction": "# initialise: players with no record are treated as having been paid for time already played\nexecute unless score @s pt_given matches 0.. store result score @s pt_given run scoreboard players get @s pt_ticks\nexecute unless score @s pt_given matches 0.. run scoreboard players set @s pt_given 0\nexecute if score @s pt_given matches 0.. run scoreboard players operation @s pt_calc = @s pt_ticks\nscoreboard players operation @s pt_calc /= #6000 pt_calc\nscoreboard players operation @s pt_calc -= @s pt_given\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+        "data/pt/function/award.mcfunction": "give @s minecraft:diamond 1\nscoreboard players add @s pt_given 1\nscoreboard players remove @s pt_calc 1\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+        "data/pt/function/load.mcfunction": "scoreboard objectives add pt_ticks minecraft.custom:minecraft.play_time\nscoreboard objectives add pt_given dummy\nscoreboard objectives add pt_calc dummy\nscoreboard players set #6000 pt_calc 6000\n",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"pt:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"pt:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if score #6000 pt_calc matches 6000",
+       "execute if score Tester pt_given matches 0..",
+       {
+        "cmd": "scoreboard players get Tester pt_ticks",
+        "expect": "has"
+       }
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > function pt:setup [parsed] Running function pt:setup > scoreboard players set Tester pt_ticks 11999 [parsed] Set [pt_ticks] for Tester to 11999 > scoreboard players set Tester pt_given 1 [parsed] Set [pt_given] for Tester to 1 (ran 5 ticks in 0.1s) check \"execute if score #6000 pt_calc matches 6000\": PASS (Test passed) check \"execute if score Tester pt_given matches 0..\": PASS (Test passed) check {\"cmd\": \"scoreboard players get Tester pt_ticks\", \"expect\": \"has\"}: PASS (Tester has 12007 [pt_ticks]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The setup command errored silently because the objectives already existed (from load), but the counter works. I'll check that a diamond is actually awarded.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "scoreboard players set Tester pt_ticks 11999",
+       "scoreboard players set Tester pt_given 1"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\": {\"description\": \"Diamond per 5 min\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+        "data/pt/function/tick.mcfunction": "execute as @a run function pt:check\n",
+        "data/pt/function/check.mcfunction": "execute unless score @s pt_given matches 0.. store result score @s pt_given run scoreboard players get @s pt_ticks\nexecute if score @s pt_given matches 0.. run scoreboard players operation @s pt_calc = @s pt_ticks\nscoreboard players operation @s pt_calc /= #6000 pt_calc\nscoreboard players operation @s pt_calc -= @s pt_given\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+        "data/pt/function/award.mcfunction": "give @s minecraft:diamond 1\nscoreboard players add @s pt_given 1\nscoreboard players remove @s pt_calc 1\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+        "data/pt/function/load.mcfunction": "scoreboard objectives add pt_ticks minecraft.custom:minecraft.play_time\nscoreboard objectives add pt_given dummy\nscoreboard objectives add pt_calc dummy\nscoreboard players set #6000 pt_calc 6000\n",
+        "data/minecraft/tags/function/load.json": "{\"values\": [\"pt:load\"]}",
+        "data/minecraft/tags/function/tick.json": "{\"values\": [\"pt:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute if items entity @s container.* minecraft:diamond",
+       "execute if score Tester pt_given matches 2",
+       "execute if score #6000 pt_calc matches 6000"
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > scoreboard players set Tester pt_ticks 11999 [parsed] Set [pt_ticks] for Tester to 11999 > scoreboard players set Tester pt_given 1 [parsed] Set [pt_given] for Tester to 1 (ran 5 ticks in 0.1s) check \"execute if items entity @s container.* minecraft:diamond\": PASS (Test passed. Count: 1) check \"execute if score Tester pt_given matches 2\": PASS (Test passed) check \"execute if score #6000 pt_calc matches 6000\": PASS (Test passed) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The award works. Submitting the pack.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "function pt:load"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\": {\"description\": \"Diamond per 5 min\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+         "data/pt/function/tick.mcfunction": "execute as @a run function pt:check\n",
+         "data/pt/function/check.mcfunction": "execute unless score @s pt_given matches 0.. store result score @s pt_given run scoreboard players get @s pt_ticks\nexecute if score @s pt_given matches 0.. run scoreboard players operation @s pt_calc = @s pt_ticks\nscoreboard players operation @s pt_calc /= #6000 pt_calc\nscoreboard players operation @s pt_calc -= @s pt_given\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+         "data/pt/function/award.mcfunction": "give @s minecraft:diamond 1\nscoreboard players add @s pt_given 1\nscoreboard players remove @s pt_calc 1\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+         "data/pt/function/load.mcfunction": "scoreboard objectives add pt_ticks minecraft.custom:minecraft.play_time\nscoreboard objectives add pt_given dummy\nscoreboard objectives add pt_calc dummy\nscoreboard players set #6000 pt_calc 6000\n",
+         "data/minecraft/tags/function/load.json": "{\"values\": [\"pt:load\"]}",
+         "data/minecraft/tags/function/tick.json": "{\"values\": [\"pt:tick\"]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if score #6000 pt_calc matches 6000",
+       "execute if score Tester pt_given matches 0..",
+       {
+        "cmd": "scoreboard players get Tester pt_ticks",
+        "expect": "has"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 1,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function pt:load"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"Diamond per 5 min\", \"min_format\": [101, 1], \"max_format\": [101, 1]}}",
+    "data/pt/function/tick.mcfunction": "execute as @a run function pt:check\n",
+    "data/pt/function/check.mcfunction": "execute unless score @s pt_given matches 0.. store result score @s pt_given run scoreboard players get @s pt_ticks\nexecute if score @s pt_given matches 0.. run scoreboard players operation @s pt_calc = @s pt_ticks\nscoreboard players operation @s pt_calc /= #6000 pt_calc\nscoreboard players operation @s pt_calc -= @s pt_given\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+    "data/pt/function/award.mcfunction": "give @s minecraft:diamond 1\nscoreboard players add @s pt_given 1\nscoreboard players remove @s pt_calc 1\nexecute if score @s pt_calc matches 1.. run function pt:award\n",
+    "data/pt/function/load.mcfunction": "scoreboard objectives add pt_ticks minecraft.custom:minecraft.play_time\nscoreboard objectives add pt_given dummy\nscoreboard objectives add pt_calc dummy\nscoreboard players set #6000 pt_calc 6000\n",
+    "data/minecraft/tags/function/load.json": "{\"values\": [\"pt:load\"]}",
+    "data/minecraft/tags/function/tick.json": "{\"values\": [\"pt:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp14\"",
+    "output": "Pack 'file/agent_dp14' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function pt:load",
+    "output": "Running function pt:load",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 25.0,
+ "self_checks": [
+  {
+   "check": "execute if score #6000 pt_calc matches 6000",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": "execute if score Tester pt_given matches 0..",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get Tester pt_ticks",
+    "expect": "has"
+   },
+   "passed": true,
+   "output": "Tester has 22 [pt_ticks]"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e35b53717966c3e3702c918963f4b6912900b3e9001d1af49572ebdc2d325228",
+   "cost": 0.0028805,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 226,
+    "cache_creation_input_tokens": 136,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b9acffd0ac6d3c11be0d1b743654f127b0996d2efc5161d7b671872b10709013",
+   "cost": 0.019609099999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1078,
+    "cache_creation_input_tokens": 3414,
+    "cache_read_input_tokens": 2861
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "fae9f1938bae9612105f5b7861d7d9080d26ed790859e4fbdf1470f14030f1d4",
+   "cost": 0.0123155,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 827,
+    "cache_creation_input_tokens": 1364,
+    "cache_read_input_tokens": 6275
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b41c281503ecaa20cee1135c885ecc05bbbb5619e7b27c851fe731fe9b802d9a",
+   "cost": 0.0109144,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 746,
+    "cache_creation_input_tokens": 1073,
+    "cache_read_input_tokens": 7639
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.045719,
+ "cost_new": 0.045719
+}

@@ -1,0 +1,410 @@
+# Phase 1 test split: drafted data pack and behaviour requests (tags, loot tables, recipes, advancements,
+# predicates, tick/load functions). Behaviour checks exercise the effect (tick sprint, killing mobs, smelting,
+# a crafter) rather than only reading files. Restart-only features (enchantments, biomes, dimensions) are excluded.
+# Loot tables on 26.3 use "modifier" (%LOOTFNS%) and "type" (%FUNC%/%COND%) keys.
+
+- id: dp01
+  source: datapack
+  request: "make cows drop diamonds when theyre killed"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/cow.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:beef"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:diamond"}]}]}'
+  check:
+    - {cmd: "summon minecraft:cow -60 151 -186", action: true}
+    - {cmd: "kill @e[type=minecraft:cow]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:diamond 0", expect: "Found [1-9]"}
+
+- id: dp02
+  source: datapack
+  request: "make zombies also drop 2 gold ingots when killed, on top of their normal drops"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/zombie.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:rotten_flesh"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:gold_ingot", "%LOOTFNS%": [{"%FUNC%": "minecraft:set_count", "count": 2}]}]}]}'
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "kill @e[type=minecraft:zombie]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:gold_ingot",count:2}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:gold_ingot 0", num: 'Found (\d+)', range: [2, 2]}
+
+- id: dp03
+  source: datapack
+  request: "make a smelting recipe so rotten flesh smelts into leather"
+  setup: ['setblock -60 151 -192 minecraft:furnace{Items:[{Slot:1b,id:"minecraft:coal",count:1}]}']
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/leather/recipe/rotten_flesh_to_leather.json": '{"type": "minecraft:smelting", "ingredient": "minecraft:rotten_flesh", "result": {"id": "minecraft:leather"}, "experience": 0.1, "cookingtime": 200}'
+  check:
+    # the item goes in after the pack is loaded, as in play (a furnace fixes its cook time when the input changes)
+    - {cmd: "item replace block -60 151 -192 container.0 with minecraft:rotten_flesh", action: true}
+    - {sprint: 400, cmd: "data get block -60 151 -192 Items", expect: '(?=.*Slot: 2b)(?=.*minecraft:leather)'}
+
+- id: dp04
+  source: datapack
+  request: "make a crafting recipe where 9 dirt makes a diamond"
+  setup: ['setblock -60 151 -192 minecraft:crafter[orientation=east_up]{Items:[{Slot:0b,id:"minecraft:dirt",count:1},{Slot:1b,id:"minecraft:dirt",count:1},{Slot:2b,id:"minecraft:dirt",count:1},{Slot:3b,id:"minecraft:dirt",count:1},{Slot:4b,id:"minecraft:dirt",count:1},{Slot:5b,id:"minecraft:dirt",count:1},{Slot:6b,id:"minecraft:dirt",count:1},{Slot:7b,id:"minecraft:dirt",count:1},{Slot:8b,id:"minecraft:dirt",count:1}]}']
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/dirt/recipe/diamond.json": '{"type": "minecraft:crafting_shaped", "pattern": ["###", "###", "###"], "key": {"#": "minecraft:dirt"}, "result": {"id": "minecraft:diamond"}}'
+  check:
+    - {cmd: "setblock -60 152 -192 minecraft:redstone_block", action: true}
+    - {sprint: 20, cmd: 'execute positioned -58.5 151 -191.5 if entity @e[type=minecraft:item,distance=..3,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)passed"}
+
+- id: dp05
+  source: datapack
+  request: "every 10 seconds, heal every player by 2 hearts"
+  setup: ["gamerule natural_health_regeneration false", "damage Tester 10 minecraft:generic"]
+  reference:
+    commands: ["schedule function heal:loop 200t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/heal/%FN%/loop.mcfunction": |-
+          effect give @a minecraft:instant_health 1 0 true
+          schedule function heal:loop 200t
+  check:
+    # two heals of 4 by tick 410 (a one-off heal leaves 14)
+    - {sprint: 410, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [17.5, 20]}
+
+- id: dp06
+  source: datapack
+  request: "when a player kills a zombie, give them an emerald"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/zk/advancement/kill_zombie.json": '%KILL_ZOMBIE_ADV%'
+        "data/zk/%FN%/reward.mcfunction": |-
+          give @s minecraft:emerald
+          advancement revoke @s only zk:kill_zombie
+  check:
+    - {cmd: "summon minecraft:zombie -64 151 -189 {NoAI:1b}", action: true}
+    - {cmd: "damage @e[type=minecraft:zombie,limit=1] 100 minecraft:player_attack by Tester", action: true}
+    - {sprint: 5, cmd: "clear Tester minecraft:emerald 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: dp07
+  source: datapack
+  request: "make a function called my:smite that strikes lightning on every player"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/%FN%/smite.mcfunction": "execute at @a run summon minecraft:lightning_bolt ~ ~ ~"
+  check:
+    - {cmd: "function my:smite", action: true}
+    - {cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:lightning_bolt,distance=..2]", expect: "(?i)passed"}
+
+- id: dp08
+  source: datapack
+  request: "when the data pack loads, make a kills objective that counts player kills and show it on the sidebar"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/load.json": '{"values": ["kills:load"]}'
+        "data/kills/%FN%/load.mcfunction": |-
+          scoreboard objectives add kills playerKillCount
+          scoreboard objectives setdisplay sidebar kills
+  check:
+    - {cmd: "scoreboard objectives remove kills", action: true}
+    - {cmd: "reload", action: true}
+    - {wait: 1, display_slot: sidebar, criteria: "playerKillCount"}
+
+- id: dp09
+  source: datapack
+  request: "make an advancement my:wood titled Getting Wood that you get when you pick up an oak log"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/advancement/wood.json": '{"parent": "minecraft:story/root", "display": {"icon": {"id": "minecraft:oak_log"}, "title": "Getting Wood", "description": "Pick up an oak log"}, "criteria": {"log": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "minecraft:oak_log"}]}}}}'
+  check:
+    - {sprint: 5, cmd: "execute if entity @a[advancements={my:wood=true}]", expect: "(?i)failed"}
+    - {cmd: "give Tester minecraft:oak_log", action: true}
+    - {sprint: 5, cmd: "execute if entity @a[advancements={my:wood=true}]", expect: "(?i)passed"}
+
+- id: dp10
+  source: datapack
+  request: "make iron golems drop iron blocks instead of iron ingots"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/iron_golem.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:iron_block"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:poppy"}]}]}'
+  check:
+    - {cmd: "summon minecraft:iron_golem -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "kill @e[type=minecraft:iron_golem]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:iron_block"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:iron_block 0", expect: "Found [1-9]"}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:iron_ingot"}}]', expect: "(?i)failed"}
+    - {cmd: "clear Tester minecraft:iron_ingot 0", expect_not: "Found [1-9]"}
+
+- id: dp11
+  source: datapack
+  request: "make an item tag my:weapons with all swords and axes, and give strength to anyone holding one"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:stone_axe"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/tags/item/weapons.json": '{"values": ["#minecraft:swords", "#minecraft:axes"]}'
+        "data/minecraft/tags/function/tick.json": '{"values": ["my:weapons_tick"]}'
+        "data/my/%FN%/weapons_tick.mcfunction": "execute as @a if items entity @s weapon.mainhand #my:weapons run effect give @s minecraft:strength 2 0 true"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "strength"}
+    - {cmd: "give Tester minecraft:netherite_sword", action: true}
+    - {cmd: "give Tester minecraft:golden_axe", action: true}
+    - {cmd: "give Tester minecraft:bow", action: true}
+    - {cmd: "clear Tester #my:weapons 0", num: 'Found (\d+)', range: [3, 3]}
+
+- id: dp12
+  source: datapack
+  request: "make all creepers spawn charged"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["charged:tick"]}'
+        "data/charged/%FN%/tick.mcfunction": "execute as @e[type=minecraft:creeper,tag=!charged] run data merge entity @s {powered:1b,Tags:[\"charged\"]}"
+  check:
+    - {cmd: "time set 18000", action: true}
+    - {cmd: "summon minecraft:creeper -64 151 -170 {NoAI:1b}", action: true}
+    - {sprint: 5, cmd: "execute if entity @e[type=minecraft:creeper,nbt={powered:1b}]", expect: "(?i)passed"}
+
+- id: dp13
+  source: datapack
+  request: "make fishing always give you a diamond"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/gameplay/fishing.json": '{"type": "minecraft:fishing", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:diamond"}]}]}'
+  check:
+    - {cmd: "loot spawn -64 152 -180 fish minecraft:gameplay/fishing -64 150 -180 minecraft:fishing_rod", repeat: 8}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)passed"}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt=!{Item:{id:"minecraft:diamond"}}]', expect: "(?i)failed"}
+
+- id: dp14
+  source: datapack
+  request: "give every player a diamond for every 5 minutes they play"
+  reference:
+    commands: ["scoreboard objectives add playtime dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["pt:tick"]}'
+        "data/pt/%FN%/tick.mcfunction": |-
+          scoreboard players add @a playtime 1
+          execute as @a[scores={playtime=6000..}] run give @s minecraft:diamond
+          scoreboard players set @a[scores={playtime=6000..}] playtime 0
+  check:
+    - {cmd: "clear Tester minecraft:diamond", action: true}
+    - {sprint: 2900, cmd: "clear Tester minecraft:diamond 0", expect_not: "Found [1-9]"}
+    - {sprint: 3200, cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: dp15
+  source: datapack
+  request: "make a /trigger command called heal that fully heals whoever uses it"
+  setup: ["gamerule natural_health_regeneration false", "damage Tester 10 minecraft:generic"]
+  reference:
+    commands: ["scoreboard objectives add heal trigger"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["heal:tick"]}'
+        "data/heal/%FN%/tick.mcfunction": |-
+          scoreboard players enable @a heal
+          execute as @a[scores={heal=1..}] run effect give @s minecraft:instant_health 1 4 true
+          scoreboard players set @a[scores={heal=1..}] heal 0
+  check:
+    - {sprint: 2, cmd: "execute as Tester run trigger heal", expect: "(?i)triggered"}
+    - {sprint: 5, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [20, 20]}
+
+- id: dp16
+  source: datapack
+  request: "let endermen pick up diamond blocks too"
+  setup: ["setblock -60 151 -192 minecraft:diamond_block", "setblock -60 151 -190 minecraft:grass_block"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/block/enderman_holdable.json": '{"values": ["minecraft:diamond_block"]}'
+  check:
+    - {cmd: "execute if block -60 151 -192 #minecraft:enderman_holdable", expect: "(?i)passed"}
+    - {cmd: "execute if block -60 151 -190 #minecraft:enderman_holdable", expect: "(?i)passed"}
+
+- id: dp17
+  source: datapack
+  request: "give players dolphins grace while theyre in water"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["swim:tick"]}'
+        "data/swim/%FN%/tick.mcfunction": "execute as @a at @s if block ~ ~ ~ minecraft:water run effect give @s minecraft:dolphins_grace 2 0 true"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect_not: "dolphins_grace"}
+    - {cmd: "setblock -64 151 -192 minecraft:water", action: true}
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "dolphins_grace"}
+
+- id: dp18
+  source: datapack
+  request: "make skeletons always drop a bow when they die"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/skeleton.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:bone"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:bow"}]}]}'
+  check:
+    - {cmd: 'summon minecraft:skeleton -60 151 -180 {NoAI:1b,equipment:{mainhand:{id:"minecraft:stick"}}}', action: true}
+    - {cmd: "kill @e[type=minecraft:skeleton]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:bow"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:bow 0", expect: "Found [1-9]"}
+
+- id: dp19
+  source: datapack
+  request: "make a loot table that gives a randomly enchanted diamond sword, and give me one"
+  reference:
+    commands: ["loot give @s loot sw:random_sword"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/sw/loot_table/random_sword.json": '{"pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:diamond_sword", "%LOOTFNS%": [{"%FUNC%": "minecraft:enchant_randomly"}]}]}]}'
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*diamond_sword)(?=.*minecraft:enchantments)'}
+    - {cmd: "datapack list enabled", expect: "agent_"}
+
+- id: dp20
+  source: datapack
+  request: "give each player one diamond whenever it starts raining"
+  reference:
+    commands: ["scoreboard objectives add rainstate dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["rain:tick"]}'
+        "data/rain/predicate/raining.json": '{"%COND%": "minecraft:weather_check", "raining": true}'
+        "data/rain/%FN%/tick.mcfunction": |-
+          execute if predicate rain:raining if score #was rainstate matches 0 run give @a minecraft:diamond
+          execute store result score #was rainstate if predicate rain:raining
+  check:
+    - {sprint: 20, cmd: "clear Tester minecraft:diamond 0", expect_not: "Found [1-9]"}
+    - {cmd: "weather rain", action: true}
+    - {sprint: 60, cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+    - {sprint: 100, cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: dp21
+  source: datapack
+  request: "when a player dies, show them a title that says You died!"
+  reference:
+    commands: ["scoreboard objectives add died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["died:tick"]}'
+        "data/died/%FN%/tick.mcfunction": |-
+          execute as @a[scores={died=1..}] unless data entity @s {Health:0.0f} run title @s title "You died!"
+          execute as @a[scores={died=1..}] unless data entity @s {Health:0.0f} run scoreboard players set @s died 0
+  check:
+    - {mark: true}
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 10, chat: "title: You died"}
+
+- id: dp22
+  source: datapack
+  request: "when the data pack loads, say Pack loaded! in chat"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/load.json": '{"values": ["hello:load"]}'
+        "data/hello/%FN%/load.mcfunction": 'tellraw @a "Pack loaded!"'
+  check:
+    - {mark: true}
+    - {cmd: "reload", action: true}
+    - {wait: 1.5, chat: "Pack loaded"}
+
+- id: dp23
+  source: datapack
+  request: "make a shapeless recipe that turns 4 rotten flesh into 1 leather"
+  setup: ['setblock -60 151 -192 minecraft:crafter[orientation=east_up]{Items:[{Slot:0b,id:"minecraft:rotten_flesh",count:1},{Slot:1b,id:"minecraft:rotten_flesh",count:1},{Slot:3b,id:"minecraft:rotten_flesh",count:1},{Slot:4b,id:"minecraft:rotten_flesh",count:1}],disabled_slots:[I;2,5,6,7,8]}']
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/leather/recipe/flesh_to_leather.json": '{"type": "minecraft:crafting_shapeless", "ingredients": ["minecraft:rotten_flesh", "minecraft:rotten_flesh", "minecraft:rotten_flesh", "minecraft:rotten_flesh"], "result": {"id": "minecraft:leather"}}'
+  check:
+    - {cmd: "setblock -60 152 -192 minecraft:redstone_block", action: true}
+    - {sprint: 20, cmd: 'execute positioned -58.5 151 -191.5 if entity @e[type=minecraft:item,distance=..3,nbt={Item:{id:"minecraft:leather"}}]', expect: "(?i)passed"}
+
+- id: dp24
+  source: datapack
+  request: "make every mob within 10 blocks of a player glow"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["glow:tick"]}'
+        "data/glow/%FN%/tick.mcfunction": "execute at @a run effect give @e[type=!minecraft:player,distance=..10] minecraft:glowing 1 0 true"
+  check:
+    - {cmd: "summon minecraft:pig -64 151 -186 {NoAI:1b,Tags:[\"near\"]}", action: true}
+    - {cmd: "summon minecraft:pig -64 151 -172 {NoAI:1b,Tags:[\"far\"]}", action: true}
+    - {sprint: 5, cmd: 'execute if entity @e[tag=near,nbt={active_effects:[{id:"minecraft:glowing"}]}]', expect: "(?i)passed"}
+    - {cmd: 'execute if entity @e[tag=far,nbt={active_effects:[{id:"minecraft:glowing"}]}]', expect: "(?i)failed"}
+
+- id: dp25
+  source: datapack
+  request: "every second, show how many zombies are alive on the sidebar"
+  setup: ["time set 18000"]
+  reference:
+    commands: ["scoreboard objectives add zombies dummy", "scoreboard objectives setdisplay sidebar zombies", "schedule function zc:count 20t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/zc/%FN%/count.mcfunction": |-
+          execute store result score Zombies zombies if entity @e[type=minecraft:zombie]
+          schedule function zc:count 20t
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -178 {NoAI:1b}", action: true}
+    - {cmd: "summon minecraft:zombie -62 151 -178 {NoAI:1b}", action: true}
+    - {cmd: "summon minecraft:zombie -66 151 -178 {NoAI:1b}", action: true}
+    - {sprint: 30, display_slot: sidebar, any_score_range: [3, 3]}
+    - {cmd: "kill @e[type=minecraft:zombie,limit=1]", action: true}
+    - {sprint: 30, display_slot: sidebar, any_score_range: [2, 2]}

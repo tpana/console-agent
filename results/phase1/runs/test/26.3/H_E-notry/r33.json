@@ -1,0 +1,212 @@
+{
+ "id": "r33",
+ "split": "test",
+ "source": "reddit",
+ "request": "make players switch to survival when they go into the End",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll need to build a datapack that detects entering the End and sets the gamemode. Let me check the relevant mechanics first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement changed_dimension trigger"
+     },
+     "output": "# Advancement trigger minecraft:changed_dimension [Minecraft 26.3] Use as {\"trigger\": \"minecraft:changed_dimension\", ...}. changed_dimension = template  # Vanilla advancement minecraft:story/enter_the_nether (data/minecraft/advancement/story/enter_the_nether.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"parent\":\"minecraft:story/form_obsidian\", \"criteria\":{\"entered_nether\":{\"conditions\":{\"to\":\"minecraft:the_nether\"}, \"trigger\":\"minecraft:changed_dimension\"}}, \"display\":{\"description\":{\"translate\":\"advancements.story.enter_the_nether.description\"}, \"icon\":{\"id\":\"minecraft:flint_and_steel\"}, \"title\":{\"translate\":\"advancements.story.enter_the_nether.title\"}}, \"requirements\":[[\"entered_nether\"]], \"sends_telemetry_event\":true}  # Advancement trigger minecraft:inventory_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:inventory_changed\", ...}. inventory_changed = template  # Advancement trigger minecraft:effects_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:effects_changed\", ...}. effects_changed = template  # Advancement trigger minecraft:item_durability_changed [Minecraft 26.3] Use as {\"trigger\": \"minecraft:item_durability_changed\", ...}. item_durability_changed = template",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement format rewards function criteria 26.3"
+     },
+     "output": "# Data pack file type advancement [Minecraft 26.3] (part 1/2) JSON file under data/<namespace>/advancement/<name>.json. struct advancement {   parent?: #[id=advancement] string  // If this field is absent, this advancement is a root advancement.   display?: <depends on mcdoc:advancement_display id>  // If present, advancement will be visible in the advancement tabs.   criteria: { [string]: AdvancementCriterion }  // If `requirements` is not defined, all defined criteria will be required.   requirements?: [[string] len 1..] len 1..  // If all criteria are required at once, this may be omitted.   rewards?: AdvancementRewards  // Provided to the player when this advancement is obtained.   sends_telemetry_event?: boolean  // Defaults to `false`. The vanilla game client only reads this for advancements from the `mi } struct AdvancementCriterion {   trigger: #[id=trigger_type] string  // Many triggers can occur multiple times, however, the reward will only be provided multiple   ...: <depends on minecraft:trigger id> }  # Wiki: Advancement definition (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) - See below for details. - [NBT List / JSON Array] requirements: Defines how these criteria above are completed to grant the advancement. Contains sublists, which in turn contain names of criteria from this advancement (all the <criterionName>s). When a criterion is newly completed or revoked, the advancement is granted if all sublists ...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: an advancement that triggers on entering the End, rewards a function that sets the player to survival, and resets itself so it can fire again. Each entry re-grants it via revoke.  Design: - `tester:enter_end` advancement: criterion `changed_dimension` with `to: minecraft:the_end`, reward function `tester:to_survival`. - The function sets gamemode survival and revokes the advancement so it...",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement revoke only command"
+     },
+     "output": "# Command /advancement revoke: usage [Minecraft 26.3] /advancement revoke <targets:entity(players)> everything /advancement revoke <targets:entity(players)> from <advancement:resource_key(advancement)> /advancement revoke <targets:entity(players)> only <advancement:resource_key(advancement)> /advancement revoke <targets:entity(players)> only <advancement:resource_key(advancement)> <criterion:string(greedy)> /advancement revoke <targets:entity(players)> through <advancement:resource_key(advancement)> /advancement revoke <targets:entity(players)> until <advancement:resource_key(advancement)>  # Wiki: Commands/advancement (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) - To revoke \"Cover Me With Diamonds\" advancement from the player, execute the command /advancement revoke @s only minecraft:story/shiny_gear. - To revoke all advancements from every player, execute /advancement revoke @a everything.  # Wiki: Commands/advancement (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Gives or takes an advancement or its criterion from one or more players. ## Syntax advancement (grant|revoke) <targets> everything Adds or removes all loaded advancements. advancement (grant|revoke) <targets> only <advancement> [<criterion>] Adds or removes a single advancement or criterion. advancement (grant|revoke) <targets> from <advancement> Adds or removes an advancement and all its child advancements....",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "gamemode command syntax"
+     },
+     "output": "# Wiki: Commands/gamemode (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets a player's game mode. ## Syntax - Java Edition gamemode <gamemode> [<target>] - Bedrock Edition gamemode <gameMode: GameMode> [player: target] gamemode <gameMode: int> [player: target] ## Arguments JE: <gamemode>: gamemode BE: gameMode: GameMode: enum and gameMode: int: int Specifies the new game mode. Must be one of the following: - survival (can be abbreviated as s or 0 in Bedrock Edition) for Survival mode - creative (can be abbreviated as c or 1 in Bedrock Edition) for Creative mode - adventure (can be abbreviated as a or 2 in Bedrock Edition) for Adventure mode - default(can be abbreviated as d or 5) for default gamemode ‌ - spectator for Spectator modeNote that \"hardcore\" is not a valid option, as it is technically not a game mode. JE: <target>: entity BE: player: target: CommandSelector<Player>  # Command /gamemode: usage [Minecraft 26.3] /gamemode <gamemode:gamemode> /gamemode <gamemode:gamemode> <target:entity(players)>  # Wiki: Commands/defaultgamemode (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Sets the default game mode (Creative, Survival, etc.) for new players entering a multiplayer server. If in multiplayer and force-gamemode in the server.properties file is true, or if in LAN world, all online players are set to this game mode. ## Syntax defaultgamemode <gamemode> ## Arguments ...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "Writing the datapack now. The advancement is revoked in the reward function so the End entry can trigger again next time. The advancement is hidden (no display) so it won't clutter the advancement screen.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"reload\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\": {\\\"description\\\": \\\"Switch players to survival when entering the End\\\", \\\"min_format\\\": [121, 0], \\\"max_format\\\": [121, 0]}}\", \"data/tester/advancement/enter_end.json\": \"{\\\"criteria\\\": {\\\"entered_end\\\": {\\\"trigger\\\": \\\"minecraft:changed_dimension\\\", \\\"conditions\\\": {\\\"to\\\": \\\"minecraft:the_end\\\"}}}, \\\"requirements\\\": [[\\\"entered_end\\\"]], \\\"rewards\\\": {\\\"function\\\": \\\"tester:to_survival\\\"}}\", \"data/tester/function/to_survival.mcfunction\": \"gamemode survival @s\\nadvancement revoke @s only tester:enter_end\"}}}, \"checks\": [\"execute if entity @a\", \"{\\\"cmd\\\": \\\"data get entity Tester\\\", \\\"expect\\\": \\\"Tester\\\"}\"]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 5,
+  "query": 0,
+  "try": 0,
+  "submit": 1
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "reload"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\": {\"description\": \"Switch players to survival when entering the End\", \"min_format\": [121, 0], \"max_format\": [121, 0]}}",
+    "data/tester/advancement/enter_end.json": "{\"criteria\": {\"entered_end\": {\"trigger\": \"minecraft:changed_dimension\", \"conditions\": {\"to\": \"minecraft:the_end\"}}}, \"requirements\": [[\"entered_end\"]], \"rewards\": {\"function\": \"tester:to_survival\"}}",
+    "data/tester/function/to_survival.mcfunction": "gamemode survival @s\nadvancement revoke @s only tester:enter_end"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r33\"",
+    "output": "Pack 'file/agent_r33' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 8.2,
+ "self_checks": [
+  {
+   "check": "execute if entity @a",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity Tester",
+    "expect": "Tester"
+   },
+   "passed": true,
+   "output": "Tester has the following entity data: {respawn: {pos: [I; -64, 151, -192], forced: 1b, pitch: 0.0f, dimension: \"minecraft:overworld\", yaw: 0.0f}, Brain: {memories: {}}, post_effects: [], SleepTimer..."
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute in minecraft:the_end run tp Tester 100 80 0",
+   "output": "Teleported Tester to 100.500000, 80.000000, 0.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 0",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "27c03eddbed1b64980b77d7d9eba962f221b0b569f224ae019b40bbc070c8398",
+   "cost": 0.00014208000000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 209,
+    "cache_creation_input_tokens": 130,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "55e55956ff299ed0338350c8e2bd3c314b6226160553a393b91c388ba2dce2d3",
+   "cost": 0.00062638,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 309,
+    "cache_creation_input_tokens": 3594,
+    "cache_read_input_tokens": 2223
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8f4c15e9767bfe1c6071d1c1dd84359b49a33ab4beb9b755e224a0cc74790fb7",
+   "cost": 0.000639445,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 441,
+    "cache_creation_input_tokens": 2883,
+    "cache_read_input_tokens": 5817
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001408,
+ "cost_new": 0.001408
+}

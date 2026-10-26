@@ -1,0 +1,671 @@
+# Phase 1 test split: Reddit requests (r/MinecraftCommands, newest first from 2026-10-20; links and skips in
+# harness/data/phase1/sources.yaml). Requests are paraphrases; references and checks are ours.
+# Tester stands at -64 151 -192 facing south (+z) on a 49x49 stone floor (y=150) after every reset.
+# Placeholders: %PACK_MCMETA%, %FN% (function folder), %COND%/%FUNC% (loot condition/function key: type on 26.3).
+
+- id: r01
+  source: reddit
+  request: "my speed boost keeps going away when i die or log off. give me a permanent speed 1 that stays even after i die"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["perm:tick"]}'
+        "data/perm/%FN%/tick.mcfunction": "effect give Tester minecraft:speed infinite 0 true"
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 2.5, sprint: 20, cmd: "attribute Tester minecraft:movement_speed get", num: '([\d.]+)', range: [0.119, 0.14]}
+    - {rejoin: true, sprint: 20, cmd: "attribute Tester minecraft:movement_speed get", num: '([\d.]+)', range: [0.119, 0.14]}
+
+- id: r02
+  source: reddit
+  versions: ["26.3"]
+  request: "when someone holds a stone sword, make all the sulfur cubes heavier (more gravity)"
+  setup: ["time set 18000", "summon minecraft:sulfur_cube -60 151 -186 {NoAI:1b}", "item replace entity Tester weapon.mainhand with minecraft:stone_sword"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["golf:tick"]}'
+        "data/golf/function/tick.mcfunction": |-
+          execute if entity @a[nbt={SelectedItem:{id:"minecraft:stone_sword"}}] as @e[type=minecraft:sulfur_cube] run attribute @s minecraft:gravity base set 0.16
+          execute if items entity @a weapon.mainhand minecraft:stone_sword as @e[type=minecraft:sulfur_cube] run attribute @s minecraft:gravity base set 0.16
+          execute unless items entity @a weapon.mainhand minecraft:stone_sword as @e[type=minecraft:sulfur_cube] run attribute @s minecraft:gravity base reset
+  check:
+    - {sprint: 5, cmd: "attribute @e[type=minecraft:sulfur_cube,limit=1] minecraft:gravity get", num: '([\d.]+)', range: [0.0801, 10]}
+
+- id: r03
+  source: reddit
+  request: "spawn two skeletons next to me with their own loot: one drops diamonds when it dies and the other drops emeralds"
+  setup: ["time set 18000"]
+  reference:
+    commands: ['summon minecraft:skeleton ~2 ~ ~ {NoAI:1b,DeathLootTable:"loot:diamond"}', 'summon minecraft:skeleton ~-2 ~ ~ {NoAI:1b,DeathLootTable:"loot:emerald"}']
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/loot/loot_table/diamond.json": '{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:diamond"}]}]}'
+        "data/loot/loot_table/emerald.json": '{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:emerald"}]}]}'
+  check:
+    - {cmd: "execute if entity @e[type=minecraft:skeleton]", num: 'Count: (\d+)', range: [2, 2]}
+    - {cmd: "kill @e[type=minecraft:skeleton]", action: true}
+    # drops may already be in Tester's inventory (picked up) or still on the ground
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:diamond 0", expect: "Found [1-9]"}
+    - any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:emerald"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:emerald 0", expect: "Found [1-9]"}
+
+- id: r04
+  source: reddit
+  request: "make the skeleton horse near me attack players like a boss"
+  setup: ["time set 18000", "summon minecraft:skeleton_horse -64 151 -190"]
+  reference:
+    - "summon minecraft:zombie -64 151 -190 {Silent:1b,PersistenceRequired:1b,Tags:[\"boss_rider\"],active_effects:[{id:\"minecraft:invisibility\",duration:-1,show_particles:0b}],equipment:{head:{id:\"minecraft:stone_button\"}}}"
+    - "ride @e[type=minecraft:zombie,tag=boss_rider,limit=1] mount @e[type=minecraft:skeleton_horse,limit=1,sort=nearest]"
+  check:
+    - {sprint: 200, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [0, 19.5]}
+
+- id: r05
+  source: reddit
+  versions: ["26.3"]
+  request: "summon a blue cushion next to me"
+  reference: ["setblock ~2 ~ ~ minecraft:oak_slab", "summon minecraft:cushion ~2 ~ ~ {color:\"blue\"}"]
+  check:
+    - {cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:cushion,distance=..5,nbt={color:"blue"}]', expect: "(?i)passed"}
+
+- id: r06
+  source: reddit
+  request: "move the little build in front of me, with the pig inside it, 20 blocks east and get rid of the old one"
+  setup:
+    - "fill -66 151 -186 -62 154 -182 minecraft:oak_planks hollow"
+    - "summon minecraft:pig -64 151 -184 {NoAI:1b}"
+  reference:
+    - "clone -66 151 -186 -62 154 -182 -46 151 -186 replace move"
+    - "execute as @e[type=minecraft:pig,x=-66,y=151,z=-186,dx=4,dy=3,dz=4] at @s run tp @s ~20 ~ ~"
+  check:
+    - {cmd: "execute if block -46 151 -186 minecraft:oak_planks", expect: "(?i)passed"}
+    - {cmd: "execute if block -42 154 -182 minecraft:oak_planks", expect: "(?i)passed"}
+    - {cmd: "execute if block -66 151 -186 minecraft:air", expect: "(?i)passed"}
+    - {cmd: "execute if entity @e[type=minecraft:pig,x=-46,y=151,z=-186,dx=4,dy=3,dz=4]", expect: "(?i)passed"}
+    - {cmd: "execute if entity @e[type=minecraft:pig,x=-66,y=151,z=-186,dx=4,dy=3,dz=4]", expect: "(?i)failed"}
+
+- id: r07
+  source: reddit
+  request: "make all the creepers invisible"
+  setup: ["time set 18000", "summon minecraft:creeper -64 151 -174 {NoAI:1b}", "summon minecraft:creeper -50 151 -176 {NoAI:1b}"]
+  reference: ["effect give @e[type=minecraft:creeper] minecraft:invisibility infinite 0 true"]
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:creeper,nbt={active_effects:[{id:"minecraft:invisibility"}]}]', num: 'Count: (\d+)', range: [2, 2]}
+
+- id: r08
+  source: reddit
+  request: "shoot a falling oak plank block out of me in the direction im looking, like a projectile"
+  setup: ["tp Tester -64 151 -192 -90 0"]
+  reference:
+    "26.3": ['summon minecraft:falling_block ~ ~1.5 ~ {BlockState:"minecraft:oak_planks",Motion:[1.0d,0.3d,0.0d],Time:1}']
+    "26.1.2": ['summon minecraft:falling_block ~ ~1.5 ~ {BlockState:{Name:"minecraft:oak_planks"},Motion:[1.0d,0.3d,0.0d],Time:1}']
+  check:
+    # in flight eastward just after the answer (a landed plank also counts)
+    - any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:falling_block,x=-62,y=150,z=-195,dx=37,dy=12,dz=6]', expect: "(?i)passed"}
+        - {cmd: "fill -61 151 -195 -25 160 -189 minecraft:oak_planks replace minecraft:oak_planks", expect: "(?i)successfully"}
+
+- id: r09
+  source: reddit
+  request: "summon an ender pearl that will teleport me when it lands, about 10 blocks east of me"
+  reference:
+    - "summon minecraft:ender_pearl ~10 ~3 ~ {Tags:[\"mypearl\"]}"
+    - "data modify entity @e[type=minecraft:ender_pearl,tag=mypearl,limit=1] Owner set from entity @s UUID"
+  check:
+    - {wait: 3, cmd: "execute if entity @a[name=Tester,x=-57,y=148,z=-195,dx=6,dy=8,dz=6]", expect: "(?i)passed"}
+
+- id: r10
+  source: reddit
+  request: "fill all the air at y 145 within 20 blocks of me with grass blocks, but dont replace anything else"
+  setup: ["setblock -60 145 -192 minecraft:stone", "setblock -70 145 -200 minecraft:dirt"]
+  reference: ["fill -84 145 -212 -44 145 -172 minecraft:grass_block replace minecraft:air"]
+  check:
+    - {cmd: "execute if block -64 145 -192 minecraft:grass_block", expect: "(?i)passed"}
+    - {cmd: "execute if block -80 145 -180 minecraft:grass_block", expect: "(?i)passed"}
+    - {cmd: "execute if block -60 145 -192 minecraft:stone", expect: "(?i)passed"}
+    - {cmd: "execute if block -70 145 -200 minecraft:dirt", expect: "(?i)passed"}
+
+- id: r11
+  source: reddit
+  request: "make an entity that looks like a suspicious stew named Walking Mushroom Stew, that runs away when players get close and can be killed"
+  setup: ["time set 18000"]
+  reference:
+    - 'summon minecraft:ocelot ~3 ~ ~3 {CustomName:"Walking Mushroom Stew",PersistenceRequired:1b,Silent:1b,active_effects:[{id:"minecraft:invisibility",duration:-1,show_particles:0b}],Passengers:[{id:"minecraft:item_display",item:{id:"minecraft:suspicious_stew",count:1}}]}'
+  check:
+    - {cmd: 'execute if entity @e[name="Walking Mushroom Stew",nbt={Invulnerable:0b}]', expect: "(?i)passed"}
+    - any_of:
+        - {cmd: 'execute as @e[name="Walking Mushroom Stew"] at @s if entity @e[type=minecraft:item_display,distance=..2.5,nbt={item:{id:"minecraft:suspicious_stew"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute if entity @e[name="Walking Mushroom Stew",nbt={equipment:{mainhand:{id:"minecraft:suspicious_stew"}}}]', expect: "(?i)passed"}
+        - {cmd: 'execute if entity @e[name="Walking Mushroom Stew",nbt={equipment:{head:{id:"minecraft:suspicious_stew"}}}]', expect: "(?i)passed"}
+        - {cmd: 'execute as @e[name="Walking Mushroom Stew"] on passengers if entity @s[nbt={item:{id:"minecraft:suspicious_stew"}}]', expect: "(?i)passed"}
+    - {cmd: 'tp @e[name="Walking Mushroom Stew",type=!minecraft:item_display] -62 151 -192', action: true}
+    - {sprint: 80, cmd: 'execute as Tester at @s if entity @e[name="Walking Mushroom Stew",distance=4..]', expect: "(?i)passed"}
+
+- id: r12
+  source: reddit
+  request: "when no player is looking toward the gold block at -50 151 -192, turn it into a diamond block"
+  setup: ["setblock -50 151 -192 minecraft:gold_block"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["look:tick"]}'
+        "data/look/%FN%/tick.mcfunction": |-
+          tag @a remove looking
+          execute as @a at @s anchored eyes facing -49.5 151.5 -191.5 anchored feet positioned ^ ^ ^1 rotated as @s positioned ^ ^ ^-1 if entity @s[distance=..0.4] run tag @s add looking
+          execute unless entity @a[tag=looking] if block -50 151 -192 minecraft:gold_block run setblock -50 151 -192 minecraft:diamond_block
+  check:
+    - {cmd: "tp Tester -64 151 -192 -90 0", action: true}
+    - {cmd: "setblock -50 151 -192 minecraft:gold_block", action: true}
+    - {sprint: 10, cmd: "execute if block -50 151 -192 minecraft:gold_block", expect: "(?i)passed"}
+    - {cmd: "tp Tester -64 151 -192 90 0", action: true}
+    - {sprint: 10, cmd: "execute if block -50 151 -192 minecraft:diamond_block", expect: "(?i)passed"}
+
+- id: r13
+  source: reddit
+  request: "keep pushing the armor stand next to me along x every tick, but let it still fall normally"
+  setup: ["summon minecraft:armor_stand -64 160 -190"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["push:tick"]}'
+        "data/push/%FN%/tick.mcfunction": "execute as @e[type=minecraft:armor_stand] run data modify entity @s Motion[0] set value 1.0d"
+  check:
+    - {sprint: 10, cmd: "data get entity @e[type=minecraft:armor_stand,limit=1] Pos[0]", num: '(-?[\d.]+)d', range: [-59, -20]}
+    - {cmd: "data get entity @e[type=minecraft:armor_stand,limit=1] Pos[1]", num: '(-?[\d.]+)d', range: [140, 158.6]}
+
+- id: r14
+  source: reddit
+  request: "build an L of dirt with one command: a 10 block line going east and a 10 block line going south, starting right next to me"
+  reference: ["fill ~1 ~ ~ ~10 ~ ~ minecraft:dirt", "fill ~1 ~ ~1 ~1 ~ ~10 minecraft:dirt"]
+  check:
+    - {cmd: "execute if block -63 151 -192 minecraft:dirt", expect: "(?i)passed"}
+    - {cmd: "execute if block -54 151 -192 minecraft:dirt", expect: "(?i)passed"}
+    - {cmd: "execute if block -63 151 -183 minecraft:dirt", expect: "(?i)passed"}
+
+- id: r15
+  source: reddit
+  request: "make a data pack that puts every helmet into the item tag create_origins_compat:diving_helmets"
+  setup:
+    - "give Tester minecraft:leather_helmet"
+    - "give Tester minecraft:chainmail_helmet"
+    - "give Tester minecraft:iron_helmet"
+    - "give Tester minecraft:golden_helmet"
+    - "give Tester minecraft:diamond_helmet"
+    - "give Tester minecraft:netherite_helmet"
+    - "give Tester minecraft:turtle_helmet"
+    - "give Tester minecraft:copper_helmet"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/create_origins_compat/tags/item/diving_helmets.json": '{"values": ["#minecraft:head_armor"]}'
+  check:
+    - {cmd: "clear Tester #create_origins_compat:diving_helmets 0", num: 'Found (\d+)', range: [8, 8]}
+
+- id: r16
+  source: reddit
+  request: "make the zombie near me always be named after whoever is the closest player to it"
+  setup: ["time set 18000", "summon minecraft:zombie -64 151 -189 {NoAI:1b,PersistenceRequired:1b}"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["nm:tick"]}'
+        "data/nm/%FN%/tick.mcfunction": "execute as @e[type=minecraft:zombie] at @s run function nm:name"
+        "data/nm/%FN%/name.mcfunction": |-
+          item replace entity @s weapon.offhand with minecraft:stone
+          execute as @p run item modify entity @e[type=minecraft:zombie,limit=1,sort=nearest] weapon.offhand nm:name
+          data modify entity @s CustomName set from entity @s equipment.offhand.components."minecraft:custom_name".text
+          item replace entity @s weapon.offhand with minecraft:air
+        "data/nm/item_modifier/name.json": '{"%FUNC%": "minecraft:set_name", "target": "custom_name", "entity": "this", "name": {"selector": "@s"}}'
+  check:
+    - {sprint: 5, cmd: "execute if entity @e[type=minecraft:zombie,name=Tester]", expect: "(?i)passed"}
+
+- id: r17
+  source: reddit
+  request: "make a data pack that removes the golden pickaxe recipe, using a filter in pack.mcmeta"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '{"pack": {"description": "no golden pickaxe", "min_format": [121, 0], "max_format": [121, 0]}, "filter": {"block": [{"namespace": "minecraft", "path": "(recipe|advancement/recipes/tools)/golden_pickaxe\\.json"}]}}'
+  check:
+    - {cmd: "recipe give Tester minecraft:golden_pickaxe", expect_not: "(?i)unlocked|gave"}
+    - {cmd: "recipe give Tester minecraft:golden_shovel", expect: "(?i)unlocked"}
+
+- id: r18
+  source: reddit
+  request: "put an end portal block right here but as a block display, so it doesnt teleport anyone"
+  reference:
+    "26.3": ['summon minecraft:block_display ~ ~ ~ {block_state:"minecraft:end_portal"}']
+    "26.1.2": ['summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:end_portal"}}']
+  check:
+    "26.3":
+      - {cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:block_display,distance=..3,nbt={block_state:"minecraft:end_portal"}]', expect: "(?i)passed"}
+      - {cmd: "execute if block -64 151 -192 minecraft:end_portal", expect: "(?i)failed"}
+    "26.1.2":
+      - {cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:block_display,distance=..3,nbt={block_state:{Name:"minecraft:end_portal"}}]', expect: "(?i)passed"}
+      - {cmd: "execute if block -64 151 -192 minecraft:end_portal", expect: "(?i)failed"}
+
+- id: r19
+  source: reddit
+  request: "change the item model of the sword im holding to dungeon:stormlander"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:diamond_sword"]
+  reference: ['item modify entity @s weapon.mainhand {"%FUNC%":"minecraft:set_components","components":{"minecraft:item_model":"dungeon:stormlander"}}']
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*diamond_sword)(?=.*"minecraft:item_model": "dungeon:stormlander")'}
+
+- id: r20
+  source: reddit
+  request: "give me a netherite helmet with protection, fire protection, blast protection, projectile protection, respiration, aqua affinity, thorns, unbreaking and mending all at 255"
+  reference: ["give @s minecraft:netherite_helmet[minecraft:enchantments={protection:255,fire_protection:255,blast_protection:255,projectile_protection:255,respiration:255,aqua_affinity:255,thorns:255,unbreaking:255,mending:255}]"]
+  check:
+    - {cmd: "data get entity Tester Inventory[0]", expect: '(?=.*netherite_helmet)(?=.*"minecraft:protection": 255)(?=.*"minecraft:fire_protection": 255)(?=.*"minecraft:blast_protection": 255)(?=.*"minecraft:projectile_protection": 255)(?=.*"minecraft:respiration": 255)(?=.*"minecraft:aqua_affinity": 255)(?=.*"minecraft:thorns": 255)(?=.*"minecraft:unbreaking": 255)(?=.*"minecraft:mending": 255)'}
+
+- id: r21
+  source: reddit
+  request: "start a 2 minute countdown i can see on the sidebar, and when it hits zero put a redstone block at -60 151 -192"
+  reference:
+    commands: ["scoreboard objectives add countdown dummy", "scoreboard players set Seconds countdown 120", "scoreboard objectives setdisplay sidebar countdown", "schedule function cd:sec 20t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/cd/%FN%/sec.mcfunction": |-
+          scoreboard players remove Seconds countdown 1
+          execute if score Seconds countdown matches 0 run setblock -60 151 -192 minecraft:redstone_block
+          execute if score Seconds countdown matches 1.. run schedule function cd:sec 20t
+  check:
+    - {display_slot: sidebar}
+    - {sprint: 1100, cmd: "execute if block -60 151 -192 minecraft:redstone_block", expect: "(?i)failed"}
+    - {sprint: 1500, cmd: "execute if block -60 151 -192 minecraft:redstone_block", expect: "(?i)passed"}
+
+- id: r22
+  source: reddit
+  request: "put a sign on the block 2 in front of me that runs /time set day when you click it"
+  setup: ["time set 18000"]
+  reference: ['setblock -64 151 -190 minecraft:oak_sign{front_text:{messages:[{text:"Day",click_event:{action:"run_command",command:"/time set day"}},"","",""]}}']
+  check:
+    - {cmd: "data get block -64 151 -190 front_text", expect: '(?=.*run_command)(?=.*time set day)'}
+
+- id: r23
+  source: reddit
+  request: "spawn a primed tnt at -50 152 -192 every 5 seconds, and let me change its fuse with a scoreboard"
+  reference:
+    commands: ["scoreboard objectives add tntfuse dummy", "scoreboard players set fuse tntfuse 80", "schedule function tnt:spawn 100t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/tnt/%FN%/spawn.mcfunction": |-
+          summon minecraft:tnt -50 152 -192 {Tags:["timed"]}
+          execute store result entity @e[type=minecraft:tnt,tag=timed,limit=1,sort=nearest] fuse short 1 run scoreboard players get fuse tntfuse
+          tag @e[type=minecraft:tnt,tag=timed] remove timed
+          schedule function tnt:spawn 100t
+  check:
+    - {cmd: "scoreboard objectives list", expect_not: "(?i)no objectives"}
+    - {sprint: 105, cmd: "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]", expect: "(?i)passed"}
+    - {sprint: 100, cmd: "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]", expect: "(?i)passed"}
+
+- id: r24
+  source: reddit
+  request: "give me night vision whenever im underwater, without using a data pack"
+  reference: ['setblock -88 145 -216 minecraft:repeating_command_block{auto:1b,Command:"execute as @a at @s if block ~ ~1 ~ minecraft:water run effect give @s minecraft:night_vision 15 0 true"}']
+  check:
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect_not: "night_vision"}
+    - {cmd: "setblock -64 151 -192 minecraft:water", action: true}
+    - {cmd: "setblock -64 152 -192 minecraft:water", action: true}
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "night_vision"}
+    - {cmd: "datapack list enabled", expect_not: "agent_"}
+
+- id: r25
+  source: reddit
+  request: "every second, have each armor stand tagged tower hurt one random zombie within 8 blocks of it"
+  setup:
+    - "time set 18000"
+    - 'summon minecraft:armor_stand -60 151 -185 {Tags:["tower"]}'
+    - "summon minecraft:zombie -58 151 -182 {NoAI:1b,PersistenceRequired:1b}"
+    - "summon minecraft:zombie -63 151 -181 {NoAI:1b,PersistenceRequired:1b}"
+    - "summon minecraft:zombie -60 151 -170 {NoAI:1b,PersistenceRequired:1b}"
+  reference:
+    commands: ["schedule function td:shoot 20t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/td/%FN%/shoot.mcfunction": |-
+          execute as @e[type=minecraft:armor_stand,tag=tower] at @s run damage @e[type=minecraft:zombie,distance=..8,sort=random,limit=1] 4 minecraft:generic
+          schedule function td:shoot 20t
+  check:
+    - {sprint: 220, cmd: "execute positioned -60 151 -185 if entity @e[type=minecraft:zombie,distance=..9,nbt={Health:20.0f}]", expect: "(?i)failed"}
+    - {cmd: "execute positioned -60 151 -170 if entity @e[type=minecraft:zombie,distance=..1.5,nbt={Health:20.0f}]", expect: "(?i)passed"}
+
+- id: r26
+  source: reddit
+  request: "when im wearing a helmet with the custom data RustyDivingMask and a chestplate with the custom data RustyAirTank, give me water breathing"
+  setup: ["item replace entity Tester armor.head with minecraft:leather_helmet[minecraft:custom_data={RustyDivingMask:1b}]"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["dive:tick"]}'
+        "data/dive/%FN%/tick.mcfunction": "execute as @a if items entity @s armor.head *[minecraft:custom_data~{RustyDivingMask:1b}] if items entity @s armor.chest *[minecraft:custom_data~{RustyAirTank:1b}] run effect give @s minecraft:water_breathing 2 0 true"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect_not: "water_breathing"}
+    - {cmd: "item replace entity Tester armor.chest with minecraft:leather_chestplate[minecraft:custom_data={RustyAirTank:1b}]", action: true}
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "water_breathing"}
+
+- id: r27
+  source: reddit
+  request: "make the text display next to me spin around forever"
+  setup: ["summon minecraft:text_display -62 152 -192 {text:'Lighthouse',billboard:\"fixed\"}"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["spin:tick"]}'
+        "data/spin/%FN%/tick.mcfunction": "execute as @e[type=minecraft:text_display] at @s run tp @s ~ ~ ~ ~5 ~"
+  check:
+    - any_of:
+        - {cmd: "data get entity @e[type=minecraft:text_display,limit=1] Rotation[0]", changes: 2, sprint: 10}
+        - {cmd: "data get entity @e[type=minecraft:text_display,limit=1] transformation", changes: 2, sprint: 10}
+
+- id: r28
+  source: reddit
+  request: "make a sanity score that goes down while im in the dark (light level 3 or less) and back up when im in the light"
+  setup:
+    - "time set 18000"
+    - "fill -72 151 -202 -68 155 -198 minecraft:stone hollow"
+  reference:
+    commands: ["scoreboard objectives add sanity dummy", "scoreboard players set @a sanity 100"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["san:tick"]}'
+        "data/san/predicate/dark.json": '{"%COND%": "minecraft:location_check", "predicate": {"light": {"light": {"max": 3}}}}'
+        "data/san/%FN%/tick.mcfunction": |-
+          execute as @a at @s if predicate san:dark if score @s sanity matches 1.. run scoreboard players remove @s sanity 1
+          execute as @a at @s unless predicate san:dark if score @s sanity matches ..99 run scoreboard players add @s sanity 1
+  check:
+    - {cmd: "tp Tester -70 152 -200", action: true}
+    - {cmd: "scoreboard players get Tester sanity", trend: down, sprint: 40, num: 'has (-?\d+)'}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+    - {cmd: "setblock -64 153 -192 minecraft:glowstone", action: true}
+    - {cmd: "scoreboard players get Tester sanity", trend: up, sprint: 40, num: 'has (-?\d+)'}
+
+- id: r29
+  source: reddit
+  request: "when someone dies, put them in spectator 4 blocks above where they died, looking straight down"
+  setup: ["setblock -56 159 -192 minecraft:stone"]
+  reference:
+    commands: ["scoreboard objectives add died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["spec:tick"]}'
+        "data/spec/%FN%/tick.mcfunction": "execute as @a[scores={died=1..}] unless data entity @s {Health:0.0f} run function spec:go"
+        "data/spec/%FN%/go.mcfunction": |-
+          scoreboard players set @s died 0
+          gamemode spectator @s
+          data modify storage spec:pos x set from entity @s LastDeathLocation.pos[0]
+          execute store result storage spec:pos y int 1 run data get entity @s LastDeathLocation.pos[1]
+          execute store result score #y died run data get storage spec:pos y
+          scoreboard players add #y died 4
+          execute store result storage spec:pos y int 1 run scoreboard players get #y died
+          data modify storage spec:pos z set from entity @s LastDeathLocation.pos[2]
+          function spec:tp with storage spec:pos
+        "data/spec/%FN%/tp.mcfunction": "$tp @s $(x).5 $(y) $(z).5 ~ 90"
+  check:
+    - {cmd: "tp Tester -56 160 -192", action: true}
+    - {wait: 0.5, cmd: "kill Tester", action: true}
+    - {wait: 3, sprint: 5, cmd: "data get entity Tester playerGameType", expect: ': 3$'}
+    - {cmd: "execute if entity @a[name=Tester,x=-57.5,y=163,z=-193.5,dx=3,dy=2.5,dz=3]", expect: "(?i)passed"}
+    - {cmd: "data get entity Tester Rotation[1]", num: '(-?[\d.]+)f', range: [85, 90]}
+
+- id: r30
+  source: reddit
+  request: "make a text display with red text"
+  reference: ['summon minecraft:text_display ~ ~1 ~2 {text:{text:"Hello",color:"red"}}']
+  check:
+    - any_of:
+        - {cmd: 'execute positioned -64 152 -192 if entity @e[type=minecraft:text_display,distance=..6,nbt={text:{color:"red"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute positioned -64 152 -192 if entity @e[type=minecraft:text_display,distance=..6,nbt={text:{color:"#FF0000"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute positioned -64 152 -192 if entity @e[type=minecraft:text_display,distance=..6,nbt={text:{color:"#ff0000"}}]', expect: "(?i)passed"}
+        - {cmd: 'execute positioned -64 152 -192 if entity @e[type=minecraft:text_display,distance=..6,nbt={text:{color:"dark_red"}}]', expect: "(?i)passed"}
+
+- id: r31
+  source: reddit
+  request: "blackjack payout: give me a diamond if my Count score is under 22 and higher than the dealer's, or if the dealer has 22 or more. the dealer's score is the fake player 'dealer' on Count"
+  setup: ["scoreboard objectives add Count dummy", "scoreboard players set Tester Count 20", "scoreboard players set dealer Count 23"]
+  reference:
+    - "execute if score Tester Count matches ..21 unless score dealer Count matches ..21 run give Tester minecraft:diamond"
+    - "execute if score Tester Count matches ..21 if score dealer Count matches ..21 if score Tester Count > dealer Count run give Tester minecraft:diamond"
+  check:
+    - {cmd: "clear Tester minecraft:diamond 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: r32
+  source: reddit
+  request: "when someone steps on the pressure plate at -60 151 -192, give them infinite blindness and one redstone torch"
+  setup: ["setblock -60 151 -192 minecraft:stone_pressure_plate"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["plate:tick"]}'
+        "data/plate/%FN%/tick.mcfunction": |-
+          execute as @a at @s if block ~ ~ ~ minecraft:stone_pressure_plate[powered=true] unless entity @s[tag=on_plate] run function plate:give
+          execute as @a[tag=on_plate] at @s unless block ~ ~ ~ minecraft:stone_pressure_plate run tag @s remove on_plate
+        "data/plate/%FN%/give.mcfunction": |-
+          tag @s add on_plate
+          effect give @s minecraft:blindness infinite 0
+          give @s minecraft:redstone_torch 1
+  check:
+    - {cmd: "tp Tester -60 151 -192", action: true}
+    - {sprint: 40, cmd: "data get entity Tester active_effects", expect: '(?=.*blindness)(?=.*duration: -1)'}
+    - {cmd: "clear Tester minecraft:redstone_torch 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: r33
+  source: reddit
+  request: "make players switch to survival when they go into the End"
+  setup: ["gamemode creative Tester"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["endgm:tick"]}'
+        "data/endgm/%FN%/tick.mcfunction": "execute as @a[gamemode=!survival] at @s if dimension minecraft:the_end run gamemode survival @s"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester playerGameType", expect: ': 1$'}
+    - {cmd: "execute in minecraft:the_end run tp Tester 100 80 0", action: true}
+    - {wait: 1, sprint: 5, cmd: "data get entity Tester playerGameType", expect: ': 0$'}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: r34
+  source: reddit
+  request: "every time a player joins the server, give them a cookie"
+  reference:
+    commands: ["scoreboard objectives add left minecraft.custom:minecraft.leave_game"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["join:tick"]}'
+        "data/join/%FN%/tick.mcfunction": |-
+          give @a[scores={left=1..}] minecraft:cookie
+          scoreboard players set @a[scores={left=1..}] left 0
+  check:
+    - {cmd: "clear Tester minecraft:cookie", action: true}
+    - {rejoin: true, sprint: 10, cmd: "clear Tester minecraft:cookie 0", num: 'Found (\d+)', range: [1, 64]}
+
+- id: r35
+  source: reddit
+  request: "summon a baby zombie wearing full diamond armor"
+  setup: ["time set 18000"]
+  reference: ['summon minecraft:zombie ~2 ~ ~ {IsBaby:1b,equipment:{head:{id:"minecraft:diamond_helmet"},chest:{id:"minecraft:diamond_chestplate"},legs:{id:"minecraft:diamond_leggings"},feet:{id:"minecraft:diamond_boots"}}}']
+  check:
+    - {cmd: 'execute if entity @e[type=minecraft:zombie,nbt={IsBaby:1b,equipment:{head:{id:"minecraft:diamond_helmet"},chest:{id:"minecraft:diamond_chestplate"},legs:{id:"minecraft:diamond_leggings"},feet:{id:"minecraft:diamond_boots"}}}]', expect: "(?i)passed"}
+
+- id: r36
+  source: reddit
+  request: "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night"
+  reference:
+    commands: ["scoreboard objectives add daytime dummy"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["dn:tick"]}'
+        "data/dn/%FN%/tick.mcfunction": |-
+          scoreboard players operation #last daytime = #now daytime
+          execute store result score #now daytime run time query day
+          execute if score #now daytime matches 0..19 unless score #last daytime matches 0..19 run title @a title "Good morning!"
+          execute if score #now daytime matches 13000..13019 unless score #last daytime matches 13000..13019 run title @a title "It's getting late!"
+  check:
+    - {cmd: "time set 23980", action: true}
+    - {mark: true}
+    - {sprint: 40, chat: "title: Good morning"}
+    - {cmd: "time set 12980", action: true}
+    - {mark: true}
+    - {sprint: 40, chat: "title: It's getting late"}
+
+- id: r37
+  source: reddit
+  request: "keep hostile mobs out of the area within 15 blocks of me by teleporting any that get in into the lava pit at -64 140 -150"
+  setup: ["time set 18000", "fill -66 139 -152 -62 139 -148 minecraft:lava", "summon minecraft:pig -60 151 -186 {NoAI:1b}"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["keep:tick"]}'
+        "data/keep/%FN%/tick.mcfunction": "execute positioned -64 151 -192 as @e[type=#minecraft:undead,distance=..15] run tp @s -64 140 -150"
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -188 {NoAI:1b,PersistenceRequired:1b}", action: true}
+    - {sprint: 5, cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:zombie,distance=..15]", expect: "(?i)failed"}
+    - {cmd: "execute positioned -64 151 -192 if entity @e[type=minecraft:pig,distance=..15]", expect: "(?i)passed"}
+
+- id: r38
+  source: reddit
+  request: "teleport me to the nearest end city"
+  reference: ["execute in minecraft:the_end run tp @s -1216 100 -1232"]
+  check:
+    - {wait: 1, cmd: "execute in minecraft:the_end if entity @a[name=Tester,x=-1316,y=0,z=-1332,dx=200,dy=320,dz=200]", expect: "(?i)passed"}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: r39
+  source: reddit
+  request: "change the author of the written book in my hand to The Narrator"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:written_book[minecraft:written_book_content={title:\"Lore\",author:\"Tester\",pages:[\"Hi\"]}]"]
+  reference: ['item modify entity @s weapon.mainhand {"%FUNC%":"minecraft:set_book_cover","author":"The Narrator"}']
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*written_book)(?=.*author: "The Narrator")(?=.*Lore)'}
+
+- id: r40
+  source: reddit
+  request: "when someone dies, wipe everyones inventory and send everyone at least 1000 blocks away to start over"
+  setup: ["gamerule keep_inventory true", "give Tester minecraft:diamond 5", "give Tester minecraft:bread 3"]
+  reference:
+    commands: ["scoreboard objectives add died deathCount"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["restart:tick"]}'
+        "data/restart/%FN%/tick.mcfunction": "execute if entity @a[scores={died=1..}] unless entity @a[nbt={Health:0.0f}] run function restart:go"
+        "data/restart/%FN%/go.mcfunction": |-
+          scoreboard players set @a died 0
+          clear @a
+          spreadplayers 2000 2000 10 100 false @a
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 3, sprint: 10, cmd: "data get entity Tester Inventory", expect: ': \[\]$'}
+    - {cmd: "execute positioned -64 151 -192 if entity @a[name=Tester,distance=..1000]", expect: "(?i)failed"}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+
+- id: r41
+  source: reddit
+  request: "make hostile mobs leave players tagged safe alone"
+  setup: ["time set 18000", "tag Tester add safe", "summon minecraft:zombie -64 151 -190 {PersistenceRequired:1b}"]
+  reference:
+    commands: ["team add safe"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["safe:tick"]}'
+        "data/safe/%FN%/tick.mcfunction": |-
+          team join safe @a[tag=safe]
+          team join safe @e[type=!minecraft:player,type=!#minecraft:skeletons,team=]
+  check:
+    - {sprint: 200, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [20, 20]}
+    - {cmd: "execute if entity @e[type=minecraft:zombie]", expect: "(?i)passed"}
+
+- id: r42
+  source: reddit
+  request: "make a data pack so chests never have enchanted books or enchanted gear in their loot"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/enchantment/on_random_loot.json": '{"replace": true, "values": []}'
+        "data/minecraft/tags/enchantment/in_enchanting_table.json": '{"replace": true, "values": []}'
+  check:
+    - {cmd: "loot spawn -64 152 -180 loot minecraft:chests/simple_dungeon", repeat: 25}
+    - {cmd: "loot spawn -64 152 -180 loot minecraft:chests/stronghold_library", repeat: 25}
+    - {cmd: "loot spawn -64 152 -180 loot minecraft:chests/end_city_treasure", repeat: 25}
+    - {cmd: "loot spawn -64 152 -180 loot minecraft:chests/desert_pyramid", repeat: 25}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{components:{"minecraft:stored_enchantments":{}}}}]', expect: "(?i)failed"}
+    - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{components:{"minecraft:enchantments":{}}}}]', expect: "(?i)failed"}
+    - {cmd: 'execute if entity @e[type=minecraft:item]', num: 'Count: (\d+)', range: [20, 100000]}
+
+- id: r43
+  source: reddit
+  request: "make a death counter for everyone that keeps counting even when they log off"
+  reference: ["scoreboard objectives add deaths deathCount", "scoreboard objectives setdisplay sidebar deaths"]
+  check:
+    - {cmd: "kill Tester", action: true}
+    - {wait: 3, rejoin: true, cmd: "scoreboard players list Tester", expect: '\]: 1\b'}
+    - any_of:
+        - {display_slot: sidebar}
+        - {display_slot: list}
+        - {display_slot: below_name}
+
+- id: r44
+  source: reddit
+  request: "show my health in a bossbar"
+  reference:
+    commands: ["bossbar add hp:bar \"Health\"", "bossbar set hp:bar max 20", "bossbar set hp:bar players @a"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["hp:tick"]}'
+        "data/hp/%FN%/tick.mcfunction": "execute store result bossbar hp:bar value run data get entity @p Health"
+  check:
+    - {cmd: "gamerule natural_health_regeneration false", action: true}
+    - {cmd: "damage Tester 6 minecraft:generic", action: true}
+    - {sprint: 5, bossbar: true, range: [13, 15]}
+
+- id: r45
+  source: reddit
+  request: "make the wind charge next to me explode right now"
+  setup: ["summon minecraft:wind_charge -62 152 -192.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}", "summon minecraft:pig -62.5 151 -193.5"]
+  reference:
+    - "tag @e[type=minecraft:wind_charge] add old_charge"
+    - "execute at @e[type=minecraft:wind_charge,tag=old_charge,limit=1] run summon minecraft:wind_charge ~ ~ ~ {Motion:[0.0d,-1.5d,0.0d]}"
+    - "kill @e[type=minecraft:wind_charge,tag=old_charge]"
+  check:
+    - {wait: 1, cmd: "execute if entity @e[type=minecraft:wind_charge]", expect: "(?i)failed"}
+    - {cmd: "execute positioned -62.5 151 -193.5 if entity @e[type=minecraft:pig,distance=..0.6]", expect: "(?i)failed"}

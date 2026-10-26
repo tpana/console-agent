@@ -1,0 +1,284 @@
+{
+ "id": "dp22",
+ "split": "test",
+ "source": "datapack",
+ "request": "when the data pack loads, say Pack loaded! in chat",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll write a data pack with a load function. I need the pack format for 26.3, so I'll check it.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get storage minecraft:test x",
+       "version"
+      ]
+     },
+     "output": "> data get storage minecraft:test x  > version ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The query returned no version details, so I'll test with a guess for pack.mcmeta and see whether it loads.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Load message\",\"min_format\":94,\"max_format\":94}}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"loadmsg:hello\"]}",
+        "data/loadmsg/function/hello.mcfunction": "say Pack loaded!\ntellraw @a {\"text\":\"Pack loaded!\"}"
+       }
+      },
+      "checks": [
+       "execute if function loadmsg:hello"
+      ]
+     },
+     "output": "data pack: loaded check \"execute if function loadmsg:hello\": FAIL (Unknown or incomplete command. See below for error...dmsg:hello<--[HERE]) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The pack loaded, but the function check isn't valid, so the function may not be registered. I'll check whether it exists.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "function loadmsg:hello"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Load message\",\"min_format\":94,\"max_format\":94}}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"loadmsg:hello\"]}",
+        "data/loadmsg/function/hello.mcfunction": "tellraw @a {\"text\":\"Pack loaded!\"}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "loadmsg|file/"
+       }
+      ]
+     },
+     "output": "data pack: loaded > function loadmsg:hello [parsed] Running function loadmsg:hello check {\"cmd\": \"datapack list enabled\", \"expect\": \"loadmsg|file/\"}: PASS (There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_try (world)]) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The function runs. The message was probably sent during load, before any check could observe it, so I'll submit with checks that the pack is enabled and the function exists.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"Load message\",\"min_format\":94,\"max_format\":94}}",
+         "data/minecraft/tags/function/load.json": "{\"values\":[\"loadmsg:hello\"]}",
+         "data/loadmsg/function/hello.mcfunction": "tellraw @a {\"text\":\"Pack loaded!\"}"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "agent_try"
+       },
+       {
+        "cmd": "function loadmsg:hello",
+        "expect": "."
+       }
+      ]
+     },
+     "output": "Rejected checks: {\"cmd\": \"function loadmsg:hello\", \"expect\": \".\"}: `function loadmsg:hello` is not an allowed read-only command",
+     "error": true
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "I'll swap in a read-only check instead.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"Load message\",\"min_format\":94,\"max_format\":94}}",
+         "data/minecraft/tags/function/load.json": "{\"values\":[\"loadmsg:hello\"]}",
+         "data/loadmsg/function/hello.mcfunction": "tellraw @a {\"text\":\"Pack loaded!\"}"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "agent_try"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 1,
+  "try": 2,
+  "submit": 2
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Load message\",\"min_format\":94,\"max_format\":94}}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"loadmsg:hello\"]}",
+    "data/loadmsg/function/hello.mcfunction": "tellraw @a {\"text\":\"Pack loaded!\"}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp22\"",
+    "output": "Pack 'file/agent_dp22' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 4.7,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "datapack list enabled",
+    "expect": "agent_try"
+   },
+   "passed": false,
+   "output": "There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_dp22 (world)]"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "reload",
+   "output": "Reloading!",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /Pack loaded/",
+   "output": "chat: Pack loaded!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "2e5abf9f7474d47642164f135b5f635135f880337fe29d9698c539f91b41bcf1",
+   "cost": 0.0015310999999999999,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 94,
+    "cache_creation_input_tokens": 136,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9530cc200f0b5032a78557a8b8a761c13a211cca63f1c6de14ff4507f9b7b5cf",
+   "cost": 0.0035447,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 294,
+    "cache_creation_input_tokens": 136,
+    "cache_read_input_tokens": 2567
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "945261491920dc564759661fdaf958dcd62fa2674d0188f51240e1b1c03d809b",
+   "cost": 0.0043908,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 313,
+    "cache_creation_input_tokens": 393,
+    "cache_read_input_tokens": 2703
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "30ad446241c554038c0e4d617ccca97defc38a47744e0a3bd59cefc65d0bad3a",
+   "cost": 0.0047551,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 325,
+    "cache_creation_input_tokens": 475,
+    "cache_read_input_tokens": 3096
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "20d2a889908bff9936a3fde23378ec6dfb28736e5469ba7f7b70a4187b133b66",
+   "cost": 0.004142600000000001,
+   "cached": true,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 274,
+    "cache_creation_input_tokens": 415,
+    "cache_read_input_tokens": 3571
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.018364,
+ "cost_new": 0
+}

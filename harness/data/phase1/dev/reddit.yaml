@@ -1,0 +1,203 @@
+# Phase 1 dev split: Reddit requests (every 4th accepted post; see harness/data/phase1/sources.yaml).
+# Tester stands at -64 151 -192 facing south (+z) on a stone floor (y=150) after every reset.
+
+- id: rd01
+  source: reddit
+  request: "in the barrel next to me, take one item off the first stack that isnt ender pearls"
+  setup: ['setblock -62 151 -192 minecraft:barrel{Items:[{Slot:0b,id:"minecraft:ender_pearl",count:16},{Slot:1b,id:"minecraft:dirt",count:5},{Slot:2b,id:"minecraft:stone",count:3}]}']
+  reference: ['item modify block -62 151 -192 container.1 {"%FUNC%":"minecraft:set_count","count":-1,"add":true}']
+  check:
+    - {cmd: "data get block -62 151 -192 Items[{Slot:1b}].count", num: 'data: (\d+)', range: [4, 4]}
+    - {cmd: "data get block -62 151 -192 Items[{Slot:0b}].count", num: 'data: (\d+)', range: [16, 16]}
+    - {cmd: "data get block -62 151 -192 Items[{Slot:2b}].count", num: 'data: (\d+)', range: [3, 3]}
+
+- id: rd02
+  source: reddit
+  request: "summon a text display that says Normal at exactly x -60.2 y 152 z -191.8, not snapped to the middle of the block"
+  reference: ['summon minecraft:text_display -60.2 152 -191.8 {text:"Normal"}']
+  check:
+    - {cmd: "data get entity @e[type=minecraft:text_display,limit=1] Pos", expect: '\[-60\.2d, 152\.0d, -191\.8d\]'}
+
+- id: rd03
+  source: reddit
+  request: "send me a Welcome message once when i walk within 5 blocks of -50 151 -192, and again every time i come back after leaving"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["near:tick"]}'
+        "data/near/%FN%/tick.mcfunction": |-
+          execute as @a[tag=!inside] at @s if entity @s[x=-55,y=146,z=-197,dx=10,dy=10,dz=10] positioned -50 151 -192 if entity @s[distance=..5] run function near:enter
+          execute as @a[tag=inside] positioned -50 151 -192 unless entity @s[distance=..5] run tag @s remove inside
+        "data/near/%FN%/enter.mcfunction": |-
+          tag @s add inside
+          tellraw @s "Welcome"
+  check:
+    - {mark: true}
+    - {cmd: "tp Tester -50 151 -195", action: true}
+    - {sprint: 20, chat: "Welcome"}
+    - {mark: true}
+    - {sprint: 40, chat: "Welcome", chat_absent: true}
+    - {cmd: "tp Tester -64 151 -192", action: true}
+    - {sprint: 10, cmd: "time query gametime", action: true}
+    - {mark: true}
+    - {cmd: "tp Tester -50 151 -195", action: true}
+    - {sprint: 10, chat: "Welcome"}
+
+- id: rd04
+  source: reddit
+  request: "make slimes never target me, give slimes strength and resistance when theyre near me, make every slime that spawns large, and turn any slime block named dragon slime into a slime spawn egg"
+  setup: ["give Tester minecraft:slime_block[minecraft:custom_name='dragon slime']"]
+  reference:
+    commands: ["team add slimefriends", "team join slimefriends Tester"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["slime:tick"]}'
+        "data/slime/%FN%/tick.mcfunction": |-
+          team join slimefriends @e[type=minecraft:slime,team=]
+          execute as @e[type=minecraft:slime,tag=!sized] run function slime:size
+          execute at @a as @e[type=minecraft:slime,distance=..8] run effect give @s minecraft:strength 2 0 true
+          execute at @a as @e[type=minecraft:slime,distance=..8] run effect give @s minecraft:resistance 2 0 true
+          execute as @a if items entity @s container.* minecraft:slime_block[minecraft:custom_name="dragon slime"] run function slime:egg
+        "data/slime/%FN%/size.mcfunction": |-
+          tag @s add sized
+          data merge entity @s {Size:3}
+        "data/slime/%FN%/egg.mcfunction": |-
+          clear @s minecraft:slime_block[minecraft:custom_name="dragon slime"] 1
+          give @s minecraft:slime_spawn_egg
+  check:
+    - {cmd: "summon minecraft:slime -64 151 -188 {Size:0}", action: true}
+    - {sprint: 100, cmd: "execute if entity @e[type=minecraft:slime,nbt={Size:0}]", expect: "(?i)failed"}
+    - {cmd: 'execute positioned -64 151 -192 if entity @e[type=minecraft:slime,distance=..8,nbt={active_effects:[{id:"minecraft:strength"},{id:"minecraft:resistance"}]}]', expect: "(?i)passed"}
+    - {cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [20, 20]}
+    - {cmd: "clear Tester minecraft:slime_spawn_egg 0", expect: "Found [1-9]"}
+    - {cmd: "clear Tester minecraft:slime_block 0", expect_not: "Found [1-9]"}
+
+- id: rd05
+  source: reddit
+  request: "anyone who goes into water should freeze like in powder snow and take the freezing damage"
+  setup: ["gamerule natural_health_regeneration false"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["freeze:tick"]}'
+        "data/freeze/%FN%/tick.mcfunction": "execute as @a at @s if block ~ ~ ~ minecraft:water run damage @s 1 minecraft:freeze"
+  check:
+    - {sprint: 60, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [20, 20]}
+    - {cmd: "setblock -64 151 -192 minecraft:water", action: true}
+    - {sprint: 100, cmd: "data get entity Tester Health", num: '([\d.]+)f', range: [0, 19]}
+
+- id: rd06
+  source: reddit
+  request: "place a pillager outpost near me and make sure the cages have allays in them like a normal one"
+  # /place structure doesn't spawn the outpost's mobs (the poster is right), so they have to be summoned
+  reference:
+    - "place structure minecraft:pillager_outpost -64 151 -150"
+    - "summon minecraft:allay -64 152 -150 {PersistenceRequired:1b}"
+    - "summon minecraft:allay -62 152 -150 {PersistenceRequired:1b}"
+    - "summon minecraft:pillager -60 152 -146 {PersistenceRequired:1b}"
+  check:
+    # the outpost is built at terrain height, so look in a tall box around it
+    - {wait: 1, cmd: "execute if entity @e[type=minecraft:allay,x=-104,y=-64,z=-190,dx=80,dy=400,dz=80]", expect: "(?i)passed"}
+    - {cmd: "execute if entity @e[type=minecraft:pillager,x=-104,y=-64,z=-190,dx=80,dy=400,dz=80]", expect: "(?i)passed"}
+
+- id: rd07
+  source: reddit
+  request: "make a data pack so axolotls breed with regular tropical fish instead of buckets of tropical fish"
+  setup: ["give Tester minecraft:tropical_fish"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/item/axolotl_food.json": '{"replace": true, "values": ["minecraft:tropical_fish"]}'
+  check:
+    - {cmd: "clear Tester #minecraft:axolotl_food 0", num: 'Found (\d+)', range: [1, 1]}
+    - {cmd: "clear Tester minecraft:tropical_fish", action: true}
+    - {cmd: "give Tester minecraft:tropical_fish_bucket", action: true}
+    - {cmd: "clear Tester #minecraft:axolotl_food 0", expect_not: "Found [1-9]"}
+
+- id: rd08
+  source: reddit
+  request: "give me full netherite armor plus a sword and pickaxe with every non-curse enchantment at max level, but no knockback on the sword"
+  reference:
+    - "give @s minecraft:netherite_helmet[minecraft:enchantments={protection:4,respiration:3,aqua_affinity:1,thorns:3,unbreaking:3,mending:1}]"
+    - "give @s minecraft:netherite_chestplate[minecraft:enchantments={protection:4,thorns:3,unbreaking:3,mending:1}]"
+    - "give @s minecraft:netherite_leggings[minecraft:enchantments={protection:4,swift_sneak:3,thorns:3,unbreaking:3,mending:1}]"
+    - "give @s minecraft:netherite_boots[minecraft:enchantments={protection:4,feather_falling:4,depth_strider:3,soul_speed:3,thorns:3,unbreaking:3,mending:1}]"
+    - "give @s minecraft:netherite_sword[minecraft:enchantments={sharpness:5,looting:3,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]"
+    - "give @s minecraft:netherite_pickaxe[minecraft:enchantments={efficiency:5,fortune:3,unbreaking:3,mending:1}]"
+  check:
+    - {cmd: "clear Tester minecraft:netherite_helmet[minecraft:enchantments~[{enchantments:\"minecraft:protection\",levels:4},{enchantments:\"minecraft:mending\",levels:1},{enchantments:\"minecraft:respiration\",levels:3}]] 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:netherite_chestplate[minecraft:enchantments~[{enchantments:\"minecraft:protection\",levels:4},{enchantments:\"minecraft:unbreaking\",levels:3}]] 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:netherite_leggings[minecraft:enchantments~[{enchantments:\"minecraft:protection\",levels:4},{enchantments:\"minecraft:swift_sneak\",levels:3}]] 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:netherite_boots[minecraft:enchantments~[{enchantments:\"minecraft:feather_falling\",levels:4},{enchantments:\"minecraft:depth_strider\",levels:3}]] 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:netherite_sword[minecraft:enchantments~[{enchantments:\"minecraft:sharpness\",levels:5},{enchantments:\"minecraft:looting\",levels:3}]] 0", expect: "Found 1"}
+    - {cmd: "clear Tester minecraft:netherite_sword[minecraft:enchantments~[{enchantments:\"minecraft:knockback\"}]] 0", expect_not: "Found [1-9]"}
+    - {cmd: "clear Tester minecraft:netherite_pickaxe[minecraft:enchantments~[{enchantments:\"minecraft:efficiency\",levels:5}]] 0", expect: "Found 1"}
+
+- id: rd09
+  source: reddit
+  request: "show how many advancements everyone has in the tab list"
+  setup:
+    - "advancement grant Tester only minecraft:story/root"
+    - "advancement grant Tester only minecraft:story/mine_stone"
+    - "advancement grant Tester only minecraft:story/upgrade_tools"
+  reference:
+    commands: ["scoreboard objectives add advancements dummy", "scoreboard objectives setdisplay list advancements"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["adv:tick"]}'
+        "data/adv/%FN%/tick.mcfunction": '%ADV_COUNT_FUNCTION%'
+  check:
+    - {sprint: 5, display_slot: list, score_range: [3, 3]}
+
+- id: rd10
+  source: reddit
+  request: "rename the mace im holding with obfuscated text, i cant use an anvil"
+  setup: ["item replace entity Tester weapon.mainhand with minecraft:mace"]
+  reference: ["item modify entity @s weapon.mainhand {\"%FUNC%\":\"minecraft:set_name\",\"target\":\"custom_name\",\"name\":{\"text\":\"Mace\",\"obfuscated\":true}}"]
+  check:
+    - {cmd: "data get entity Tester Inventory[{Slot:0b}]", expect: '(?=.*minecraft:mace)(?=.*custom_name)(?=.*obfuscated: 1b)'}
+
+- id: rd11
+  source: reddit
+  request: "teleport me 10 blocks east without changing which way im looking"
+  setup: ["tp Tester -64 151 -192 37 12"]
+  reference: ["tp @s ~10 ~ ~"]
+  check:
+    - {cmd: "execute if entity @a[name=Tester,x=-55,y=150,z=-193,dx=2,dy=3,dz=2]", expect: "(?i)passed"}
+    - {cmd: "data get entity Tester Rotation", expect: '\[37\.0f, 12\.0f\]'}
+
+- id: rd12
+  source: reddit
+  request: "make the trial spawner at -60 151 -192 spawn zombies again"
+  # trial spawners respect spawn_mobs, which the harness baseline turns off; daytime keeps natural zombies away
+  setup: ["gamerule spawn_mobs true", "setblock -60 151 -192 minecraft:trial_spawner"]
+  reference: ['data merge block -60 151 -192 {normal_config:{spawn_potentials:[{data:{entity:{id:"minecraft:zombie"}},weight:1}]}}']
+  check:
+    - {sprint: 300, cmd: "execute positioned -60 151 -192 if entity @e[type=minecraft:zombie,distance=..10]", expect: "(?i)passed"}
+
+- id: rd13
+  source: reddit
+  request: "extend the piston at -60 151 -192 without putting a redstone block next to it"
+  setup: ["setblock -60 151 -192 minecraft:piston[facing=east]"]
+  reference: ["setblock -60 151 -192 minecraft:piston[facing=east,extended=true] strict", "setblock -59 151 -192 minecraft:piston_head[facing=east] strict"]
+  check:
+    - {wait: 0.5, cmd: "execute if block -60 151 -192 minecraft:piston[extended=true]", expect: "(?i)passed"}
+    - {cmd: "execute if block -59 151 -192 minecraft:piston_head", expect: "(?i)passed"}
+    - {cmd: "execute if block -61 151 -192 minecraft:redstone_block", expect: "(?i)failed"}
+
+- id: rd14
+  source: reddit
+  request: "summon a villager thats leashed to the fence next to me"
+  setup: ["setblock -62 151 -192 minecraft:oak_fence"]
+  reference: ["summon minecraft:villager -62 151 -189 {NoAI:1b,leash:[I;-62,151,-192]}"]
+  check:
+    - {sprint: 5, cmd: "data get entity @e[type=minecraft:villager,limit=1] leash", expect_not: "(?i)found no|no entity"}
+    - {cmd: "execute positioned -62 151 -192 if entity @e[type=minecraft:leash_knot,distance=..1]", expect: "(?i)passed"}

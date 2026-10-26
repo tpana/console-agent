@@ -1,0 +1,244 @@
+{
+ "id": "dp03",
+ "split": "test",
+ "source": "datapack",
+ "request": "make a smelting recipe so rotten flesh smelts into leather",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the current smelting recipe format first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "smelting recipe json"
+     },
+     "output": "# Vanilla recipe minecraft:iron_ingot_from_smelting_raw_iron (data/minecraft/recipe/iron_ingot_from_smelting_raw_iron.json) [Minecraft 26.3] (real file from this version's server jar; copy its format) {\"type\":\"minecraft:smelting\", \"cookingtime\":200, \"experience\":0.7, \"group\":\"iron_ingot\", \"ingredient\":\"minecraft:raw_iron\", \"result\":{\"id\":\"minecraft:iron_ingot\"}}  # Recipe type minecraft:smelting [Minecraft 26.3] Use as {\"type\": \"minecraft:smelting\", ...}. struct smelting {   show_notification?: boolean  // Determines if a notification is shown when unlocking this recipe.   group?: string  // Identifier to group multiple recipes in the recipe book.   category?: \"food\" | \"blocks\" | \"misc\"  // Identifier for the category this goes in the recipe book.   ingredient: [string] len 1.. | string   result: ItemStack | string   experience?: float   cookingtime: int  // Hint: The \"Normal\" value for this is `200`. } ItemStack = template  # Wiki: Recipe (1) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) This disambiguation page lists articles associated with the same title. If an internal link led you here, you may wish to change the link to point directly to the intended article. Recipe may refer to: - Recipe (Java Edition) - the Java Edition recipe system - Recipe (Bedrock Edition) - the Bedrock Edition recipe system - Recipe book - /recipe - the command - Crafting recipes - Smelting recipes - Brewing recipes - Cutting recipes - Smithing ...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll test the recipe in a sandbox, using a furnace-less check that the recipe is registered.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Rotten flesh smelting\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/rotten_flesh_to_leather/recipe/leather_from_smelting_rotten_flesh.json": "{\"type\":\"minecraft:smelting\",\"category\":\"misc\",\"cookingtime\":200,\"experience\":0.35,\"ingredient\":\"minecraft:rotten_flesh\",\"result\":{\"id\":\"minecraft:leather\"}}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh",
+        "expect": "(?i)(unlocked|recipe)"
+       }
+      ]
+     },
+     "output": "data pack: loaded > recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh [parsed] Unlocked 1 recipe(s) for Tester check {\"cmd\": \"recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh\", \"expect\": \"(?i)(unlocked|recipe)\"}: FAIL (rejected: `recipe give @s rotten_flesh_to_leather:leather_from_smelting` is not an allowed read-only command) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The recipe loaded fine. I'll do a functional test by placing a furnace with rotten flesh and fuel and fast-forwarding.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "setblock ~ ~ ~3 minecraft:furnace{Items:[{Slot:0b,id:\"minecraft:rotten_flesh\",count:1},{Slot:1b,id:\"minecraft:coal\",count:1}]}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"Rotten flesh smelting\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+        "data/rotten_flesh_to_leather/recipe/leather_from_smelting_rotten_flesh.json": "{\"type\":\"minecraft:smelting\",\"category\":\"misc\",\"cookingtime\":200,\"experience\":0.35,\"ingredient\":\"minecraft:rotten_flesh\",\"result\":{\"id\":\"minecraft:leather\"}}"
+       }
+      },
+      "fast_forward_ticks": 260,
+      "checks": [
+       "execute if items block ~ ~ ~3 container.2 minecraft:leather"
+      ]
+     },
+     "output": "data pack: loaded > setblock ~ ~ ~3 minecraft:furnace{Items:[{Slot:0b,id:\"minecraft:rotten_flesh\",count:1},{Slot:1b,id:\"minecraft:coal\",coun [parsed] Changed the block at -64, 151, -189 (ran 260 ticks in 0.1s) check \"execute if items block ~ ~ ~3 container.2 minecraft:leather\": PASS (Test passed. Count: 1) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"Rotten flesh smelting\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+         "data/rotten_flesh_to_leather/recipe/leather_from_smelting_rotten_flesh.json": "{\"type\":\"minecraft:smelting\",\"category\":\"misc\",\"cookingtime\":200,\"experience\":0.35,\"ingredient\":\"minecraft:rotten_flesh\",\"result\":{\"id\":\"minecraft:leather\"}}"
+        }
+       }
+      },
+      "checks": [
+       "execute if items block ~ ~ ~3 container.2 minecraft:leather"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 2,
+  "submit": 1
+ },
+ "tries": 2,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Rotten flesh smelting\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/rotten_flesh_to_leather/recipe/leather_from_smelting_rotten_flesh.json": "{\"type\":\"minecraft:smelting\",\"category\":\"misc\",\"cookingtime\":200,\"experience\":0.35,\"ingredient\":\"minecraft:rotten_flesh\",\"result\":{\"id\":\"minecraft:leather\"}}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp03\"",
+    "output": "Pack 'file/agent_dp03' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "recipe give @s rotten_flesh_to_leather:leather_from_smelting_rotten_flesh",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 15.7,
+ "self_checks": [
+  {
+   "check": "execute if items block ~ ~ ~3 container.2 minecraft:leather",
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "item replace block -60 151 -192 container.0 with minecraft:rotten_flesh",
+   "output": "Replaced 1 slot(s) at -60, 151, -192 with [Rotten Flesh]",
+   "passed": true
+  },
+  {
+   "cmd": "data get block -60 151 -192 Items",
+   "output": "-60, 151, -192 has the following block data: [{count: 1, Slot: 2b, id: \"minecraft:leather\"}]",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "ff1eac33bd9f8d72549fd9cdf6098295ad1956ebe777d0504a57326219722ca6",
+   "cost": 0.0018547000000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 123,
+    "cache_creation_input_tokens": 138,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "7dd6ae3735f51513823a95d785141ee7569bbf6a637133b12508a5efabec5e76",
+   "cost": 0.010591,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 434,
+    "cache_creation_input_tokens": 2383,
+    "cache_read_input_tokens": 2855
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "cb0eef013a3745754554865eb213e2911f94c67118d87165f3d65d79659acdfa",
+   "cost": 0.0070743,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 489,
+    "cache_creation_input_tokens": 661,
+    "cache_read_input_tokens": 5238
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "b09cb593b183abea833489850093278fc9d8070f19f703aefaf3ddacbc4b32a9",
+   "cost": 0.0059479,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 361,
+    "cache_creation_input_tokens": 696,
+    "cache_read_input_tokens": 5899
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.025468,
+ "cost_new": 0.025468
+}

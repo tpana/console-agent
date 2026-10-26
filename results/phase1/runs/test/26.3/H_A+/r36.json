@@ -1,0 +1,192 @@
+{
+ "id": "r36",
+ "split": "test",
+ "source": "reddit",
+ "request": "show 'Good morning!' as a title on everyones screen when it turns day, and 'It's getting late!' when it turns night",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "function daycycle:load"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"Day/night titles\"}}",
+     "data/daycycle/function/tick.mcfunction": "execute store result score #time daycycle run time query day\nexecute if score #time daycycle matches ..11999 if score #state daycycle matches 1 run function daycycle:to_day\nexecute if score #time daycycle matches 12000.. if score #state daycycle matches 0 run function daycycle:to_night\nschedule function daycycle:tick 1t",
+     "data/daycycle/function/to_day.mcfunction": "scoreboard players set #state daycycle 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+     "data/daycycle/function/to_night.mcfunction": "scoreboard players set #state daycycle 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"red\"}",
+     "data/daycycle/function/load.mcfunction": "scoreboard objectives add daycycle dummy\nscoreboard players set #state daycycle 0\nfunction daycycle:tick",
+     "data/minecraft/tags/function/load.json": "{\"values\":[\"daycycle:load\"]}"
+    }
+   }
+  }
+ },
+ "raw": [
+  "This needs a data pack with a function triggered on day/night transitions. A common approach: a scoreboard-free check using a repeating function that compares time. Simplest robust method: use a tick function that checks whether the time of day is in the morning window and whether a flag hasn't been set yet.\n\nPlan:\n- Store a flag `day_state` in a scoreboard objective. Each tick, check `time` via `execute if predicate`-free logic: use `execute if score` on a stored value derived from time. Since we can't read time directly into a score without a query, we use `execute store result score ... run time query daytime`, which yields the daytime value.\n- Daytime 0 is sunrise; night begins around 13000 and ends around 23000.\n\nTick function `daycycle:tick`:\n- `execute store result score #time daycycle run time query daytime`\n- If #time < 12000 and state is night, set state to day and title \"Good morning!\".\n- If #time >= 12000 and state is day, set state to night and title \"It's getting late!\".\n\nNote: `time query daytime` returns the value modulo 24000, so the checks work.\n\nUsing `execute store result score #time daycycle run time query daytime` is valid in 26.3.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add daycycle dummy\", \"scoreboard players set #state daycycle 0\", \"function daycycle:tick\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":88,\\\"description\\\":\\\"Day/night titles\\\"}}\", \"data/daycycle/function/tick.mcfunction\": \"execute store result score #time daycycle run time query daytime\\nexecute if score #time daycycle matches ..11999 if score #state daycycle matches 1 run function daycycle:to_day\\nexecute if score #time daycycle matches 12000.. if score #state daycycle matches 0 run function daycycle:to_night\\nschedule function daycycle:tick 1t\", \"data/daycycle/function/to_day.mcfunction\": \"scoreboard players set #state daycycle 0\\ntitle @a title {\\\"text\\\":\\\"Good morning!\\\",\\\"color\\\":\\\"yellow\\\"}\", \"data/daycycle/function/to_night.mcfunction\": \"scoreboard players set #state daycycle 1\\ntitle @a title {\\\"text\\\":\\\"It's getting late!\\\",\\\"color\\\":\\\"red\\\"}\", \"data/daycycle/function/load.mcfunction\": \"scoreboard objectives add daycycle dummy\\nfunction daycycle:tick\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"daycycle:load\\\"]}\"}}, \"datapack_note\": \"Scoreboard state starts at 0 (day). The flag is inverted so the first transition fires correctly.\"}\n```",
+  "The error comes from `time query daytime`, which is not valid syntax here. In Java Edition, `time query daytime` should be used with the timeline argument form: `time query daytime` requires a timeline id, so the correct query is `time query daytime` only in older versions. In 26.3, the timeline-based form is `time query day`, which returns the time of day modulo 24000 and is the supported option.\n\nI'll switch to `time query day`, keep the same scoreboard logic, and also make the thresholds match that value (0 = sunrise, 12000 = sunset, 13000 = night).\n\n```json\n{\"type\": \"commands\", \"commands\": [\"function daycycle:load\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":88,\\\"description\\\":\\\"Day/night titles\\\"}}\", \"data/daycycle/function/tick.mcfunction\": \"execute store result score #time daycycle run time query day\\nexecute if score #time daycycle matches ..11999 if score #state daycycle matches 1 run function daycycle:to_day\\nexecute if score #time daycycle matches 12000.. if score #state daycycle matches 0 run function daycycle:to_night\\nschedule function daycycle:tick 1t\", \"data/daycycle/function/to_day.mcfunction\": \"scoreboard players set #state daycycle 0\\ntitle @a title {\\\"text\\\":\\\"Good morning!\\\",\\\"color\\\":\\\"yellow\\\"}\", \"data/daycycle/function/to_night.mcfunction\": \"scoreboard players set #state daycycle 1\\ntitle @a title {\\\"text\\\":\\\"It's getting late!\\\",\\\"color\\\":\\\"red\\\"}\", \"data/daycycle/function/load.mcfunction\": \"scoreboard objectives add daycycle dummy\\nscoreboard players set #state daycycle 0\\nfunction daycycle:tick\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"daycycle:load\\\"]}\"}}, \"datapack_note\": \"Uses the time query day form, which returns the time of day within a 24000-tick cycle. The load function creates the scoreboard objective and starts the tick loop.\"}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function daycycle:load"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"Day/night titles\"}}",
+    "data/daycycle/function/tick.mcfunction": "execute store result score #time daycycle run time query day\nexecute if score #time daycycle matches ..11999 if score #state daycycle matches 1 run function daycycle:to_day\nexecute if score #time daycycle matches 12000.. if score #state daycycle matches 0 run function daycycle:to_night\nschedule function daycycle:tick 1t",
+    "data/daycycle/function/to_day.mcfunction": "scoreboard players set #state daycycle 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+    "data/daycycle/function/to_night.mcfunction": "scoreboard players set #state daycycle 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"red\"}",
+    "data/daycycle/function/load.mcfunction": "scoreboard objectives add daycycle dummy\nscoreboard players set #state daycycle 0\nfunction daycycle:tick",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"daycycle:load\"]}"
+   }
+  }
+ },
+ "first_attempt": {
+  "answer": {
+   "type": "commands",
+   "commands": [
+    "scoreboard objectives add daycycle dummy",
+    "scoreboard players set #state daycycle 0",
+    "function daycycle:tick"
+   ],
+   "datapack": {
+    "files": {
+     "pack.mcmeta": "{\"pack\":{\"pack_format\":88,\"description\":\"Day/night titles\"}}",
+     "data/daycycle/function/tick.mcfunction": "execute store result score #time daycycle run time query daytime\nexecute if score #time daycycle matches ..11999 if score #state daycycle matches 1 run function daycycle:to_day\nexecute if score #time daycycle matches 12000.. if score #state daycycle matches 0 run function daycycle:to_night\nschedule function daycycle:tick 1t",
+     "data/daycycle/function/to_day.mcfunction": "scoreboard players set #state daycycle 0\ntitle @a title {\"text\":\"Good morning!\",\"color\":\"yellow\"}",
+     "data/daycycle/function/to_night.mcfunction": "scoreboard players set #state daycycle 1\ntitle @a title {\"text\":\"It's getting late!\",\"color\":\"red\"}",
+     "data/daycycle/function/load.mcfunction": "scoreboard objectives add daycycle dummy\nfunction daycycle:tick",
+     "data/minecraft/tags/function/load.json": "{\"values\":[\"daycycle:load\"]}"
+    }
+   }
+  },
+  "applied": {
+   "results": [
+    {
+     "command": "reload",
+     "output": "Reloading!",
+     "status": "parsed"
+    },
+    {
+     "command": "datapack enable \"file/agent_r36\"",
+     "output": "Pack 'file/agent_r36' is already enabled!",
+     "status": "parsed"
+    },
+    {
+     "command": "scoreboard objectives add daycycle dummy",
+     "output": "",
+     "status": "parsed"
+    },
+    {
+     "command": "scoreboard players set #state daycycle 0",
+     "output": "Set [daycycle] for 0 entities to 0",
+     "status": "parsed"
+    },
+    {
+     "command": "function daycycle:tick",
+     "output": "",
+     "status": "parsed"
+    }
+   ],
+   "all_parsed": false,
+   "blocked": false,
+   "datapack_error": "data pack errors: [20:10:55] [Server thread/ERROR]: Failed to load function daycycle:tick | java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE] | Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+   "datapack_log": [
+    "[20:10:55] [Server thread/ERROR]: Failed to load function daycycle:tick",
+    "java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]",
+    "Caused by: java.lang.IllegalArgumentException: Whilst parsing command on line 1: Can't find element 'minecraft:daytime' of type 'minecraft:timeline' at position 64: ...ry daytime<--[HERE]"
+   ]
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r36\"",
+    "output": "Pack 'file/agent_r36' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function daycycle:load",
+    "output": "Running function daycycle:load",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 13.1,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 23980",
+   "output": "Set minecraft:overworld to 23980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: Good morning/",
+   "output": "title: redIt's getting late! | title: yellowGood morning!",
+   "passed": true
+  },
+  {
+   "cmd": "time set 12980",
+   "output": "Set minecraft:overworld to 12980 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "(messages to Tester) /title: It's getting late/",
+   "output": "title: redIt's getting late!",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e3a082d4b52c09a7dfbc918977193ba4daaa0124236294fae671e97f5ae9d32f",
+   "cost": 0.00047616499999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 924,
+    "cache_creation_input_tokens": 61,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "c97f1e17b6e91fef6bb3a06271fca71800a911787b702ec44838e5e81b85062c",
+   "cost": 0.000504525,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 721,
+    "cache_creation_input_tokens": 1095,
+    "cache_read_input_tokens": 675
+   },
+   "stop_reason": "end_turn",
+   "safety_net": true
+  }
+ ],
+ "cost": 0.000981,
+ "cost_new": 0.000981,
+ "regraded_offline": "chat matcher fix 2026-10-25 (re-scored from the stored check log)"
+}

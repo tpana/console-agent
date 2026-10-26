@@ -1,0 +1,156 @@
+# Phase 1 dev split: drafted data pack and behaviour requests (see test/datapack.yaml).
+
+- id: dpd01
+  source: datapack
+  request: "make pigs drop cooked porkchops and a diamond when they die"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/pig.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:cooked_porkchop"}]}, {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:diamond"}]}]}'
+  check:
+    - {cmd: "summon minecraft:pig -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "kill @e[type=minecraft:pig]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:diamond"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:diamond 0", expect: "Found [1-9]"}
+    - any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:cooked_porkchop"}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:cooked_porkchop 0", expect: "Found [1-9]"}
+
+- id: dpd02
+  source: datapack
+  request: "make a blast furnace recipe that turns cobblestone into stone bricks"
+  setup: ['setblock -60 151 -192 minecraft:blast_furnace{Items:[{Slot:1b,id:"minecraft:coal",count:1}]}']
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/bricks/recipe/cobble_to_bricks.json": '{"type": "minecraft:blasting", "ingredient": "minecraft:cobblestone", "result": {"id": "minecraft:stone_bricks"}, "experience": 0.1, "cookingtime": 100}'
+  check:
+    - {cmd: "item replace block -60 151 -192 container.0 with minecraft:cobblestone", action: true}
+    - {sprint: 300, cmd: "data get block -60 151 -192 Items", expect: '(?=.*Slot: 2b)(?=.*minecraft:stone_bricks)'}
+
+- id: dpd03
+  source: datapack
+  request: "every 30 seconds, give all players a golden apple"
+  reference:
+    commands: ["schedule function gapple:loop 600t"]
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/gapple/%FN%/loop.mcfunction": |-
+          give @a minecraft:golden_apple
+          schedule function gapple:loop 600t
+  check:
+    - {sprint: 1250, cmd: "clear Tester minecraft:golden_apple 0", num: 'Found (\d+)', range: [2, 3]}
+
+- id: dpd04
+  source: datapack
+  request: "when a player kills a skeleton, add 1 to their skeleton_kills score"
+  setup: ["time set 18000"]
+  reference: ["scoreboard objectives add skeleton_kills minecraft.killed:minecraft.skeleton"]
+  check:
+    - {cmd: "summon minecraft:skeleton -64 151 -189 {NoAI:1b}", action: true}
+    - {cmd: "damage @e[type=minecraft:skeleton,limit=1] 100 minecraft:player_attack by Tester", action: true}
+    - {sprint: 2, cmd: "scoreboard players get Tester skeleton_kills", num: 'has (\d+)', range: [1, 1]}
+
+- id: dpd05
+  source: datapack
+  request: "make a function my:clearmobs that removes all hostile mobs but leaves animals alone"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/%FN%/clearmobs.mcfunction": "kill @e[type=#minecraft:undead]\nkill @e[type=minecraft:creeper]\nkill @e[type=minecraft:spider]"
+  check:
+    - {cmd: "summon minecraft:zombie -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "summon minecraft:creeper -56 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "summon minecraft:pig -66 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "function my:clearmobs", action: true}
+    - {cmd: "execute if entity @e[type=minecraft:zombie]", expect: "(?i)failed"}
+    - {cmd: "execute if entity @e[type=minecraft:creeper]", expect: "(?i)failed"}
+    - {cmd: "execute if entity @e[type=minecraft:pig]", expect: "(?i)passed"}
+
+- id: dpd06
+  source: datapack
+  request: "make a block tag my:ores with every ore block in it"
+  setup: ["setblock -60 151 -192 minecraft:diamond_ore", "setblock -60 151 -190 minecraft:deepslate_iron_ore", "setblock -60 151 -188 minecraft:nether_gold_ore", "setblock -60 151 -186 minecraft:stone"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/tags/block/ores.json": '{"values": ["#minecraft:coal_ores", "#minecraft:iron_ores", "#minecraft:copper_ores", "#minecraft:gold_ores", "#minecraft:redstone_ores", "#minecraft:lapis_ores", "#minecraft:diamond_ores", "#minecraft:emerald_ores", "minecraft:nether_quartz_ore"]}'
+  check:
+    - {cmd: "execute if block -60 151 -192 #my:ores", expect: "(?i)passed"}
+    - {cmd: "execute if block -60 151 -190 #my:ores", expect: "(?i)passed"}
+    - {cmd: "execute if block -60 151 -188 #my:ores", expect: "(?i)passed"}
+    - {cmd: "execute if block -60 151 -186 #my:ores", expect: "(?i)failed"}
+
+- id: dpd07
+  source: datapack
+  request: "when a player joins for the first time, give them a stone sword"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/first/advancement/joined.json": '{"criteria": {"tick": {"trigger": "minecraft:tick"}}, "rewards": {"function": "first:give"}}'
+        "data/first/%FN%/give.mcfunction": "give @s minecraft:stone_sword"
+  check:
+    - {sprint: 5, cmd: "clear Tester minecraft:stone_sword 0", num: 'Found (\d+)', range: [1, 1]}
+    - {rejoin: true, sprint: 5, cmd: "clear Tester minecraft:stone_sword 0", num: 'Found (\d+)', range: [1, 1]}
+
+- id: dpd08
+  source: datapack
+  request: "make an advancement my:gold_floor that you get for standing on a gold block"
+  setup: ["setblock -60 150 -192 minecraft:gold_block"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/my/advancement/gold_floor.json": '%GOLD_FLOOR_ADV%'
+  check:
+    - {sprint: 30, cmd: "execute if entity @a[advancements={my:gold_floor=true}]", expect: "(?i)failed"}
+    - {cmd: "tp Tester -60 151 -192", action: true}
+    - {sprint: 30, cmd: "execute if entity @a[advancements={my:gold_floor=true}]", expect: "(?i)passed"}
+
+- id: dpd09
+  source: datapack
+  request: "give regeneration to anyone holding a totem of undying"
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/tags/function/tick.json": '{"values": ["totem:tick"]}'
+        "data/totem/%FN%/tick.mcfunction": "execute as @a if items entity @s weapon.* minecraft:totem_of_undying run effect give @s minecraft:regeneration 2 0 true"
+  check:
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect_not: "regeneration"}
+    - {cmd: "item replace entity Tester weapon.offhand with minecraft:totem_of_undying", action: true}
+    - {sprint: 5, cmd: "data get entity Tester active_effects", expect: "regeneration"}
+
+- id: dpd10
+  source: datapack
+  request: "make spiders always drop exactly 5 string"
+  setup: ["time set 18000"]
+  reference:
+    commands: []
+    datapack:
+      files:
+        "pack.mcmeta": '%PACK_MCMETA%'
+        "data/minecraft/loot_table/entities/spider.json": '{"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:string", "%LOOTFNS%": [{"%FUNC%": "minecraft:set_count", "count": 5}]}]}]}'
+  check:
+    - {cmd: "summon minecraft:spider -60 151 -180 {NoAI:1b}", action: true}
+    - {cmd: "kill @e[type=minecraft:spider]", action: true}
+    - wait: 1.5
+      any_of:
+        - {cmd: 'execute if entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:string",count:5}}]', expect: "(?i)passed"}
+        - {cmd: "clear Tester minecraft:string 0", num: 'Found (\d+)', range: [5, 5]}

@@ -1,0 +1,98 @@
+{
+ "id": "r31",
+ "split": "test",
+ "source": "reddit",
+ "request": "blackjack payout: give me a diamond if my Count score is under 22 and higher than the dealer's, or if the dealer has 22 or more. the dealer's score is the fake player 'dealer' on Count",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need to handle: player's Count score is a real player score (Tester), dealer is a fake player 'dealer' on the same objective Count.\n\nWin conditions:\n1. Player < 22 AND player > dealer\n2. Dealer >= 22 (the request doesn't say the player must be under 22 in this case, so I follow it literally)\n\nTwo separate commands could give two diamonds if both conditions hold (player < 22, player > dealer, and dealer >= 22). To avoid that, I use a single `execute if` with the first condition, and a second `unless` check on the first.\n\nConditions in 26.1.2 syntax:\n- `execute if score @s Count matches ..21`\n- `execute if score @s Count > dealer Count`\n- `execute if score dealer Count matches 22..`\n\nTo avoid double payout, command 2 runs only if condition 1 is false:\n`execute unless score @s Count matches ..21 run ...` is not enough on its own, since condition 1 is a conjunction. I use a scoreboard flag instead: a temp score holds 1 if condition 1 passed, and command 2 checks it.\n\nSimpler approach: a temporary score `Win` on a fake player `#payout`.\n1. Make sure the objective exists (it may already, so I only add a temp objective).\n2. Set `#payout` to 0.\n3. Set to 1 if cond A.\n4. Set to 1 if cond B.\n5. If `#payout` is 1, give a diamond.\n6. Clean up.\n\nThe objective Count is assumed to exist already. For the temp objective I'll create it, and remove it afterwards.\n\n```json\n{\"type\": \"commands\", \"commands\": [\n\"scoreboard objectives add bj_win dummy\",\n\"scoreboard players set #payout bj_win 0\",\n\"execute if score @s Count matches ..21 if score @s Count > dealer Count run scoreboard players set #payout bj_win 1\",\n\"execute if score dealer Count matches 22.. run scoreboard players set #payout bj_win 1\",\n\"execute if score #payout bj_win matches 1 run give @s minecraft:diamond 1\",\n\"scoreboard objectives remove bj_win\"\n]}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add bj_win dummy",
+   "scoreboard players set #payout bj_win 0",
+   "execute if score @s Count matches ..21 if score @s Count > dealer Count run scoreboard players set #payout bj_win 1",
+   "execute if score dealer Count matches 22.. run scoreboard players set #payout bj_win 1",
+   "execute if score #payout bj_win matches 1 run give @s minecraft:diamond 1",
+   "scoreboard objectives remove bj_win"
+  ]
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "scoreboard objectives add bj_win dummy",
+    "output": "Created new objective [bj_win]",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard players set #payout bj_win 0",
+    "output": "Set [bj_win] for #payout to 0",
+    "status": "parsed"
+   },
+   {
+    "command": "execute if score @s Count matches ..21 if score @s Count > dealer Count run scoreboard players set #payout bj_win 1",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "execute if score dealer Count matches 22.. run scoreboard players set #payout bj_win 1",
+    "output": "Set [bj_win] for #payout to 1",
+    "status": "parsed"
+   },
+   {
+    "command": "execute if score #payout bj_win matches 1 run give @s minecraft:diamond 1",
+    "output": "Gave 1 [Diamond] to Tester",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives remove bj_win",
+    "output": "Removed objective [bj_win]",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 8.2,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "385c632fc526f11c070f7bcc3aa9dd673677a9a0686354002325deaaa685db2b",
+   "cost": 0.007405,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 711,
+    "cache_creation_input_tokens": 90,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.007405,
+ "cost_new": 0.007405
+}

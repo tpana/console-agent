@@ -1,0 +1,187 @@
+{
+ "id": "r23",
+ "split": "test",
+ "source": "reddit",
+ "request": "spawn a primed tnt at -50 152 -192 every 5 seconds, and let me change its fuse with a scoreboard",
+ "version": "26.3",
+ "arm": "E-notry",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the TNT entity format and the current state of the world.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "primed tnt entity fuse NBT"
+     },
+     "output": "# Entity data (NBT) minecraft:tnt [Minecraft 26.3] Fields for /summon minecraft:tnt ~ ~ ~ {...} and /data on this entity. struct tnt {   fuse?: short  // Ticks until it explodes.   block_state?: #[id=block] string | FullBlockState  // Defaults to tnt.   explosion_power?: float 0..128   owner?: int[]  // The entity that primed this TNT. } Inherited from EntityBase: Pos?, Motion?, Rotation?, fall_distance?, Fire?, Air?, HasVisualFire?, OnGround?, NoGravity?, Invulnerable?, invulnerable_time?, PortalCooldown?, UUID?, CustomName?, CustomNameVisible?, Silent?, Passengers?, Glowing?, Tags?, Team?, data?, TicksFrozen? struct FullBlockState {   id: #[id=block] string   properties?: <depends on mcdoc:block_states id> }  # Change note: entity NBT fields changed since 1.20.4 (tnt_minecart...) [Minecraft 26.3] Applies to: tnt_minecart. Fields from 1.20.4 that no longer exist: CustomDisplayTile, FallDistance, TNTFuse. Fields in 26.3 that 1.20.4 didn't have: Team, data, explosion_power, explosion_speed_factor, fall_distance, fuse, invulnerable_time.  # Wiki: Commands/summon (6) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) - To summon a glowing Primed TNT 5 blocks forward, that will explode in 30 seconds but will not deal any damage to blocks or entities: - summon tnt ^ ^ ^5 {Glowing:true,fuse:600s,explosion_power:0.0f} - Bedrock Edition: - To summon a patrol captain pillager at the current position: - summon pillager ~ ~ ~ ~ ~ minecraft:s...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "data pack function tick tag pack.mcmeta pack_format"
+     },
+     "output": "# Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 3/3) Function tags: data/minecraft/tags/function/tick.json and load.json run functions every tick / on load. Apply changes with /reload.  # Change note: data pack format and folder names since 1.20.4 [Minecraft 26.3] pack.mcmeta for 26.3: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, block_transformer, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, context_float_provider, context_int_provider, cow_sound_variant, cow_variant, decorated_pot_pattern, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, predicate, recipe, sulfur_cube_archetype, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Data pack format, pack.mcmeta and folders [Minecraft 26.3] (part 1/3) Data pack format: 121.0 pack.mcmeta: {\"pack\": {\"description\": \"example\", \"min_format\": [121, 0], \"max_format\": [121, 0]}} Layout: data/<namespace>/function/<name>.mcfunction; ...",
+     "error": false
+    },
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "scoreboard objectives list",
+       "datapack list enabled"
+      ]
+     },
+     "output": "> scoreboard objectives list There are no objectives > datapack list enabled There are 2 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\":\"commands\",\"commands\":[\"function tntspawn:load\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Periodic TNT spawner\\\",\\\"min_format\\\":[121,0],\\\"max_format\\\":[121,0]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"tntspawn:tick\\\"]}\",\"data/minecraft/tags/function/load.json\":\"{\\\"values\\\":[\\\"tntspawn:load\\\"]}\",\"data/tntspawn/function/load.mcfunction\":\"scoreboard objectives add tnt_cfg dummy\\nexecute unless score #fuse tnt_cfg matches -2147483648..2147483647 run scoreboard players set #fuse tnt_cfg 80\\nscoreboard players set #timer tnt_cfg 0\\n\",\"data/tntspawn/function/tick.mcfunction\":\"scoreboard players add #timer tnt_cfg 1\\nexecute if score #timer tnt_cfg matches 100.. run function tntspawn:spawn\\n\",\"data/tntspawn/function/spawn.mcfunction\":\"scoreboard players set #timer tnt_cfg 0\\nscoreboard players operation #f tnt_cfg = #fuse tnt_cfg\\nexecute if score #f tnt_cfg matches ..0 run scoreboard players set #f tnt_cfg 1\\nexecute if score #f tnt_cfg matches 32767.. run scoreboard players set #f tnt_cfg 32767\\nexecute store result storage tntspawn:cfg fuse int 1 run scoreboard players get #f tnt_cfg\\nfunction tntspawn:summon with storage tntspawn:cfg\\n\",\"data/tntspawn/function/summon.mcfunction\":\"$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\\n\"}}},\"checks\":[{\"cmd\":\"scoreboard players get #fuse tnt_cfg\",\"expect\":\"has 80 \"},{\"cmd\":\"scoreboard players get #timer tnt_cfg\",\"expect\":\"has \\\\d+ \"},\"execute if score #fuse tnt_cfg matches 80\"]}"
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 2,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 1,
+  "try": 0,
+  "submit": 1
+ },
+ "tries": 0,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function tntspawn:load"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Periodic TNT spawner\",\"min_format\":[121,0],\"max_format\":[121,0]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"tntspawn:tick\"]}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"tntspawn:load\"]}",
+    "data/tntspawn/function/load.mcfunction": "scoreboard objectives add tnt_cfg dummy\nexecute unless score #fuse tnt_cfg matches -2147483648..2147483647 run scoreboard players set #fuse tnt_cfg 80\nscoreboard players set #timer tnt_cfg 0\n",
+    "data/tntspawn/function/tick.mcfunction": "scoreboard players add #timer tnt_cfg 1\nexecute if score #timer tnt_cfg matches 100.. run function tntspawn:spawn\n",
+    "data/tntspawn/function/spawn.mcfunction": "scoreboard players set #timer tnt_cfg 0\nscoreboard players operation #f tnt_cfg = #fuse tnt_cfg\nexecute if score #f tnt_cfg matches ..0 run scoreboard players set #f tnt_cfg 1\nexecute if score #f tnt_cfg matches 32767.. run scoreboard players set #f tnt_cfg 32767\nexecute store result storage tntspawn:cfg fuse int 1 run scoreboard players get #f tnt_cfg\nfunction tntspawn:summon with storage tntspawn:cfg\n",
+    "data/tntspawn/function/summon.mcfunction": "$summon minecraft:tnt -50 152 -192 {fuse:$(fuse)s}\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r23\"",
+    "output": "Pack 'file/agent_r23' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function tntspawn:load",
+    "output": "Running function tntspawn:load",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 11.8,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "scoreboard players get #fuse tnt_cfg",
+    "expect": "has 80 "
+   },
+   "passed": true,
+   "output": "#fuse has 80 [tnt_cfg]"
+  },
+  {
+   "check": {
+    "cmd": "scoreboard players get #timer tnt_cfg",
+    "expect": "has \\d+ "
+   },
+   "passed": true,
+   "output": "#timer has 6 [tnt_cfg]"
+  },
+  {
+   "check": "execute if score #fuse tnt_cfg matches 80",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "scoreboard objectives list",
+   "output": "There are 1 objective(s): [tnt_cfg]",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -50 152 -192 if entity @e[type=minecraft:tnt,distance=..8]",
+   "output": "Test failed",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "d381af495f734b1c90d49ba4015f7298f187b7b513fdfc28dead5af862ec1c99",
+   "cost": 0.0026123,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 200,
+    "cache_creation_input_tokens": 158,
+    "cache_read_input_tokens": 2093
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "85a062ab1b518b8d0fe57c00e042e03cd20e848da693cbd0d3fefce53f245689",
+   "cost": 0.0184531,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1072,
+    "cache_creation_input_tokens": 3000,
+    "cache_read_input_tokens": 2251
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.021065,
+ "cost_new": 0.021065
+}

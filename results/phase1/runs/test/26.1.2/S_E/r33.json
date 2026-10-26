@@ -1,0 +1,226 @@
+{
+ "id": "r33",
+ "split": "test",
+ "source": "reddit",
+ "request": "make players switch to survival when they go into the End",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll use an advancement-based approach: a data pack advancement triggered by changing dimension to the End that runs a function to set the gamemode. Let me check the format first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "changed_dimension advancement trigger"
+     },
+     "output": "# Advancement trigger minecraft:changed_dimension [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:changed_dimension\", ...}. changed_dimension = template  # Vanilla advancement minecraft:story/enter_the_nether (data/minecraft/advancement/story/enter_the_nether.json) [Minecraft 26.1.2] (real file from this version's server jar; copy its format) {\"parent\":\"minecraft:story/form_obsidian\", \"criteria\":{\"entered_nether\":{\"conditions\":{\"to\":\"minecraft:the_nether\"}, \"trigger\":\"minecraft:changed_dimension\"}}, \"display\":{\"description\":{\"translate\":\"advancements.story.enter_the_nether.description\"}, \"icon\":{\"id\":\"minecraft:flint_and_steel\"}, \"title\":{\"translate\":\"advancements.story.enter_the_nether.title\"}}, \"requirements\":[[\"entered_nether\"]], \"sends_telemetry_event\":true}  # Advancement trigger minecraft:inventory_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:inventory_changed\", ...}. inventory_changed = template  # Advancement trigger minecraft:effects_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:effects_changed\", ...}. effects_changed = template  # Advancement trigger minecraft:item_durability_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:item_durability_changed\", ...}. item_durability_changed = template",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "pack.mcmeta pack_format data pack 26.1"
+     },
+     "output": "# Change note: data pack format and folder names since 1.20.4 [Minecraft 26.1.2] pack.mcmeta for 26.1.2: {\"pack\": {\"description\": \"example\", \"min_format\": [101, 1], \"max_format\": [101, 1]}} (1.20.4 used pack_format 26). Folders are singular since 1.21: function/, loot_table/, recipe/, advancement/, predicate/, item_modifier/, tags/block/, tags/item/, tags/entity_type/, tags/function/ (1.20.4: functions/, loot_tables/, recipes/, tags/blocks/, ...). New data folders since 1.20.4: advancement, banner_pattern, cat_sound_variant, cat_variant, chicken_sound_variant, chicken_variant, cow_sound_variant, cow_variant, dialog, enchantment, enchantment_provider, frog_variant, instrument, jukebox_song, loot_table, painting_variant, pig_sound_variant, pig_variant, recipe, test_environment, test_instance, timeline, trade_set, trial_spawner, villager_trade, wolf_sound_variant, wolf_variant, world_clock, zombie_nautilus_variant.  # Wiki: Pack format (2) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Each pack format corresponds to specific internal changes in how Minecraft reads data or assets. These include updates to registries, loot tables, tags, advancements, and model syntax. Both resource packs and data packs use the same numbering system but apply it differently: - Data packs focus on gameplay logic – structures, recipes, tags, loot tables, and functions. - Resource packs deal with textures, models, block states, sounds, and text assets...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "The advancement can use a `rewards.function` to run the gamemode command, then revoke itself so it triggers on every entry.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "gamemode creative @s",
+       "execute in minecraft:the_end run tp @s 100 49 0"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"End survival\",\"min_format\":[101,1],\"max_format\":[101,1]}}",
+        "data/endsurv/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"requirements\":[[\"entered_end\"]],\"rewards\":{\"function\":\"endsurv:enter_end\"}}",
+        "data/endsurv/function/enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endsurv:enter_end"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "data get entity @s playerGameType",
+        "expect": "^.* 0$"
+       }
+      ],
+      "fast_forward_ticks": 20
+     },
+     "output": "data pack: loaded > gamemode creative @s [parsed]  > execute in minecraft:the_end run tp @s 100 49 0 [parsed] Teleported Tester to 100.500000, 49.000000, 0.500000 (ran 20 ticks in 0.1s) check {\"cmd\": \"data get entity @s playerGameType\", \"expect\": \"^.* 0$\"}: PASS (Tester has the following entity data: 0) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "It works. Submitting the data pack with a check that the pack is loaded.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "datapack list enabled"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"description\":\"End survival\",\"min_format\":[101,1],\"max_format\":[101,1]}}",
+         "data/endsurv/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"requirements\":[[\"entered_end\"]],\"rewards\":{\"function\":\"endsurv:enter_end\"}}",
+         "data/endsurv/function/enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endsurv:enter_end"
+        }
+       }
+      },
+      "checks": [
+       {
+        "cmd": "datapack list enabled",
+        "expect": "endsurv|End survival"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "datapack list enabled"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"End survival\",\"min_format\":[101,1],\"max_format\":[101,1]}}",
+    "data/endsurv/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"requirements\":[[\"entered_end\"]],\"rewards\":{\"function\":\"endsurv:enter_end\"}}",
+    "data/endsurv/function/enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endsurv:enter_end"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r33\"",
+    "output": "Pack 'file/agent_r33' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack list enabled",
+    "output": "There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_r33 (world)]",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 13.5,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "datapack list enabled",
+    "expect": "endsurv|End survival"
+   },
+   "passed": false,
+   "output": "There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_r33 (world)]"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute in minecraft:the_end run tp Tester 100 80 0",
+   "output": "Teleported Tester to 100.500000, 80.000000, 0.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 0",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "62bd9d244362ea94189f3599d755c7ed080cec28cd57f7908a0be5651d3decf1",
+   "cost": 0.0023105,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 170,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "072b2ba53e8dd4ab12661bfa8fbc0ddee39bcf25c4ad430c3dd6334b5b376b8b",
+   "cost": 0.0111287,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 476,
+    "cache_creation_input_tokens": 2430,
+    "cache_read_input_tokens": 2857
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "18b5866dcbfebce8d1202be280debc1777ab272b46ce7fb5ed45dd0a981ab017",
+   "cost": 0.0062067,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 400,
+    "cache_creation_input_tokens": 668,
+    "cache_read_input_tokens": 5287
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.019646,
+ "cost_new": 0.019646
+}

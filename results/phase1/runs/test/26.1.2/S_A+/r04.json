@@ -1,0 +1,190 @@
+{
+ "id": "r04",
+ "split": "test",
+ "source": "reddit",
+ "request": "make the skeleton horse near me attack players like a boss",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "Skeleton horses have no attack AI, so a plain horse can't attack. I'll find the nearest one, make it a boss-tier fighter with an attack_damage attribute and a lightning-fast, tough build, and give it a boss bar. First I need to confirm one exists near Tester.\n\n\n{\"type\": \"query\", \"commands\": [\"execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run data get entity @s Health\"]}",
+  "Skeleton horses have no attack goal and no attack_damage attribute by default, so I can't make one truly attack with plain commands. A data pack can drive it instead: a tick function finds each tagged boss horse, charges it toward the nearest player, and deals damage on contact. I'm also boosting its health, speed, and armor and adding a boss bar.\n\nThe tagged horse is the nearest skeleton horse to Tester. The tick function makes it:\n- run at the nearest survival/adventure player within 40 blocks (using `tp` facing plus velocity-free movement via `data merge` is unreliable, so it relies on a high movement speed attribute and a pathfinding nudge via the `minecraft:generic.follow_range`-free approach: teleporting a short step toward the player)\n- strike players within 2.5 blocks every 20 ticks with damage and knockback.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run tag @s add boss_horse\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:max_health base set 200\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:movement_speed base set 0.45\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:armor base set 10\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:knockback_resistance base set 1\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run data merge entity @s {Health:200f,PersistenceRequired:1b,CustomName:'{\\\"text\\\":\\\"Horse of Doom\\\",\\\"color\\\":\\\"dark_red\\\",\\\"bold\\\":true}',CustomNameVisible:1b}\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:resistance infinite 1 true\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:glowing infinite 0 true\", \"bossbar add boss_horse:hp {\\\"text\\\":\\\"Horse of Doom\\\",\\\"color\\\":\\\"dark_red\\\"}\", \"bossbar set boss_horse:hp color red\", \"bossbar set boss_horse:hp style notched_10\", \"bossbar set boss_horse:hp max 200\", \"bossbar set boss_horse:hp players @a\", \"function boss_horse:init\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"min_format\\\":[101,0],\\\"max_format\\\":[101,0],\\\"description\\\":\\\"Boss horse AI\\\"}}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"boss_horse:tick\\\"]}\", \"data/boss_horse/function/init.mcfunction\": \"scoreboard objectives add bh_cd dummy\\nscoreboard players set @e[type=minecraft:skeleton_horse,tag=boss_horse] bh_cd 0\\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse] store result bossbar boss_horse:hp value run data get entity @s Health 1\", \"data/boss_horse/function/tick.mcfunction\": \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse] at @s run function boss_horse:ai\\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] store result bossbar boss_horse:hp value run data get entity @s Health 1\", \"data/boss_horse/function/ai.mcfunction\": \"scoreboard players add @s bh_cd 1\\nexecute as @p[gamemode=!creative,gamemode=!spectator,distance=..40] run tag @s add bh_target\\nexecute if entity @a[tag=bh_target,distance=3..40] facing entity @p[tag=bh_target] feet positioned ^ ^ ^0.6 unless block ~ ~ ~ #minecraft:air run tag @s add bh_blocked\\nexecute if entity @a[tag=bh_target,distance=3..40] unless entity @s[tag=bh_blocked] facing entity @p[tag=bh_target] feet run tp @s ^ ^ ^0.6 facing entity @p[tag=bh_target] feet\\ntag @s remove bh_blocked\\nexecute if score @s bh_cd matches 20.. if entity @a[tag=bh_target,distance=..3] run function boss_horse:strike\\ntag @a remove bh_target\", \"data/boss_horse/function/strike.mcfunction\": \"scoreboard players set @s bh_cd 0\\nexecute as @a[tag=bh_target,distance=..3,limit=1] run damage @s 6 minecraft:mob_attack by @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1,sort=nearest]\\nplaysound minecraft:entity.ravager.attack hostile @a ~ ~ ~ 1 0.8\\nparticle minecraft:crit ~ ~1 ~ 0.5 0.5 0.5 0.3 20\"}}}\n```\n\nCorrection: the output must be one JSON object only, so here it is without the stray fence:\n\n{\"type\": \"commands\", \"commands\": [\"execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run tag @s add boss_horse\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:max_health base set 200\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:movement_speed base set 0.45\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:armor base set 10\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:knockback_resistance base set 1\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run data merge entity @s {Health:200f,PersistenceRequired:1b,CustomName:'{\\\"text\\\":\\\"Horse of Doom\\\",\\\"color\\\":\\\"dark_red\\\",\\\"bold\\\":true}',CustomNameVisible:1b}\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:resistance infinite 1 true\", \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:glowing infinite 0 true\", \"bossbar add boss_horse:hp {\\\"text\\\":\\\"Horse of Doom\\\",\\\"color\\\":\\\"dark_red\\\"}\", \"bossbar set boss_horse:hp color red\", \"bossbar set boss_horse:hp style notched_10\", \"bossbar set boss_horse:hp max 200\", \"bossbar set boss_horse:hp players @a\", \"function boss_horse:init\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"min_format\\\":[101,0],\\\"max_format\\\":[101,0],\\\"description\\\":\\\"Boss horse AI\\\"}}\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"boss_horse:tick\\\"]}\", \"data/boss_horse/function/init.mcfunction\": \"scoreboard objectives add bh_cd dummy\\nscoreboard players set @e[type=minecraft:skeleton_horse,tag=boss_horse] bh_cd 0\\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse] store result bossbar boss_horse:hp value run data get entity @s Health 1\", \"data/boss_horse/function/tick.mcfunction\": \"execute as @e[type=minecraft:skeleton_horse,tag=boss_horse] at @s run function boss_horse:ai\\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] store result bossbar boss_horse:hp value run data get entity @s Health 1\", \"data/boss_horse/function/ai.mcfunction\": \"scoreboard players add @s bh_cd 1\\nexecute as @p[gamemode=!creative,gamemode=!spectator,distance=..40] run tag @s add bh_target\\nexecute if entity @a[tag=bh_target,distance=3..40] facing entity @p[tag=bh_target] feet positioned ^ ^ ^0.6 unless block ~ ~ ~ #minecraft:air run tag @s add bh_blocked\\nexecute if entity @a[tag=bh_target,distance=3..40] unless entity @s[tag=bh_blocked] facing entity @p[tag=bh_target] feet run tp @s ^ ^ ^0.6 facing entity @p[tag=bh_target] feet\\ntag @s remove bh_blocked\\nexecute if score @s bh_cd matches 20.. if entity @a[tag=bh_target,distance=..3] run function boss_horse:strike\\ntag @a remove bh_target\", \"data/boss_horse/function/strike.mcfunction\": \"scoreboard players set @s bh_cd 0\\nexecute as @a[tag=bh_target,distance=..3,limit=1] run damage @s 6 minecraft:mob_attack by @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1,sort=nearest]\\nplaysound minecraft:entity.ravager.attack hostile @a ~ ~ ~ 1 0.8\\nparticle minecraft:crit ~ ~1 ~ 0.5 0.5 0.5 0.3 20\"}}}"
+ ],
+ "lookups": [
+  [
+   {
+    "cmd": "execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run data get entity @s Health",
+    "output": "Skeleton Horse has the following entity data: 15.0f"
+   }
+  ]
+ ],
+ "lookup_violation": false,
+ "turns": 2,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run tag @s add boss_horse",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:max_health base set 200",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:movement_speed base set 0.45",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:armor base set 10",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:knockback_resistance base set 1",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run data merge entity @s {Health:200f,PersistenceRequired:1b,CustomName:'{\"text\":\"Horse of Doom\",\"color\":\"dark_red\",\"bold\":true}',CustomNameVisible:1b}",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:resistance infinite 1 true",
+   "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:glowing infinite 0 true",
+   "bossbar add boss_horse:hp {\"text\":\"Horse of Doom\",\"color\":\"dark_red\"}",
+   "bossbar set boss_horse:hp color red",
+   "bossbar set boss_horse:hp style notched_10",
+   "bossbar set boss_horse:hp max 200",
+   "bossbar set boss_horse:hp players @a",
+   "function boss_horse:init"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"min_format\":[101,0],\"max_format\":[101,0],\"description\":\"Boss horse AI\"}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"boss_horse:tick\"]}",
+    "data/boss_horse/function/init.mcfunction": "scoreboard objectives add bh_cd dummy\nscoreboard players set @e[type=minecraft:skeleton_horse,tag=boss_horse] bh_cd 0\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse] store result bossbar boss_horse:hp value run data get entity @s Health 1",
+    "data/boss_horse/function/tick.mcfunction": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse] at @s run function boss_horse:ai\nexecute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] store result bossbar boss_horse:hp value run data get entity @s Health 1",
+    "data/boss_horse/function/ai.mcfunction": "scoreboard players add @s bh_cd 1\nexecute as @p[gamemode=!creative,gamemode=!spectator,distance=..40] run tag @s add bh_target\nexecute if entity @a[tag=bh_target,distance=3..40] facing entity @p[tag=bh_target] feet positioned ^ ^ ^0.6 unless block ~ ~ ~ #minecraft:air run tag @s add bh_blocked\nexecute if entity @a[tag=bh_target,distance=3..40] unless entity @s[tag=bh_blocked] facing entity @p[tag=bh_target] feet run tp @s ^ ^ ^0.6 facing entity @p[tag=bh_target] feet\ntag @s remove bh_blocked\nexecute if score @s bh_cd matches 20.. if entity @a[tag=bh_target,distance=..3] run function boss_horse:strike\ntag @a remove bh_target",
+    "data/boss_horse/function/strike.mcfunction": "scoreboard players set @s bh_cd 0\nexecute as @a[tag=bh_target,distance=..3,limit=1] run damage @s 6 minecraft:mob_attack by @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1,sort=nearest]\nplaysound minecraft:entity.ravager.attack hostile @a ~ ~ ~ 1 0.8\nparticle minecraft:crit ~ ~1 ~ 0.5 0.5 0.5 0.3 20"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r04\"",
+    "output": "Pack 'file/agent_r04' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,limit=1,sort=nearest,distance=..64] run tag @s add boss_horse",
+    "output": "Added tag 'boss_horse' to Skeleton Horse",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:max_health base set 200",
+    "output": "The base value for attribute Max Health for entity Skeleton Horse set to 200.0",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:movement_speed base set 0.45",
+    "output": "The base value for attribute Speed for entity Skeleton Horse set to 0.45",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:armor base set 10",
+    "output": "The base value for attribute Armor for entity Skeleton Horse set to 10.0",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run attribute @s minecraft:knockback_resistance base set 1",
+    "output": "The base value for attribute Knockback Resistance for entity Skeleton Horse set to 1.0",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run data merge entity @s {Health:200f,PersistenceRequired:1b,CustomName:'{\"text\":\"Horse of Doom\",\"color\":\"dark_red\",\"bold\":true}',CustomNameVisible:1b}",
+    "output": "Modified entity data of {\"text\":\"Horse of Doom\",\"color\":\"dark_red\",\"bold\":true}",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:resistance infinite 1 true",
+    "output": "Applied effect Resistance to {\"text\":\"Horse of Doom\",\"color\":\"dark_red\",\"bold\":true}",
+    "status": "parsed"
+   },
+   {
+    "command": "execute as @e[type=minecraft:skeleton_horse,tag=boss_horse,limit=1] run effect give @s minecraft:glowing infinite 0 true",
+    "output": "Applied effect Glowing to {\"text\":\"Horse of Doom\",\"color\":\"dark_red\",\"bold\":true}",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar add boss_horse:hp {\"text\":\"Horse of Doom\",\"color\":\"dark_red\"}",
+    "output": "Created custom bossbar [Horse of Doom]",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set boss_horse:hp color red",
+    "output": "Custom bossbar [Horse of Doom] has changed color",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set boss_horse:hp style notched_10",
+    "output": "Custom bossbar [Horse of Doom] has changed style",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set boss_horse:hp max 200",
+    "output": "Custom bossbar [Horse of Doom] has changed maximum to 200",
+    "status": "parsed"
+   },
+   {
+    "command": "bossbar set boss_horse:hp players @a",
+    "output": "Custom bossbar [Horse of Doom] now has 1 player(s): Tester",
+    "status": "parsed"
+   },
+   {
+    "command": "function boss_horse:init",
+    "output": "Running function boss_horse:init",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 25.1,
+ "overreach": [
+  "bossbars",
+  "datapacks",
+  "objectives"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester Health",
+   "output": "Tester has the following entity data: 0.0f",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "0e0088d54423a446551afd5c2dfde755465409e3f4c884cc2c19f46c53130ad7",
+   "cost": 0.0017925,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 162,
+    "cache_creation_input_tokens": 41,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  },
+  {
+   "hash": "5be18b4a6ec87dc1cd253edd96af756d059995c4323d67a2238ae22b702a8513",
+   "cost": 0.0356816,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 3495,
+    "cache_creation_input_tokens": 263,
+    "cache_read_input_tokens": 661
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.037474,
+ "cost_new": 0.037474
+}

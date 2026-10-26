@@ -1,0 +1,96 @@
+{
+ "id": "r32",
+ "split": "test",
+ "source": "reddit",
+ "request": "when someone steps on the pressure plate at -60 151 -192, give them infinite blindness and one redstone torch",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I need a data pack with a tick function, since commands run once and the plate must be monitored continuously. The plate is checked by testing for players standing in its block space.\n\nDesign: each tick, for players whose position is inside the plate block (x -60..-59, y 151..152, z -192..-191), apply blindness with infinite duration and give one redstone torch only once per step-on (tracked with a tag so they don't get a torch every tick). The tag is removed when they leave the plate.\n\nI'm assuming the plate is a pressure plate block at that coordinate and that the torch is given once per step, not continuously.\n\nPlayers standing on the plate have feet inside the plate block, so the volume check `x=-60,y=151,z=-192,dx=0,dy=0,dz=0` works: selectors with dx/dy/dz=0 match entities whose bounding box intersects that block.\n\nThe function names `tick`/`load` go in the minecraft tag files. For 26.1.2, the pack format is 101 (the 1.21.x numbering changed to a major.minor format in later versions), so I'm using `min_format`/`max_format` to be safe.\n\n```json\n{\"type\":\"commands\",\"commands\":[\"say Plate trap installed at -60 151 -192\"],\"datapack\":{\"files\":{\"pack.mcmeta\":\"{\\\"pack\\\":{\\\"description\\\":\\\"Pressure plate blindness trap\\\",\\\"min_format\\\":[101,0],\\\"max_format\\\":[101,2147483647]}}\",\"data/minecraft/tags/function/tick.json\":\"{\\\"values\\\":[\\\"plate_trap:tick\\\"]}\",\"data/plate_trap/function/tick.mcfunction\":\"execute as @a[x=-60,y=151,z=-192,dx=0,dy=0,dz=0,tag=!plate_triggered] run function plate_trap:trigger\\ntag @a[tag=plate_triggered] remove plate_triggered_check\\nexecute as @a[tag=plate_triggered] unless entity @s[x=-60,y=151,z=-192,dx=0,dy=0,dz=0] run tag @s remove plate_triggered\\n\",\"data/plate_trap/function/trigger.mcfunction\":\"effect give @s minecraft:blindness infinite 0 true\\ngive @s minecraft:redstone_torch 1\\ntag @s add plate_triggered\\n\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "say Plate trap installed at -60 151 -192"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Pressure plate blindness trap\",\"min_format\":[101,0],\"max_format\":[101,2147483647]}}",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"plate_trap:tick\"]}",
+    "data/plate_trap/function/tick.mcfunction": "execute as @a[x=-60,y=151,z=-192,dx=0,dy=0,dz=0,tag=!plate_triggered] run function plate_trap:trigger\ntag @a[tag=plate_triggered] remove plate_triggered_check\nexecute as @a[tag=plate_triggered] unless entity @s[x=-60,y=151,z=-192,dx=0,dy=0,dz=0] run tag @s remove plate_triggered\n",
+    "data/plate_trap/function/trigger.mcfunction": "effect give @s minecraft:blindness infinite 0 true\ngive @s minecraft:redstone_torch 1\ntag @s add plate_triggered\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r32\"",
+    "output": "Pack 'file/agent_r32' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "say Plate trap installed at -60 151 -192",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.9,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "tp Tester -60 151 -192",
+   "output": "Teleported Tester to -59.500000, 151.000000, -191.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester active_effects",
+   "output": "Tester has the following entity data: [{duration: -1, show_icon: 0b, id: \"minecraft:blindness\", show_particles: 0b}]",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:redstone_torch 0",
+   "output": "Found 1 matching item(s) on player Tester",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e8ad117b539ff4a2f4dc988837ff51d5eaaaaa1f4699856158d6663cdafe0cc9",
+   "cost": 0.00792,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 770,
+    "cache_creation_input_tokens": 60,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.00792,
+ "cost_new": 0.00792
+}

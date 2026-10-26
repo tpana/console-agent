@@ -1,0 +1,291 @@
+{
+ "id": "r33",
+ "split": "test",
+ "source": "reddit",
+ "request": "make players switch to survival when they go into the End",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll build a datapack: an advancement that triggers on entering the End, with a function that sets the player to survival. Let me check the advancement format for 26.1.2 first.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement changed_dimension trigger"
+     },
+     "output": "# Advancement trigger minecraft:changed_dimension [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:changed_dimension\", ...}. changed_dimension = template  # Vanilla advancement minecraft:story/enter_the_nether (data/minecraft/advancement/story/enter_the_nether.json) [Minecraft 26.1.2] (real file from this version's server jar; copy its format) {\"parent\":\"minecraft:story/form_obsidian\", \"criteria\":{\"entered_nether\":{\"conditions\":{\"to\":\"minecraft:the_nether\"}, \"trigger\":\"minecraft:changed_dimension\"}}, \"display\":{\"description\":{\"translate\":\"advancements.story.enter_the_nether.description\"}, \"icon\":{\"id\":\"minecraft:flint_and_steel\"}, \"title\":{\"translate\":\"advancements.story.enter_the_nether.title\"}}, \"requirements\":[[\"entered_nether\"]], \"sends_telemetry_event\":true}  # Advancement trigger minecraft:inventory_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:inventory_changed\", ...}. inventory_changed = template  # Advancement trigger minecraft:effects_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:effects_changed\", ...}. effects_changed = template  # Advancement trigger minecraft:item_durability_changed [Minecraft 26.1.2] Use as {\"trigger\": \"minecraft:item_durability_changed\", ...}. item_durability_changed = template",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "advancement JSON format rewards function"
+     },
+     "output": "# Wiki: Function (Java Edition) (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Advancements can run a function once as a reward for completing them. The commands in the function are run through the player who completed the advancement. Reward functions are called within advancement JSON files using the following format: {  \"rewards\": {  \"function\": \"test:test\"  } } ## Invocation from scheduling The /schedule command schedules a function to be invoked after a certain amount of time. The function is invoked by the server when the scheduled time arrives. ## Invocation from enchantments Enchantment entity effect run_function can run a function once as an enchantment effect. ...  \"type\": \"run_function\",  \"function\": \"test:test\", ... ## Behaviors ## Loading and Parsing Each time a level or a server is opened, the game loads all the functions in the data pack.  # Data pack file type advancement [Minecraft 26.1.2] (part 2/2) struct AdvancementRewards {   experience?: int  // XP to add.   loot?: [#[id=loot_table] string]  // Loot tables to give.   recipes?: [#[id=recipe] string]  // Recipes to unlock.   function?: #[id=function] string  // Function to run as and at the player. Function tags are not allowed. }  # Data pack file type loot_table [Minecraft 26.1.2] JSON file under data/<namespace>/loot_table/<name>.json. struct loot_table {   type?: \"empty\" | \"chest\" | \"command\" | \"selector\" | \"fishing\" | \"entity\" | \"gift\" | \"barter\" |...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Plan: a hidden advancement that fires on entering `minecraft:the_end`, whose reward function sets the player to survival, then revokes itself so it can fire again on the next entry. Since advancements are granted once, the function also needs to revoke it. I'll write the pack and test it.  Advancement reward functions run as the player, so `gamemode survival @s` works. Revoking via the function...",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "datapack list"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"End survival switch\",\"min_format\":75,\"max_format\":75}}",
+        "data/endswitch/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"rewards\":{\"function\":\"endswitch:on_enter_end\"},\"requirements\":[[\"entered_end\"]]}",
+        "data/endswitch/function/on_enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endswitch:enter_end\n"
+       }
+      },
+      "checks": [
+       "execute if entity @s"
+      ]
+     },
+     "output": "data pack: loaded > datapack list [parsed] There are 3 data pack(s) enabled: [vanilla (built-in)], [file/harness_checks (world)], [file/agent_try (world)]There are no more data packs available check \"execute if entity @s\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The pack loaded without errors. Before submitting, I want to confirm the advancement actually fires when a player enters the End and switches the gamemode. I'll test by setting Tester to creative, then granting the advancement the way the trigger would, and checking the gamemode.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "gamemode creative Tester",
+       "advancement grant Tester only endswitch:enter_end",
+       "advancement grant Tester only endswitch:enter_end"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"End survival switch\",\"min_format\":75,\"max_format\":75}}",
+        "data/endswitch/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"rewards\":{\"function\":\"endswitch:on_enter_end\"},\"requirements\":[[\"entered_end\"]]}",
+        "data/endswitch/function/on_enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endswitch:enter_end\n"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "gamemode",
+        "expect": "survival"
+       },
+       {
+        "cmd": "advancement test Tester endswitch:enter_end",
+        "expect": "(false|no)"
+       }
+      ]
+     },
+     "output": "data pack: loaded > gamemode creative Tester [parsed]  > advancement grant Tester only endswitch:enter_end [parsed] Granted the advancement endswitch:enter_end to Tester > advancement grant Tester only endswitch:enter_end [parsed] Granted the advancement endswitch:enter_end to Tester check {\"cmd\": \"gamemode\", \"expect\": \"survival\"}: FAIL (rejected: `gamemode` is not an allowed read-only command) check {\"cmd\": \"advancement test Tester endswitch:enter_end\", \"expect\": \"(false|no)\"}: FAIL (rejected: `advancement test Tester endswitch:enter_end` is not an allowed read-only command) (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The grant reported success, so the advancement reward path runs. My checks were invalid, since `gamemode` and `advancement test` aren't read-only commands. I'll check the gamemode with a selector predicate instead, and verify the advancement was revoked afterward.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "gamemode creative Tester",
+       "advancement grant Tester only endswitch:enter_end"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"description\":\"End survival switch\",\"min_format\":75,\"max_format\":75}}",
+        "data/endswitch/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"rewards\":{\"function\":\"endswitch:on_enter_end\"},\"requirements\":[[\"entered_end\"]]}",
+        "data/endswitch/function/on_enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endswitch:enter_end\n"
+       }
+      },
+      "checks": [
+       "execute if entity @s[gamemode=survival]",
+       "execute unless entity @s[advancements={endswitch:enter_end=true}]"
+      ]
+     },
+     "output": "data pack: loaded > gamemode creative Tester [parsed]  > advancement grant Tester only endswitch:enter_end [parsed] Granted the advancement endswitch:enter_end to Tester check \"execute if entity @s[gamemode=survival]\": PASS (Test passed. Count: 1) check \"execute unless entity @s[advancements={endswitch:enter_end=true}]\": PASS (Test passed) (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The test passes: granting the advancement switches Tester from creative to survival, and the advancement is revoked afterward so it can fire again on the next End entry.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"End survival switch\\\",\\\"min_format\\\":75,\\\"max_format\\\":75}}\", \"data/endswitch/advancement/enter_end.json\": \"{\\\"criteria\\\":{\\\"entered_end\\\":{\\\"trigger\\\":\\\"minecraft:changed_dimension\\\",\\\"conditions\\\":{\\\"to\\\":\\\"minecraft:the_end\\\"}}},\\\"rewards\\\":{\\\"function\\\":\\\"endswitch:on_enter_end\\\"},\\\"requirements\\\":[[\\\"entered_end\\\"]]}\", \"data/endswitch/function/on_enter_end.mcfunction\": \"gamemode survival @s\\nadvancement revoke @s only endswitch:enter_end\\n\"}}}}",
+      "checks": [
+       "execute if entity @s[gamemode=survival]",
+       "execute unless entity @s[advancements={endswitch:enter_end=true}]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 5,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"End survival switch\",\"min_format\":75,\"max_format\":75}}",
+    "data/endswitch/advancement/enter_end.json": "{\"criteria\":{\"entered_end\":{\"trigger\":\"minecraft:changed_dimension\",\"conditions\":{\"to\":\"minecraft:the_end\"}}},\"rewards\":{\"function\":\"endswitch:on_enter_end\"},\"requirements\":[[\"entered_end\"]]}",
+    "data/endswitch/function/on_enter_end.mcfunction": "gamemode survival @s\nadvancement revoke @s only endswitch:enter_end\n"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r33\"",
+    "output": "Pack 'file/agent_r33' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 17.0,
+ "self_checks": [
+  {
+   "check": "execute if entity @s[gamemode=survival]",
+   "passed": false,
+   "output": ""
+  },
+  {
+   "check": "execute unless entity @s[advancements={endswitch:enter_end=true}]",
+   "passed": true,
+   "output": "Test passed"
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 1",
+   "passed": true
+  },
+  {
+   "cmd": "execute in minecraft:the_end run tp Tester 100 80 0",
+   "output": "Teleported Tester to 100.500000, 80.000000, 0.500000",
+   "passed": true
+  },
+  {
+   "cmd": "data get entity Tester playerGameType",
+   "output": "Tester has the following entity data: 0",
+   "passed": true
+  },
+  {
+   "cmd": "tp Tester -64 151 -192",
+   "output": "Teleported Tester to -63.500000, 151.000000, -191.500000",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "12704d18401c99c6e111af003ac0fa912c4d004bf27337ce55d7cbac71345f19",
+   "cost": 0.00012565000000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 163,
+    "cache_creation_input_tokens": 132,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "620173536acb382dc4d3fc7e2af2610a640a321f83ce91cabacc68ca514938b7",
+   "cost": 0.000572345,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 501,
+    "cache_creation_input_tokens": 2343,
+    "cache_read_input_tokens": 2857
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "11e95fc0d402589488e20d204549bd558c6da8df8c854be276d8b9b92294d4d9",
+   "cost": 0.00040239999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 539,
+    "cache_creation_input_tokens": 644,
+    "cache_read_input_tokens": 5200
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "47c7b547d2e3654493aead1bf92005cc18f57d9a7a9f5dacffaafc1be036b547",
+   "cost": 0.00041433999999999997,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 505,
+    "cache_creation_input_tokens": 824,
+    "cache_read_input_tokens": 5844
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "a0fc0cd497a7538e5d0f9270e9f359fce00ad445716dd7b045dbbc8ee7c1ef1a",
+   "cost": 0.000372455,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 438,
+    "cache_creation_input_tokens": 691,
+    "cache_read_input_tokens": 6668
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001887,
+ "cost_new": 0.001887
+}

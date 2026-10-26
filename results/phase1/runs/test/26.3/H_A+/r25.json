@@ -1,0 +1,93 @@
+{
+ "id": "r25",
+ "split": "test",
+ "source": "reddit",
+ "request": "every second, have each armor stand tagged tower hurt one random zombie within 8 blocks of it",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "This needs a repeating command block or a function on a tick schedule. The cleanest approach is a data pack with a function tagged minecraft:tick that runs once per second (every 20 ticks) using a counter, and for each armor stand tagged \"tower\" picks a random zombie within 8 blocks and damages it.\n\nRandom selection in vanilla: `execute as @e[type=zombie,distance=..8] ... ` runs for every zombie, so instead we pick one zombie with `sort=random` and `limit=1`, which is valid for selectors. Each tower armor stand does: `execute as @e[type=minecraft:armor_stand,tag=tower] at @s as @e[type=minecraft:zombie,distance=..8,sort=random,limit=1] run damage @s 2 minecraft:player_attack by Tester`. The `damage` command exists in 26.3 with the syntax `damage <target> <amount> [<damageType>] [by <entity>]`, so the attacker form is valid. Using `by @s` requires an entity context; here the tower stand is the attacker, which is fine.\n\nThe timer uses a scoreboard objective ticking up each tick and resetting at 20.\n\nSetup commands run once to create the objective, and the datapack's tick function handles the repeating part.\n\n```json\n{\"type\": \"commands\", \"commands\": [\"scoreboard objectives add tower_timer dummy\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":94,\\\"description\\\":\\\"Tower zombie damage every second\\\"}}\", \"data/tower/function/tick.mcfunction\": \"scoreboard players add #tick tower_timer 1\\nexecute if score #tick tower_timer matches 20.. run function tower:strike\\nexecute if score #tick tower_timer matches 20.. run scoreboard players set #tick tower_timer 0\", \"data/tower/function/strike.mcfunction\": \"execute as @e[type=minecraft:armor_stand,tag=tower] at @s as @e[type=minecraft:zombie,distance=..8,sort=random,limit=1] run damage @s 2 minecraft:player_attack by @e[type=minecraft:armor_stand,tag=tower,limit=1]\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"tower:tick\\\"]}\"}}}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "scoreboard objectives add tower_timer dummy"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"Tower zombie damage every second\"}}",
+    "data/tower/function/tick.mcfunction": "scoreboard players add #tick tower_timer 1\nexecute if score #tick tower_timer matches 20.. run function tower:strike\nexecute if score #tick tower_timer matches 20.. run scoreboard players set #tick tower_timer 0",
+    "data/tower/function/strike.mcfunction": "execute as @e[type=minecraft:armor_stand,tag=tower] at @s as @e[type=minecraft:zombie,distance=..8,sort=random,limit=1] run damage @s 2 minecraft:player_attack by @e[type=minecraft:armor_stand,tag=tower,limit=1]",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"tower:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r25\"",
+    "output": "Pack 'file/agent_r25' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "scoreboard objectives add tower_timer dummy",
+    "output": "Created new objective [tower_timer]",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 7.0,
+ "overreach": [
+  "objectives"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute positioned -60 151 -185 if entity @e[type=minecraft:zombie,distance=..9,nbt={Health:20.0f}]",
+   "output": "Test failed",
+   "passed": true
+  },
+  {
+   "cmd": "execute positioned -60 151 -170 if entity @e[type=minecraft:zombie,distance=..1.5,nbt={Health:20.0f}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "2fc25f0aa309cb44ab9fded95f5e11db0c26148ec12b326833094975f5231f1f",
+   "cost": 0.00040416499999999995,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 782,
+    "cache_creation_input_tokens": 53,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.000404,
+ "cost_new": 0.000404
+}

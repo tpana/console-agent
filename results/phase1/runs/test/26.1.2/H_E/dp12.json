@@ -1,0 +1,231 @@
+{
+ "id": "dp12",
+ "split": "test",
+ "source": "datapack",
+ "request": "make all creepers spawn charged",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check how charged creepers are represented in 26.1.2 before building anything.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "creeper powered NBT"
+     },
+     "output": "# Entity data (NBT) minecraft:creeper [Minecraft 26.1.2] (part 1/2) Fields for /summon minecraft:creeper ~ ~ ~ {...} and /data on this entity. struct creeper {   powered?: boolean  // Whether it is being struck by lightning.   ExplosionRadius?: byte  // Radius of the explosion.   Fuse?: short  // Ticks until it explodes.   ignited?: boolean  // Whether it was lit with flint and steel. }  # Wiki: Commands/summon (4) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Must be a string. And it must be a single word that has no space or a double-quoted string (When quoted, \\ can be used to escape characters). BE: nameTag: string: basic_string Specifies the name of the entity. Must be a string. And it must be a single word that has no space or a double-quoted string (When quoted, \\ can be used to escape characters). ## Result ## Output ## Examples - To summon lightning 10 blocks west of the current position of the executing player: - summon lightning_bolt ~-10 ~ ~ - Java Edition: - To summon a charged creeper at the current position named \"Powered Creeper\": - summon creeper ~ ~ ~ {powered:true,CustomName:\"Powered Creeper\"} - NOTE: CustomName is a raw JSON text. - To summon an unbreakable diamond pickaxe:  # Change note: entity NBT fields changed since 1.20.4 (dragon_fireball...) [Minecraft 26.1.2] Applies to: dragon_fireball, fireball, small_fireball, wither_skull. Fields from 1.20.4 that no longer exist: FallDistance, power. Fields in ...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "entity spawn event modify spawned entity data pack"
+     },
+     "output": "# Data pack file type sulfur_cube_archetype [Minecraft 26.1.2] (part 2/2)   vertical_power: float  // The vertical power of the knockback. } struct AttributeEntry {   attribute: #[id=attribute] string  // Attribute type to modify.   id: #[id=attribute_modifier] string  // The unique identifier of this attribute modifier.   amount: double  // Change in the attribute.   operation: \"add_value\" | \"add_multiplied_base\" | \"add_multiplied_total\"  // The operation used for this modifier. } struct SoundSettings {   hit_sound: #[id=sound_event] string | { sound_id, range? }   push_sound: #[id=sound_event] string | { sound_id, range? }   push_sound_impulse_threshold: float  // Minimum impact speed required to trigger the sound.   push_sound_cooldown: float  // Cooldown in seconds for the sound effect. }  # Wiki: Commands/summon (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Must be a [NBT Compound / JSON Object] compound NBT in SNBT format. BE: yRot: value: RelativeFloat and xRot: value: RelativeFloat Specifies the rotation of the summoned entity. Must be a [Float] float. Accepts tilde notation. BE: lookAtEntity: target: CommandSelector<Actor> Specifies the entity to make the summoned entity facing to. Must be a player name or a target selector.  BE: lookAtPosition: x y z: CommandPositionFloat Specifies the coordinates to make the summoned entity facing to. Must be three-dimensional coordinates with single-precision floating-point nu...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Vanilla has no \"spawn modifier\" hook, so the closest faithful approach is a repeating function that finds uncharged creepers and charges them with a summoned lightning bolt replacement is not possible directly. Instead, I can use a data pack tick function: each tick, any creeper without `powered:true` gets `data merge` setting `powered:1b`. Let me check that `data merge` on creepers works in 26...",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "data merge entity command"
+     },
+     "output": "# Command /data merge: usage [Minecraft 26.1.2] /data merge block <targetPos:block_pos> <nbt:nbt_compound_tag> /data merge entity <target:entity(single entities)> <nbt:nbt_compound_tag> /data merge storage <target:resource_location> <nbt:nbt_compound_tag>  # Command /data modify: usage [Minecraft 26.1.2] (part 21/43) /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge from entity <source:entity(single entities)> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge from entity <source:entity(single entities)> <sourcePath:nbt_path> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge from storage <source:resource_location> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge from storage <source:resource_location> <sourcePath:nbt_path> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge string block <sourcePos:block_pos> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge string block <sourcePos:block_pos> <sourcePath:nbt_path> /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge string block <sourcePos:block_pos> <sourcePath:nbt_path> <start:integer>  # Command /data modify: usage [Minecraft 26.1.2] (part 22/43) /data modify entity <target:entity(single entities)> <targetPath:nbt_path> merge string block <sourcePos:block_pos> <sourcePath:nbt_path> <start:integer> <end:integer> /...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll test a per-tick function that charges any creeper not yet powered, plus a load hook to start it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon creeper ~ ~ ~ {Tags:[\"fresh\"]}",
+       "forceload add -64 -192"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Charge all creepers\"}}",
+        "data/charged/function/tick.mcfunction": "execute as @e[type=minecraft:creeper,nbt=!{powered:true}] run data merge entity @s {powered:true}",
+        "data/charged/function/load.mcfunction": "function charged:tick",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"charged:tick\"]}",
+        "data/minecraft/tags/function/load.json": "{\"values\":[\"charged:load\"]}"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:creeper,nbt={powered:true},limit=1]"
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > summon creeper ~ ~ ~ {Tags:[\"fresh\"]} [parsed] Summoned new Creeper > forceload add -64 -192 [parsed]  (ran 5 ticks in 0.1s) check \"execute if entity @e[type=minecraft:creeper,nbt={powered:true},limit=1]\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The test passed: the summoned creeper became powered within 5 ticks. I'll submit the data pack. The `forceload` in the test was only for my sandbox and isn't needed in the answer.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"say Creepers will now spawn charged (data pack 'charged' installed)\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":75,\\\"description\\\":\\\"Charge all creepers\\\"}}\", \"data/charged/function/tick.mcfunction\": \"execute as @e[type=minecraft:creeper,nbt=!{powered:true}] run data merge entity @s {powered:true}\", \"data/charged/function/load.mcfunction\": \"function charged:tick\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"charged:tick\\\"]}\", \"data/minecraft/tags/function/load.json\": \"{\\\"values\\\":[\\\"charged:load\\\"]}\"}}, \"reason\": \"Vanilla has no spawn hook, so a tick function charges any creeper that is not yet powered, within a tick of spawning.\"}}",
+      "checks": [
+       "execute if entity @e[type=minecraft:creeper,nbt={powered:true},limit=1]"
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 3,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "say Creepers will now spawn charged (data pack 'charged' installed)"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Charge all creepers\"}}",
+    "data/charged/function/tick.mcfunction": "execute as @e[type=minecraft:creeper,nbt=!{powered:true}] run data merge entity @s {powered:true}",
+    "data/charged/function/load.mcfunction": "function charged:tick",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"charged:tick\"]}",
+    "data/minecraft/tags/function/load.json": "{\"values\":[\"charged:load\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp12\"",
+    "output": "Pack 'file/agent_dp12' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "say Creepers will now spawn charged (data pack 'charged' installed)",
+    "output": "",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.4,
+ "self_checks": [
+  {
+   "check": "execute if entity @e[type=minecraft:creeper,nbt={powered:true},limit=1]",
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 18000",
+   "output": "Set minecraft:overworld to 18000 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "summon minecraft:creeper -64 151 -170 {NoAI:1b}",
+   "output": "Summoned new Creeper",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:creeper,nbt={powered:1b}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "9a616fcf46b72ef0bb92a052b5e0eae2aa42d08c41885d7a0c37c2054b4b676f",
+   "cost": 0.000111775,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 136,
+    "cache_creation_input_tokens": 129,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "62a441a2279a46d1a62ef11a35164e0b38a6d8e24602f4320759988fa846b460",
+   "cost": 0.00049694,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 201,
+    "cache_creation_input_tokens": 2940,
+    "cache_read_input_tokens": 2854
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9a0d9c9b8830918fe879ee58de9390755b4ee75fab1180a0a6750445a683e925",
+   "cost": 0.000511965,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 445,
+    "cache_creation_input_tokens": 1849,
+    "cache_read_input_tokens": 5794
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "84d83f7cb6fefe2f20c3cca0a8d020faea7a737321105e12c3d7d791bf0ce0f2",
+   "cost": 0.000391705,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 474,
+    "cache_creation_input_tokens": 623,
+    "cache_read_input_tokens": 7643
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001512,
+ "cost_new": 0.001512
+}

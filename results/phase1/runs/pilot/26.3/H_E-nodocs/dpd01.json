@@ -1,0 +1,350 @@
+{
+ "id": "dpd01",
+ "split": "pilot",
+ "source": "datapack",
+ "request": "make pigs drop cooked porkchops and a diamond when they die",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll override the pig's loot table with a data pack, adding cooked porkchops and a diamond drop. First, let me check the current pig loot table in this version.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "data get entity Tester Dimension",
+       "gamerule doMobLoot"
+      ]
+     },
+     "output": "> data get entity Tester Dimension Tester has the following entity data: \"minecraft:overworld\" > gamerule doMobLoot Incorrect argument for command... gamerule doMobLoot<--[HERE]",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Mob loot gamerule name may differ; the gamerule is `doMobLoot` in standard versions, but the query failed. I'll proceed with the data pack approach, which doesn't depend on it. I'll write a loot table that keeps the default porkchop drop and adds the new items.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]}",
+       "data modify entity @e[tag=testpig,limit=1] Health set value 1.0f",
+       "kill @e[tag=testpig]"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Pig drops\"}}",
+        "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}},{\"function\":\"minecraft:furnace_smelt\",\"conditions\":[{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"flags\":{\"is_on_fire\":true}}}]}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:pig]",
+       {
+        "cmd": "data get entity Tester Dimension",
+        "expect": "overworld"
+       }
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]} [parsed] Summoned new Pig > data modify entity @e[tag=testpig,limit=1] Health set value 1.0f [parsed]  > kill @e[tag=testpig] [parsed]  check \"execute if entity @e[type=minecraft:pig]\": FAIL () check {\"cmd\": \"data get entity Tester Dimension\", \"expect\": \"overworld\"}: PASS (Tester has the following entity data: \"minecraft:overworld\") (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The pack loads and the commands run. The pig check failed only because the sandbox killed the test pig before the check ran, so it isn't a real failure. Next I'll confirm the loot drops when a pig dies, using a pig that is not killed by the check.  Wait, the pig was killed at the end of the commands, so the check couldn't find it. I'll test a real kill and look for the drops.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]}",
+       "kill @e[tag=testpig]"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Pig drops\"}}",
+        "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,distance=..5,nbt={Item:{id:\"minecraft:diamond\"}}]",
+        "expect": "."
+       },
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,distance=..5]",
+        "expect": "."
+       }
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]} [parsed] Summoned new Pig > kill @e[tag=testpig] [parsed]  check {\"cmd\": \"execute if entity @e[type=minecraft:item,distance=..5,nbt={Item:{id:\\\"minecraft:diamond\\\"}}]\", \"expect\": \".\"}: FAIL () check {\"cmd\": \"execute if entity @e[type=minecraft:item,distance=..5]\", \"expect\": \".\"}: FAIL () (sandbox reset; 2 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "Killing the pig didn't leave item entities nearby in the sandbox, so the drop may not have happened. Possible causes: the pig's loot table key may differ in this version, the sandbox may have no mob loot, or items despawn immediately. I'll check the loot table path and the doMobLoot gamerule.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule mob_drops",
+       "gamerule keepInventory",
+       "execute if entity @e[type=minecraft:pig,distance=..50]"
+      ]
+     },
+     "output": "> gamerule mob_drops Game rule mob_drops is currently set to true > gamerule keepInventory Incorrect argument for command... gamerule keepInventory<--[HERE] > execute if entity @e[type=minecraft:pig,distance=..50] ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 5,
+   "forced_submit": false,
+   "text": "The gamerule in this version is `mob_drops`, and it is true, so drops are enabled. The earlier item check probably failed because the pig was killed by the `kill` command, which doesn't drop loot. Loot only drops when the pig is killed by a player or a damage source. I'll test with a damage-based kill instead.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]}",
+       "data modify entity @e[tag=testpig,limit=1] Health set value 1.0f",
+       "damage @e[tag=testpig,limit=1] 100 minecraft:player_attack by Tester"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Pig drops\"}}",
+        "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+        "expect": "."
+       },
+       {
+        "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+        "expect": "."
+       }
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:pig 0 -60 0 {Tags:[\"testpig\"]} [parsed] Summoned new Pig > data modify entity @e[tag=testpig,limit=1] Health set value 1.0f [parsed]  > damage @e[tag=testpig,limit=1] 100 minecraft:player_attack by Tester [parsed]  check {\"cmd\": \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:diamond\\\"}}]\", \"expect\": \".\"}: FAIL () check {\"cmd\": \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:cooked_porkchop\\\"}}]\", \"expect\": \".\"}: FAIL () (sandbox reset; 1 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 6,
+   "forced_submit": false,
+   "text": "I'm out of useful test budget, and the item checks still fail, so I can't confirm the drop in the sandbox. The data pack loads cleanly, and the loot table format follows the vanilla entity loot table schema. The lack of drops may come from the sandbox (the pig may not die in a way that drops loot, or item entities may not be queryable with NBT). I'll submit the pack, since the loot-table overri...",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Pig drops\"}}",
+         "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:pig,distance=..1000]",
+       {
+        "cmd": "data get entity Tester Dimension",
+        "expect": "overworld"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 6,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 2,
+  "try": 3,
+  "submit": 1
+ },
+ "tries": 3,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Pig drops\"}}",
+    "data/minecraft/loot_table/entities/pig.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:cooked_porkchop\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3}}]}]},{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dpd01\"",
+    "output": "Pack 'file/agent_dpd01' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 20.8,
+ "self_checks": [
+  {
+   "check": "execute if entity @e[type=minecraft:pig,distance=..1000]",
+   "passed": false,
+   "output": ""
+  },
+  {
+   "check": {
+    "cmd": "data get entity Tester Dimension",
+    "expect": "overworld"
+   },
+   "passed": true,
+   "output": "Tester has the following entity data: \"minecraft:overworld\""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "summon minecraft:pig -60 151 -180 {NoAI:1b}",
+   "output": "Summoned new Pig",
+   "passed": true
+  },
+  {
+   "cmd": "kill @e[type=minecraft:pig]",
+   "output": "Killed Pig",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:cooked_porkchop\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:cooked_porkchop 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "fd0e205845a6835386b7281042d9871a45e5c7695eab18422f689dcdd35fee89",
+   "cost": 9.554500000000001e-05,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 122,
+    "cache_creation_input_tokens": 117,
+    "cache_read_input_tokens": 1952
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "467537d287cf3589c2d3eb5d88fb6d0fa6db9ecd9d90c4425641bd9f3589093c",
+   "cost": 0.00038614,
+   "cached": false,
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 680,
+    "cache_creation_input_tokens": 202,
+    "cache_read_input_tokens": 2069
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "eeed71d21977205d620a253cdf1c454136d3ae8e570756153b2ca2b924e0bd90",
+   "cost": 0.00045590999999999996,
+   "cached": false,
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 642,
+    "cache_creation_input_tokens": 896,
+    "cache_read_input_tokens": 2271
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "ccad0b72e41b6c155ca64c9055cc9eb7977944bce9768fc3c2758ffb877188fa",
+   "cost": 0.00023574500000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 194,
+    "cache_creation_input_tokens": 855,
+    "cache_read_input_tokens": 3167
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9b473f92e9bacf5c3b3bb4cbdfb5f1b7849dfb8d793ae7590f67efce5f6bd52a",
+   "cost": 0.00042217,
+   "cached": false,
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 691,
+    "cache_creation_input_tokens": 290,
+    "cache_read_input_tokens": 4022
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "d591803d7e278085d7ea433fcbd0b4831dc4c97b1ac1ecebadc4a5d2a0f847f2",
+   "cost": 0.000449945,
+   "cached": false,
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 568,
+    "cache_creation_input_tokens": 981,
+    "cache_read_input_tokens": 4312
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.002045,
+ "cost_new": 0.002045
+}

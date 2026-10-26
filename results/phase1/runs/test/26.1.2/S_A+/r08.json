@@ -1,0 +1,103 @@
+{
+ "id": "r08",
+ "split": "test",
+ "source": "reddit",
+ "request": "shoot a falling oak plank block out of me in the direction im looking, like a projectile",
+ "version": "26.1.2",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll summon a falling_block entity of oak planks at Tester's eye position and give it motion along the look direction. Since 1.20.5+ the Motion tag is gone for relative aiming, so I'll use a command that sets Motion from the player's rotation using a temporary marker with local coordinates.\n\nThe approach: summon the falling block with `NoGravity:0` and then use `execute positioned ^ ^ ^1` to compute the direction vector via a marker, then copy the position difference into Motion.\n\nSimpler: summon the block at eye height, then summon a marker 1 block ahead (in look direction), and compute the Motion from the position difference using data and scale. Vanilla can do this with a data modify on the falling block's Motion from the marker's Pos, scaled.\n\nSteps:\n1. Summon a marker at `^ ^ ^1` (relative to eyes) tagged `aim`.\n2. Summon the falling block at the eye position tagged `shot`.\n3. Copy the marker's Pos to the falling block's Motion, after subtracting the origin. Since the marker is at `^ ^ ^1` from the eyes, I place the marker at the origin of a tiny coordinate frame: run everything at world origin-independent positions by using `execute positioned 0.0 0.0 0.0 rotated as @s run summon marker ^ ^ ^1`, which yields Pos equal to the unit look vector.\n4. Copy Pos to the block's Motion (the Pos list of doubles matches the Motion list format).\n5. Remove the marker.\n\nThis works because the marker at origin-relative `^ ^ ^1` has Pos equal to the direction unit vector. I scale by 1.5 for speed with `data modify ... set from` followed by a scoreboard-free approach: instead I summon the marker at `^ ^ ^1.5` for speed 1.5.\n\n\n{\"type\": \"commands\", \"commands\": [\"summon marker ~ ~ ~ {Tags:[\\\"aimvec\\\"]}\", \"execute at @s anchored eyes positioned ^ ^ ^ run summon falling_block ~ ~ ~ {BlockState:{Name:\\\"minecraft:oak_planks\\\"},Time:1,Tags:[\\\"shot\\\"]}\", \"execute positioned 0.0 0.0 0.0 rotated as @s run tp @e[type=marker,tag=aimvec,limit=1] ^ ^ ^1.5\", \"data modify entity @e[type=falling_block,tag=shot,limit=1,sort=nearest] Motion set from entity @e[type=marker,tag=aimvec,limit=1] Pos\", \"kill @e[type=marker,tag=aimvec]\", \"tag @e[type=falling_block,tag=shot] remove shot\"]}"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "summon marker ~ ~ ~ {Tags:[\"aimvec\"]}",
+   "execute at @s anchored eyes positioned ^ ^ ^ run summon falling_block ~ ~ ~ {BlockState:{Name:\"minecraft:oak_planks\"},Time:1,Tags:[\"shot\"]}",
+   "execute positioned 0.0 0.0 0.0 rotated as @s run tp @e[type=marker,tag=aimvec,limit=1] ^ ^ ^1.5",
+   "data modify entity @e[type=falling_block,tag=shot,limit=1,sort=nearest] Motion set from entity @e[type=marker,tag=aimvec,limit=1] Pos",
+   "kill @e[type=marker,tag=aimvec]",
+   "tag @e[type=falling_block,tag=shot] remove shot"
+  ]
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "summon marker ~ ~ ~ {Tags:[\"aimvec\"]}",
+    "output": "Summoned new Marker",
+    "status": "parsed"
+   },
+   {
+    "command": "execute at @s anchored eyes positioned ^ ^ ^ run summon falling_block ~ ~ ~ {BlockState:{Name:\"minecraft:oak_planks\"},Time:1,Tags:[\"shot\"]}",
+    "output": "Summoned new Falling Oak Planks",
+    "status": "parsed"
+   },
+   {
+    "command": "execute positioned 0.0 0.0 0.0 rotated as @s run tp @e[type=marker,tag=aimvec,limit=1] ^ ^ ^1.5",
+    "output": "Teleported Marker to 1.500000, 0.000000, 0.000000",
+    "status": "parsed"
+   },
+   {
+    "command": "data modify entity @e[type=falling_block,tag=shot,limit=1,sort=nearest] Motion set from entity @e[type=marker,tag=aimvec,limit=1] Pos",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "kill @e[type=marker,tag=aimvec]",
+    "output": "",
+    "status": "parsed"
+   },
+   {
+    "command": "tag @e[type=falling_block,tag=shot] remove shot",
+    "output": "Removed tag 'shot' from Falling Oak Planks",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 8.9,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[type=minecraft:falling_block,x=-62,y=150,z=-195,dx=37,dy=12,dz=6]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "fill -61 151 -195 -25 160 -189 minecraft:oak_planks replace minecraft:oak_planks",
+   "output": "No blocks were filled",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "3bece1faa8f684d4003fe02b8e8437e2412ee041793baff776b799c757682799",
+   "cost": 0.0093275,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 913,
+    "cache_creation_input_tokens": 51,
+    "cache_read_input_tokens": 620
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.009328,
+ "cost_new": 0.009328
+}

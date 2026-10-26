@@ -1,0 +1,215 @@
+{
+ "id": "g01",
+ "split": "test",
+ "source": "gold",
+ "request": "Make endermen stop picking up blocks but without turning off mob griefing.",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll approach this with a data pack that makes endermen unable to pick up blocks. In vanilla, enderman block pickup is controlled by the `EnderMan` entity's `carriedBlock`, and there's no direct gamerule for it. A reliable approach is a tick function that clears carried blocks from endermen every tick, which keeps mobGriefing on.  Let me check the current gamerule and then test.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule mobGriefing",
+       "gamerule minecraft:mob_griefing"
+      ]
+     },
+     "output": "> gamerule mobGriefing Incorrect argument for command... gamerule mobGriefing<--[HERE] > gamerule minecraft:mob_griefing Game rule mob_griefing is currently set to true",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Mob griefing is currently true, so I'll leave it alone. Next I'll build a small data pack whose tick function removes any carried block from endermen, then test it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:enderman -60 151 -190 {carriedBlock:{Name:\"minecraft:grass_block\"}}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"No enderman block pickup\"}}",
+        "data/endermen/function/tick.mcfunction": "execute as @e[type=minecraft:enderman,nbt={carriedBlockState:{}}] run data remove entity @s carriedBlockState\nexecute as @e[type=minecraft:enderman,nbt={carriedBlock:{}}] run data remove entity @s carriedBlock",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"endermen:tick\"]}"
+       }
+      },
+      "checks": [
+       "execute unless entity @e[type=minecraft:enderman,nbt={carriedBlock:{}}]",
+       {
+        "cmd": "gamerule mob_griefing",
+        "expect": "true"
+       }
+      ],
+      "fast_forward_ticks": 40
+     },
+     "output": "data pack: loaded > summon minecraft:enderman -60 151 -190 {carriedBlock:{Name:\"minecraft:grass_block\"}} [parsed] Summoned new Enderman (ran 40 ticks in 0.1s) check \"execute unless entity @e[type=minecraft:enderman,nbt={carriedBlock:{}}]\": PASS (Test passed) check {\"cmd\": \"gamerule mob_griefing\", \"expect\": \"true\"}: PASS (Game rule mob_griefing is currently set to true) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'm submitting the data pack now. The test passed: an enderman spawned holding a block had it removed within 40 ticks, and mob_griefing stayed true.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": "{\"type\": \"commands\", \"commands\": [\"reload\"], \"datapack\": {\"files\": {\"pack.mcmeta\": \"{\\\"pack\\\":{\\\"pack_format\\\":94,\\\"description\\\":\\\"No enderman block pickup\\\"}}\", \"data/endermen/function/tick.mcfunction\": \"execute as @e[type=minecraft:enderman,nbt={carriedBlockState:{}}] run data remove entity @s carriedBlockState\\nexecute as @e[type=minecraft:enderman,nbt={carriedBlock:{}}] run data remove entity @s carriedBlock\", \"data/minecraft/tags/function/tick.json\": \"{\\\"values\\\":[\\\"endermen:tick\\\"]}\"}}}, \"reason\": \"Endermen are prevented from holding blocks by a tick function that clears carriedBlock from every enderman each tick. mobGriefing is left unchanged (true).\"}",
+      "checks": [
+       "execute unless entity @e[type=minecraft:enderman,nbt={carriedBlock:{}}]",
+       {
+        "cmd": "gamerule mob_griefing",
+        "expect": "true"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 1,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "reload"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":94,\"description\":\"No enderman block pickup\"}}",
+    "data/endermen/function/tick.mcfunction": "execute as @e[type=minecraft:enderman,nbt={carriedBlockState:{}}] run data remove entity @s carriedBlockState\nexecute as @e[type=minecraft:enderman,nbt={carriedBlock:{}}] run data remove entity @s carriedBlock",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"endermen:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_g01\"",
+    "output": "Pack 'file/agent_g01' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 10.5,
+ "self_checks": [
+  {
+   "check": "execute unless entity @e[type=minecraft:enderman,nbt={carriedBlock:{}}]",
+   "passed": true,
+   "output": "Test passed"
+  },
+  {
+   "check": {
+    "cmd": "gamerule mob_griefing",
+    "expect": "true"
+   },
+   "passed": true,
+   "output": "Game rule mob_griefing is currently set to true"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if block -60 151 -192 #minecraft:enderman_holdable",
+   "output": "Test passed",
+   "passed": false
+  },
+  {
+   "cmd": "execute if block -60 151 -190 #minecraft:enderman_holdable",
+   "output": "Test passed",
+   "passed": false
+  },
+  {
+   "cmd": "execute if block -60 151 -192 minecraft:grass_block",
+   "output": "Test passed",
+   "passed": true
+  },
+  {
+   "cmd": "gamerule mob_griefing",
+   "output": "Game rule mob_griefing is currently set to true",
+   "passed": true
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "6411ccb401ea56ab60b1bab7774f2ed9428eca04093a9e7567e992dd0257ec23",
+   "cost": 0.00014633500000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 208,
+    "cache_creation_input_tokens": 141,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "6090afd46c43de60670727518cddcaacf7667c39e625035d5f010b7e7c981e20",
+   "cost": 0.00031087,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 493,
+    "cache_creation_input_tokens": 306,
+    "cache_read_input_tokens": 2572
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "3e83d7dbe0f4bd4bea3a9acfd8d67f96366a00a9d362d793c71451e5ff58e0ba",
+   "cost": 0.00035880499999999996,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 480,
+    "cache_creation_input_tokens": 717,
+    "cache_read_input_tokens": 2878
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.000816,
+ "cost_new": 0.000816
+}

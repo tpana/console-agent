@@ -1,0 +1,238 @@
+{
+ "id": "dp12",
+ "split": "test",
+ "source": "datapack",
+ "request": "make all creepers spawn charged",
+ "version": "26.3",
+ "arm": "E-nodocs",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "Vanilla has no gamerule or spawn-time setting for charged creepers, so I'll use a data pack approach: an entity-spawn trigger isn't available, but a tick function can find newly spawned creepers without the powered tag and power them via NBT. Let me first check the environment.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule doMobSpawning",
+       "data get entity @e[type=minecraft:creeper,limit=1]"
+      ]
+     },
+     "output": "> gamerule doMobSpawning Incorrect argument for command... gamerule doMobSpawning<--[HERE] > data get entity @e[type=minecraft:creeper,limit=1] ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Creepers can't be powered on spawn through any gamerule, so I'll use a tick function that powers creepers as soon as they appear. The first query returned an error, so I'll check the gamerule name and look for existing creepers before building the pack.",
+   "tools": [
+    {
+     "name": "query",
+     "input": {
+      "commands": [
+       "gamerule spawn_monsters",
+       "gamerule doMobSpawning",
+       "execute if entity @e[type=minecraft:creeper]"
+      ]
+     },
+     "output": "> gamerule spawn_monsters Game rule spawn_monsters is currently set to true > gamerule doMobSpawning Incorrect argument for command... gamerule doMobSpawning<--[HERE] > execute if entity @e[type=minecraft:creeper] ",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "I'll build a data pack with a tick function that finds creepers lacking a \"charged\" tag, powers them with `summon`-equivalent NBT via `data merge`, and tags them. Creeper charged state is stored as `powered: 1b`.  Plan: tick function runs `execute as @e[type=creeper,tag=!charged_checked] run data merge entity @s {powered:1b}` and adds the tag.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:creeper -62 151 -192 {Tags:[\"fresh\"]}"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Charged creepers\"}}",
+        "data/charged/function/tick.mcfunction": "execute as @e[type=minecraft:creeper,tag=!charge_checked] run data merge entity @s {powered:1b}\nexecute as @e[type=minecraft:creeper,tag=!charge_checked] run tag @s add charge_checked",
+        "data/minecraft/tags/function/tick.json": "{\"values\":[\"charged:tick\"]}"
+       }
+      },
+      "checks": [
+       {
+        "cmd": "data get entity @e[type=minecraft:creeper,limit=1] powered",
+        "expect": "1b"
+       }
+      ],
+      "fast_forward_ticks": 5
+     },
+     "output": "data pack: loaded > summon minecraft:creeper -62 151 -192 {Tags:[\"fresh\"]} [parsed] Summoned new Creeper (ran 5 ticks in 0.1s) check {\"cmd\": \"data get entity @e[type=minecraft:creeper,limit=1] powered\", \"expect\": \"1b\"}: PASS (Creeper has the following entity data: 1b) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "forced_submit": false,
+   "text": "The test passed: a creeper summoned during the sandbox run was powered within 5 ticks. I'll submit this pack, with checks that confirm the pack is loaded and the tick function exists.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Charged creepers\"}}",
+         "data/charged/function/tick.mcfunction": "execute as @e[type=minecraft:creeper,tag=!charge_checked] run data merge entity @s {powered:1b}\nexecute as @e[type=minecraft:creeper,tag=!charge_checked] run tag @s add charge_checked",
+         "data/minecraft/tags/function/tick.json": "{\"values\":[\"charged:tick\"]}"
+        }
+       },
+       "reason": "Vanilla has no setting to spawn creepers charged, so a tick function finds every creeper not yet processed, sets powered:1b, and tags it charge_checked so it runs once per creeper. Creepers that already exist are powered on the next tick."
+      },
+      "checks": [
+       {
+        "cmd": "data get entity @e[type=minecraft:creeper,limit=1] powered",
+        "expect": "1b"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 4,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 0,
+  "query": 2,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":75,\"description\":\"Charged creepers\"}}",
+    "data/charged/function/tick.mcfunction": "execute as @e[type=minecraft:creeper,tag=!charge_checked] run data merge entity @s {powered:1b}\nexecute as @e[type=minecraft:creeper,tag=!charge_checked] run tag @s add charge_checked",
+    "data/minecraft/tags/function/tick.json": "{\"values\":[\"charged:tick\"]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_dp12\"",
+    "output": "Pack 'file/agent_dp12' is already enabled!",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 11.3,
+ "self_checks": [
+  {
+   "check": {
+    "cmd": "data get entity @e[type=minecraft:creeper,limit=1] powered",
+    "expect": "1b"
+   },
+   "passed": false,
+   "output": ""
+  }
+ ],
+ "self_verified": false,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "time set 18000",
+   "output": "Set minecraft:overworld to 18000 tick(s)",
+   "passed": true
+  },
+  {
+   "cmd": "summon minecraft:creeper -64 151 -170 {NoAI:1b}",
+   "output": "Summoned new Creeper",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:creeper,nbt={powered:1b}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "d0f4ec39d348364e9d4ec2181da1eb3ebf365b2c42437d820dd1cafad5b35f7e",
+   "cost": 0.00012858500000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 176,
+    "cache_creation_input_tokens": 127,
+    "cache_read_input_tokens": 2431
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "c04db3ae7ca01d3474473b350fe40983af03248c7ea53751121de0c93cb6fae8",
+   "cost": 0.00014448000000000003,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 170,
+    "cache_creation_input_tokens": 268,
+    "cache_read_input_tokens": 2558
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "8bd834fd52f82949750f1e4487298347d75ba3b3d38e86f831733e5aaf367a7e",
+   "cost": 0.00032628499999999994,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 523,
+    "cache_creation_input_tokens": 289,
+    "cache_read_input_tokens": 2826
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "5ce6a32efb11c1ca940f39f9fd0a8ab4d134831614768563e172994e8832cc4e",
+   "cost": 0.0003558,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 473,
+    "cache_creation_input_tokens": 702,
+    "cache_read_input_tokens": 3115
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.000955,
+ "cost_new": 0.000955
+}

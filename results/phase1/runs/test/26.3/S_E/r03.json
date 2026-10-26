@@ -1,0 +1,258 @@
+{
+ "id": "r03",
+ "split": "test",
+ "source": "reddit",
+ "request": "spawn two skeletons next to me with their own loot: one drops diamonds when it dies and the other drops emeralds",
+ "version": "26.3",
+ "arm": "E",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll check the current format for the death loot tables on entities.",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "DeathLootTable entity NBT loot table"
+     },
+     "output": "# Entity data (NBT) minecraft:stray [Minecraft 26.3] (part 1/2) Fields for /summon minecraft:stray ~ ~ ~ {...} and /data on this entity. struct stray {   DeathLootTable?: string  // Loot table that is dropped when the mob dies.   DeathLootTableSeed?: long  // Seed for generating the death loot table.   CanPickUpLoot?: boolean  // Whether it can pick up loot.   PersistenceRequired?: boolean  // Whether it should not despawn naturally.   LeftHanded?: boolean  // Whether it is left handed.   NoAI?: boolean  // Whether it should have an AI.   leash?: int[] | { UUID?: int[] }  // What the leash is attached to.   home_radius?: int  // Defaults to -1, which represents \"no home\".   home_pos?: int[]  // This field will be discarded if `home_radius` is less than 0. }  # Entity data (NBT) minecraft:spider [Minecraft 26.3] (part 1/2) Fields for /summon minecraft:spider ~ ~ ~ {...} and /data on this entity. struct spider {   DeathLootTable?: string  // Loot table that is dropped when the mob dies.   DeathLootTableSeed?: long  // Seed for generating the death loot table.   CanPickUpLoot?: boolean  // Whether it can pick up loot.   PersistenceRequired?: boolean  // Whether it should not despawn naturally.   LeftHanded?: boolean  // Whether it is left handed.   NoAI?: boolean  // Whether it should have an AI.   leash?: int[] | { UUID?: int[] }  // What the leash is attached to.   home_radius?: int  // Defaults to -1, which represents \"no home\".   home_pos?: int[]  // This field will be di...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "I'll write a data pack with two loot tables, then test it.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:skeleton ~2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_diamond\",Tags:[\"diamond_skel\"]}",
+       "summon minecraft:skeleton ~-2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_emerald\",Tags:[\"emerald_skel\"]}",
+       "kill @e[type=minecraft:skeleton,tag=diamond_skel]",
+       "kill @e[type=minecraft:skeleton,tag=emerald_skel]"
+      ],
+      "datapack": {
+       "files": {
+        "pack.mcmeta": "{\"pack\":{\"pack_format\":99,\"description\":\"loot\"}}",
+        "data/loot_pack/loot_table/skeleton_diamond.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+        "data/loot_pack/loot_table/skeleton_emerald.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+       "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:emerald\"}}]"
+      ]
+     },
+     "output": "data pack: loaded > summon minecraft:skeleton ~2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_diamond\",Tags:[\"diamond_skel\"]} [parsed] Summoned new Skeleton > summon minecraft:skeleton ~-2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_emerald\",Tags:[\"emerald_skel\"]} [parsed] Summoned new Skeleton > kill @e[type=minecraft:skeleton,tag=diamond_skel] [parsed] Killed Skeleton > kill @e[type=minecraft:skeleton,tag=emerald_skel] [parsed] Killed Skeleton check \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:diamond\\\"}}]\": PASS (Test passed. Count: 1) check \"execute if entity @e[type=minecraft:item,nbt={Item:{id:\\\"minecraft:emerald\\\"}}]\": PASS (Test passed. Count: 1) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The kills worked in the test, so I'll submit only the summon commands. The checks will verify that the skeletons exist and carry the right loot tables.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "summon minecraft:skeleton ~2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_diamond\",Tags:[\"diamond_skel\"],PersistenceRequired:1b}",
+        "summon minecraft:skeleton ~-2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_emerald\",Tags:[\"emerald_skel\"],PersistenceRequired:1b}"
+       ],
+       "datapack": {
+        "files": {
+         "pack.mcmeta": "{\"pack\":{\"pack_format\":99,\"description\":\"loot\"}}",
+         "data/loot_pack/loot_table/skeleton_diamond.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+         "data/loot_pack/loot_table/skeleton_emerald.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+        }
+       }
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:skeleton,tag=diamond_skel,distance=..4]",
+       "execute if entity @e[type=minecraft:skeleton,tag=emerald_skel,distance=..4]",
+       {
+        "cmd": "data get entity @e[type=minecraft:skeleton,tag=diamond_skel,limit=1] DeathLootTable",
+        "expect": "loot_pack:skeleton_diamond"
+       },
+       {
+        "cmd": "data get entity @e[type=minecraft:skeleton,tag=emerald_skel,limit=1] DeathLootTable",
+        "expect": "loot_pack:skeleton_emerald"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 1,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "summon minecraft:skeleton ~2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_diamond\",Tags:[\"diamond_skel\"],PersistenceRequired:1b}",
+   "summon minecraft:skeleton ~-2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_emerald\",Tags:[\"emerald_skel\"],PersistenceRequired:1b}"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"pack_format\":99,\"description\":\"loot\"}}",
+    "data/loot_pack/loot_table/skeleton_diamond.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}",
+    "data/loot_pack/loot_table/skeleton_emerald.json": "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r03\"",
+    "output": "Pack 'file/agent_r03' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "summon minecraft:skeleton ~2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_diamond\",Tags:[\"diamond_skel\"],PersistenceRequired:1b}",
+    "output": "Summoned new Skeleton",
+    "status": "parsed"
+   },
+   {
+    "command": "summon minecraft:skeleton ~-2 ~ ~ {DeathLootTable:\"loot_pack:skeleton_emerald\",Tags:[\"emerald_skel\"],PersistenceRequired:1b}",
+    "output": "Summoned new Skeleton",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 14.3,
+ "self_checks": [
+  {
+   "check": "execute if entity @e[type=minecraft:skeleton,tag=diamond_skel,distance=..4]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": "execute if entity @e[type=minecraft:skeleton,tag=emerald_skel,distance=..4]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity @e[type=minecraft:skeleton,tag=diamond_skel,limit=1] DeathLootTable",
+    "expect": "loot_pack:skeleton_diamond"
+   },
+   "passed": true,
+   "output": "Skeleton has the following entity data: \"loot_pack:skeleton_diamond\""
+  },
+  {
+   "check": {
+    "cmd": "data get entity @e[type=minecraft:skeleton,tag=emerald_skel,limit=1] DeathLootTable",
+    "expect": "loot_pack:skeleton_emerald"
+   },
+   "passed": true,
+   "output": "Skeleton has the following entity data: \"loot_pack:skeleton_emerald\""
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[type=minecraft:skeleton]",
+   "output": "Test passed. Count: 2",
+   "passed": true
+  },
+  {
+   "cmd": "kill @e[type=minecraft:skeleton]",
+   "output": "Killed 2 entities",
+   "passed": true
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:diamond 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  },
+  {
+   "cmd": "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:emerald\"}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  },
+  {
+   "cmd": "clear Tester minecraft:emerald 0",
+   "output": "No items were found on player Tester",
+   "passed": false
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e7e5a3b03d917f7d92104e22ecd7a2cc75783ae77ace2920b0432e7e8a6079bb",
+   "cost": 0.0014447000000000002,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 78,
+    "cache_creation_input_tokens": 154,
+    "cache_read_input_tokens": 2717
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "58025a700ebd10dd415882eedc1c433422d32adbfc5148ac99a412ad2af06ba0",
+   "cost": 0.011217600000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 647,
+    "cache_creation_input_tokens": 1781,
+    "cache_read_input_tokens": 2871
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "67bd90af1a621a47cd2e9cd3b4bd0025e3b4cad96248782dc68148a6e84421a2",
+   "cost": 0.0107582,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 762,
+    "cache_creation_input_tokens": 1066,
+    "cache_read_input_tokens": 4652
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.023421,
+ "cost_new": 0.023421
+}

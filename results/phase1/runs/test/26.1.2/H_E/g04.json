@@ -1,0 +1,201 @@
+{
+ "id": "g04",
+ "split": "test",
+ "source": "gold",
+ "request": "Spawn a villager that sells a sharpness 5 book, a fortune 3 book, an unbreaking 3 book, and a Mending book.",
+ "version": "26.1.2",
+ "arm": "E",
+ "model_key": "H",
+ "model": "claude-haiku-5-5",
+ "expected": "commands",
+ "retry": null,
+ "trace": [
+  {
+   "turn": 1,
+   "forced_submit": false,
+   "text": "I'll spawn a villager with a custom trade list. First I need to confirm the 26.1.2 syntax for villager offers (`Offers` with `buy`/`sell` items and enchanted book components).",
+   "tools": [
+    {
+     "name": "search",
+     "input": {
+      "query": "villager Offers recipes NBT enchanted book stored_enchantments"
+     },
+     "output": "# Item component minecraft:stored_enchantments [Minecraft 26.1.2] Use in /give and item stacks as stored_enchantments=<value>, e.g. item[minecraft:stored_enchantments=...]; remove with !stored_enchantments. stored_enchantments = EnchantmentLevels struct EnchantmentLevels {   [#[id=enchantment] string]: int 1..255 }  # Change note: item NBT became data components (since 1.20.5) [Minecraft 26.1.2] (part 1/2) 1.20.4 items carried NBT in {tag:{...}} / give @s item{...}. Since 1.20.5 they use components: give @s minecraft:diamond_sword[minecraft:enchantments={'minecraft:sharpness':5},minecraft:custom_name='Excalibur']. In entity/block data an item is {id:'minecraft:x',count:1,components:{'minecraft:enchantments':{...}}} (count, not Count). Old NBT -> component: - Enchantments -> enchantments (a flat map {'minecraft:sharpness':5}, no `levels` wrapper on 26.x) - StoredEnchantments -> stored_enchantments (flat map, as enchantments) - display.Name -> custom_name (a text component, e.g. custom_name='Excalibur' or {text:'Excalibur',color:'gold'}) - display.Lore -> lore (a list of text components) - display.color -> dyed_color (an int RGB on 26.x) - Unbreakable -> unbreakable={} - Damage -> damage - CustomModelData -> custom_model_data - AttributeModifiers -> attribute_modifiers (a list of {type,amount,operation,id,slot})  # Wiki: Enchantment (3) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schema cards) Some villagers sell enchanted equipment or boo...",
+     "error": false
+    },
+    {
+     "name": "search",
+     "input": {
+      "query": "summon villager command Offers"
+     },
+     "output": "# Entity data (NBT) minecraft:zombie_villager [Minecraft 26.1.2] (part 1/3) Fields for /summon minecraft:zombie_villager ~ ~ ~ {...} and /data on this entity. struct zombie_villager {   VillagerData?: VillagerData  // Villager's skin data   VillagerDataFinalized?: boolean   Gossips?: [PlayerReputationPart]  // Villager's gossips   Offers?: Offers  // Villager's offers   ConversionTime?: int  // Ticks until the it is converted.   ConversionPlayer?: int[]  // Player who triggered the conversion. }  # Entity data (NBT) minecraft:villager [Minecraft 26.1.2] (part 1/3) Fields for /summon minecraft:villager ~ ~ ~ {...} and /data on this entity. struct villager {   VillagerData?: VillagerData   VillagerDataFinalized?: boolean   FoodLevel?: byte 0..12  // Determines whether the villager will be available to reproduce.   Gossips?: [PlayerReputationPart]  // Affects per-player reputation which affects trade offer pricing and iron golem behavior.   LastGossipDecay?: long  // Last game-tick every gossip significance `Value` could have decayed.   LastRestock?: long  // Last game-tick it removed `uses` & updated `demand` of every trade offer by going to its `   RestocksToday?: int 0..2  // Times it has reset the `uses` & updated `demand` of every trade offer by going to its `job   Xp?: int 0..  // XP it has, increases when trades are used by each trade offer's `xp` value. }  # Wiki: Commands/summon (5) (minecraft.wiki excerpt: describes the newest Java version; for formats, prefer schem...",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "forced_submit": false,
+   "text": "Next I'll test a summon with four enchanted-book trades. Buy items will be emeralds, and the sell items will be enchanted books with `stored_enchantments`. I'm placing the villager 2 blocks in front of Tester, facing south.",
+   "tools": [
+    {
+     "name": "try",
+     "input": {
+      "commands": [
+       "summon minecraft:villager ~ ~ ~2 {NoAI:1b,Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},rewardExp:false,maxUses:12}]}}"
+      ],
+      "checks": [
+       "execute if entity @e[type=minecraft:villager,distance=..5,nbt={Offers:{Recipes:[{sell:{id:\"minecraft:enchanted_book\"}}]}}]",
+       {
+        "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[0].sell.components",
+        "expect": "sharpness"
+       },
+       {
+        "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[3].sell.components",
+        "expect": "mending"
+       }
+      ]
+     },
+     "output": "> summon minecraft:villager ~ ~ ~2 {NoAI:1b,Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:en [parsed] Summoned new Villager check \"execute if entity @e[type=minecraft:villager,distance=..5,nbt={Offers:{Recipes:[{sell:{id:\\\"minecraft:enchanted_book\\\"}}]}}]\": PASS (Test passed. Count: 1) check {\"cmd\": \"data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[0].sell.components\", \"expect\": \"sharpness\"}: PASS (Villager has the following entity data: {\"minecraft:stored_enchantments\": {\"minecraft:sharpness\": 5}}) check {\"cmd\": \"data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[3].sell.components\", \"expect\": \"mending\"}: PASS (Villager has the following entity data: {\"minecraft:stored_enchantments\": {\"minecraft:mending\": 1}}) (sandbox reset; 3 tries left)",
+     "error": false
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "forced_submit": false,
+   "text": "The test passed. I'll submit the same command with the checks, and I'll keep NoAI so the villager stays put.",
+   "tools": [
+    {
+     "name": "submit",
+     "input": {
+      "answer": {
+       "type": "commands",
+       "commands": [
+        "summon minecraft:villager ~ ~ ~2 {NoAI:1b,Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},rewardExp:false,maxUses:12}]}}"
+       ]
+      },
+      "checks": [
+       "execute if entity @e[type=minecraft:villager,distance=..5,nbt={Offers:{Recipes:[{sell:{id:\"minecraft:enchanted_book\"}}]}}]",
+       {
+        "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[0].sell.components",
+        "expect": "sharpness"
+       },
+       {
+        "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[3].sell.components",
+        "expect": "mending"
+       }
+      ]
+     },
+     "output": "Submitted.",
+     "error": false
+    }
+   ]
+  }
+ ],
+ "turns": 3,
+ "ceiling_hit": false,
+ "tool_counts": {
+  "search": 2,
+  "query": 0,
+  "try": 1,
+  "submit": 1
+ },
+ "tries": 1,
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "summon minecraft:villager ~ ~ ~2 {NoAI:1b,Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},rewardExp:false,maxUses:12}]}}"
+  ]
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "summon minecraft:villager ~ ~ ~2 {NoAI:1b,Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}},rewardExp:false,maxUses:12},{buy:{id:\"minecraft:emerald\",count:10},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},rewardExp:false,maxUses:12}]}}",
+    "output": "Summoned new Villager",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 8.6,
+ "self_checks": [
+  {
+   "check": "execute if entity @e[type=minecraft:villager,distance=..5,nbt={Offers:{Recipes:[{sell:{id:\"minecraft:enchanted_book\"}}]}}]",
+   "passed": true,
+   "output": "Test passed. Count: 1"
+  },
+  {
+   "check": {
+    "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[0].sell.components",
+    "expect": "sharpness"
+   },
+   "passed": true,
+   "output": "Villager has the following entity data: {\"minecraft:stored_enchantments\": {\"minecraft:sharpness\": 5}}"
+  },
+  {
+   "check": {
+    "cmd": "data get entity @e[type=minecraft:villager,distance=..5,limit=1] Offers.Recipes[3].sell.components",
+    "expect": "mending"
+   },
+   "passed": true,
+   "output": "Villager has the following entity data: {\"minecraft:stored_enchantments\": {\"minecraft:mending\": 1}}"
+  }
+ ],
+ "self_verified": true,
+ "overreach": [],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute positioned -63.5 151 -191.5 if entity @e[type=minecraft:villager,distance=..16,nbt={Offers:{Recipes:[ {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":5}}}}, {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:fortune\":3}}}}, {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}}}, {sell:{id:\"minecraft:enchanted_book\",components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}}}]}}]",
+   "output": "Test passed. Count: 1",
+   "passed": true
+  }
+ ],
+ "works": true,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "e606ec8c1bb977bed1d0f970ed5ee7794e25c667f040e975a8658d1824e3d65f",
+   "cost": 0.0001394,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 182,
+    "cache_creation_input_tokens": 166,
+    "cache_read_input_tokens": 2725
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "e25b9dda2dc2ea1a802add99a8f0a271f4df55d84aea88503e8da9aad8308ddf",
+   "cost": 0.0008053099999999999,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 782,
+    "cache_creation_input_tokens": 3080,
+    "cache_read_input_tokens": 2891
+   },
+   "stop_reason": "tool_use"
+  },
+  {
+   "hash": "9ac2ed5c4a84dded6e1527e81e5bf4eca33fefb317b25a89b1109a48c42a2de5",
+   "cost": 0.0005887350000000001,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 754,
+    "cache_creation_input_tokens": 1213,
+    "cache_read_input_tokens": 5971
+   },
+   "stop_reason": "tool_use"
+  }
+ ],
+ "cost": 0.001533,
+ "cost_new": 0.001533
+}

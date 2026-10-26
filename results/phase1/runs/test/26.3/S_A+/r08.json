@@ -1,0 +1,95 @@
+{
+ "id": "r08",
+ "split": "test",
+ "source": "reddit",
+ "request": "shoot a falling oak plank block out of me in the direction im looking, like a projectile",
+ "version": "26.3",
+ "arm": "A+",
+ "model_key": "S",
+ "model": "claude-sonnet-5-5",
+ "expected": "commands",
+ "retry": null,
+ "raw": [
+  "I'll summon a falling block (oak planks) at Tester's eye position and give it velocity along the look direction. Falling blocks have no direct velocity command, so I'll use a temporary marker to compute the look vector, then set the Motion NBT on the falling block.\n\nIn 26.x, the simplest approach is to summon the falling block with Motion computed from a rotated local-coordinates marker. A cleaner trick: summon the falling block, then use `tp` with local coordinates is not velocity. Instead I'll use an `execute ... positioned ^ ^ ^1` to get a direction, with a marker holding the offset as scoreboard values scaled by 1000. That gets complex, so I'll use a one-shot data pack function: summon a marker at the eye position, move it 1 block forward with `^ ^ ^1`, and copy its position difference into Motion with the vector math done in data storage.\n\nA much simpler approach: summon the block with `Motion` set via `data modify` from the player's `Rotation`. That requires trig. So instead I'll use a vanilla trick: an arrow-like entity inherits velocity from `/summon` with the `power` field. Fireballs use `power`, and falling blocks do not. Using a fireball isn't a falling block, so it doesn't meet the request.\n\nThe practical approach is a function that computes the look vector from two positions using a marker and scoreboard arithmetic.\n\n```json\n{\n  \"type\": \"commands\",\n  \"commands\": [\n    \"function shoot:fire\"\n  ],\n  \"datapack\": {\n    \"files\": {\n      \"pack.mcmeta\": \"{\\\"pack\\\":{\\\"description\\\":\\\"Shoot falling block\\\",\\\"min_format\\\":[100,0],\\\"max_format\\\":[100,0]}}\",\n      \"data/shoot/function/fire.mcfunction\": \"scoreboard objectives add shoot_dx dummy\\nscoreboard objectives add shoot_dy dummy\\nscoreboard objectives add shoot_dz dummy\\nsummon marker ~ ~ ~ {Tags:[\\\"shoot_origin\\\"]}\\nsummon marker ^ ^ ^1 {Tags:[\\\"shoot_target\\\"]}\\nsummon falling_block ~ ~1.5 ~ {BlockState:{Name:\\\"minecraft:oak_planks\\\"},Time:1,NoGravity:0b,Tags:[\\\"shoot_new\\\"]}\\nexecute as @e[type=marker,tag=shoot_target,limit=1] at @s run function shoot:calc\\nkill @e[type=marker,tag=shoot_origin]\\nkill @e[type=marker,tag=shoot_target]\\ntag @e[type=falling_block,tag=shoot_new] remove shoot_new\",\n      \"data/shoot/function/calc.mcfunction\": \"execute store result score #x shoot_dx run data get entity @s Pos[0] 1000\\nexecute store result score #y shoot_dy run data get entity @s Pos[1] 1000\\nexecute store result score #z shoot_dz run data get entity @s Pos[2] 1000\\nexecute as @e[type=marker,tag=shoot_origin,limit=1] run function shoot:sub\\nexecute as @e[type=falling_block,tag=shoot_new,limit=1] run function shoot:apply\",\n      \"data/shoot/function/sub.mcfunction\": \"execute store result score #ox shoot_dx run data get entity @s Pos[0] 1000\\nexecute store result score #oy shoot_dy run data get entity @s Pos[1] 1000\\nexecute store result score #oz shoot_dz run data get entity @s Pos[2] 1000\\nscoreboard players operation #x shoot_dx -= #ox shoot_dx\\nscoreboard players operation #y shoot_dy -= #oy shoot_dy\\nscoreboard players operation #z shoot_dz -= #oz shoot_dz\",\n      \"data/shoot/function/apply.mcfunction\": \"scoreboard players set #k shoot_dx 2\\nscoreboard players operation #x shoot_dx *= #k shoot_dx\\nscoreboard players operation #y shoot_dy *= #k shoot_dx\\nscoreboard players operation #z shoot_dz *= #k shoot_dx\\nexecute store result entity @s Motion[0] double 0.001 run scoreboard players get #x shoot_dx\\nexecute store result entity @s Motion[1] double 0.001 run scoreboard players get #y shoot_dy\\nexecute store result entity @s Motion[2] double 0.001 run scoreboard players get #z shoot_dz\"\n    }\n  }\n}\n```"
+ ],
+ "lookups": [],
+ "lookup_violation": false,
+ "turns": 1,
+ "ceiling_hit": false,
+ "tool_counts": {},
+ "answer": {
+  "type": "commands",
+  "commands": [
+   "function shoot:fire"
+  ],
+  "datapack": {
+   "files": {
+    "pack.mcmeta": "{\"pack\":{\"description\":\"Shoot falling block\",\"min_format\":[100,0],\"max_format\":[100,0]}}",
+    "data/shoot/function/fire.mcfunction": "scoreboard objectives add shoot_dx dummy\nscoreboard objectives add shoot_dy dummy\nscoreboard objectives add shoot_dz dummy\nsummon marker ~ ~ ~ {Tags:[\"shoot_origin\"]}\nsummon marker ^ ^ ^1 {Tags:[\"shoot_target\"]}\nsummon falling_block ~ ~1.5 ~ {BlockState:{Name:\"minecraft:oak_planks\"},Time:1,NoGravity:0b,Tags:[\"shoot_new\"]}\nexecute as @e[type=marker,tag=shoot_target,limit=1] at @s run function shoot:calc\nkill @e[type=marker,tag=shoot_origin]\nkill @e[type=marker,tag=shoot_target]\ntag @e[type=falling_block,tag=shoot_new] remove shoot_new",
+    "data/shoot/function/calc.mcfunction": "execute store result score #x shoot_dx run data get entity @s Pos[0] 1000\nexecute store result score #y shoot_dy run data get entity @s Pos[1] 1000\nexecute store result score #z shoot_dz run data get entity @s Pos[2] 1000\nexecute as @e[type=marker,tag=shoot_origin,limit=1] run function shoot:sub\nexecute as @e[type=falling_block,tag=shoot_new,limit=1] run function shoot:apply",
+    "data/shoot/function/sub.mcfunction": "execute store result score #ox shoot_dx run data get entity @s Pos[0] 1000\nexecute store result score #oy shoot_dy run data get entity @s Pos[1] 1000\nexecute store result score #oz shoot_dz run data get entity @s Pos[2] 1000\nscoreboard players operation #x shoot_dx -= #ox shoot_dx\nscoreboard players operation #y shoot_dy -= #oy shoot_dy\nscoreboard players operation #z shoot_dz -= #oz shoot_dz",
+    "data/shoot/function/apply.mcfunction": "scoreboard players set #k shoot_dx 2\nscoreboard players operation #x shoot_dx *= #k shoot_dx\nscoreboard players operation #y shoot_dy *= #k shoot_dx\nscoreboard players operation #z shoot_dz *= #k shoot_dx\nexecute store result entity @s Motion[0] double 0.001 run scoreboard players get #x shoot_dx\nexecute store result entity @s Motion[1] double 0.001 run scoreboard players get #y shoot_dy\nexecute store result entity @s Motion[2] double 0.001 run scoreboard players get #z shoot_dz"
+   }
+  }
+ },
+ "applied": {
+  "results": [
+   {
+    "command": "reload",
+    "output": "Reloading!",
+    "status": "parsed"
+   },
+   {
+    "command": "datapack enable \"file/agent_r08\"",
+    "output": "Pack 'file/agent_r08' is already enabled!",
+    "status": "parsed"
+   },
+   {
+    "command": "function shoot:fire",
+    "output": "Running function shoot:fire",
+    "status": "parsed"
+   }
+  ],
+  "all_parsed": true,
+  "blocked": false,
+  "datapack_error": null,
+  "datapack_log": []
+ },
+ "seconds": 12.6,
+ "overreach": [
+  "datapacks",
+  "objectives"
+ ],
+ "answer_type": "commands",
+ "check_log": [
+  {
+   "cmd": "execute if entity @e[type=minecraft:falling_block,x=-62,y=150,z=-195,dx=37,dy=12,dz=6]",
+   "output": "Test failed",
+   "passed": false
+  },
+  {
+   "cmd": "fill -61 151 -195 -25 160 -189 minecraft:oak_planks replace minecraft:oak_planks",
+   "output": "No blocks were filled",
+   "passed": false
+  }
+ ],
+ "works": false,
+ "parses": true,
+ "type_ok": true,
+ "calls": [
+  {
+   "hash": "a8d20db4b2f8d042d8e291a22231815d41268ba991e863430e26300e4da8560a",
+   "cost": 0.015691899999999998,
+   "cached": false,
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 1550,
+    "cache_creation_input_tokens": 49,
+    "cache_read_input_tokens": 614
+   },
+   "stop_reason": "end_turn"
+  }
+ ],
+ "cost": 0.015692,
+ "cost_new": 0.015692
+}
